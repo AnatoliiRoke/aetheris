@@ -304,7 +304,8 @@ public sealed class ReferenceKindTests
         Assert.Equal(
             ["resource", "resource_group", "race", "building", "building_category", "technology", "technology_branch", "part_group", "part", "recipe",
              "characteristic", "part_group_characteristic", "part_characteristic", "market_level", "market_reference_price",
-             "process_type", "process_recipe", "process_param", "target_rule", "behavior"],
+             "process_type", "process_recipe", "process_param", "target_rule", "behavior",
+             "scenario_condition", "scenario_action", "scenario_template"],
             descriptors.OrderBy(descriptor => descriptor.SortOrder).Select(descriptor => descriptor.Kind));
         foreach (AdminReferenceDescriptor descriptor in descriptors)
         {
