@@ -7,13 +7,15 @@ namespace Aetheris.Combat.Api;
 /// <param name="PhaseEndsAt">The moment the phase ends, in game time.</param>
 /// <param name="SectorId">The sector of the battle.</param>
 /// <param name="MyFleetIds">The fleets of the player that fight in the battle.</param>
+/// <param name="IsTraining">Whether the battle is a training battle: nothing it does reaches the game.</param>
 public sealed record ActiveBattleDto(
     long BattleId,
     string Phase,
     int Cycle,
     DateTimeOffset PhaseEndsAt,
     int SectorId,
-    IReadOnlyList<long> MyFleetIds);
+    IReadOnlyList<long> MyFleetIds,
+    bool IsTraining = false);
 
 /// <summary>A zone of the field.</summary>
 /// <param name="Edge">The edge the zone lies at.</param>
@@ -128,6 +130,7 @@ public sealed record BattleFleetFormationsDto(long FleetId, IReadOnlyList<Battle
 /// <param name="Formations">The formations of the fleets of the player.</param>
 /// <param name="Ready">Whether every fleet of the player said it is ready.</param>
 /// <param name="MyRole">The role of the side: <c>attacker</c> or <c>defender</c>.</param>
+/// <param name="IsTraining">Whether the battle is a training battle: nothing it does reaches the game.</param>
 public sealed record BattleViewDto(
     long BattleId,
     string Phase,
@@ -140,7 +143,8 @@ public sealed record BattleViewDto(
     IReadOnlyList<VisibleEnemyDto> VisibleEnemies,
     IReadOnlyList<BattleFleetFormationsDto> Formations,
     bool Ready,
-    string MyRole);
+    string MyRole,
+    bool IsTraining = false);
 
 /// <summary>A track of a squadron.</summary>
 /// <param name="SquadronId">The squadron.</param>

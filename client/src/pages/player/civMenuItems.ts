@@ -35,6 +35,7 @@ export const menuItems: readonly MenuItem[] = [
   { id: 'storage', icon: 'box', label: 'civ.nav.storage', route: routes.planetStorage },
   { id: 'shipyard', icon: 'shipyard', label: 'civ.nav.shipyard', route: routes.shipyard },
   { id: 'fleets', icon: 'fleets', label: 'civ.nav.fleets', route: routes.fleets, belongsTo: [routes.fleets, routes.combat] },
+  { id: 'training', icon: 'turret', label: 'civ.nav.training', route: routes.training },
   { id: 'map', icon: 'map', label: 'civ.nav.map', route: routes.map },
   { id: 'market', icon: 'market', label: 'civ.nav.market', route: routes.market },
   { id: 'ranking', icon: 'ranking', label: 'civ.nav.ranking' },

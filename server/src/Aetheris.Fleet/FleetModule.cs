@@ -88,6 +88,10 @@ public sealed class FleetModule : IFleetModule
         _battleReads.GetHoldAsync(fleetId, cancellationToken);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<TrainingDesignDto>> GetTrainingDesignsAsync(string playerId, CancellationToken cancellationToken = default) =>
+        _battleReads.GetTrainingDesignsAsync(playerId, cancellationToken);
+
+    /// <inheritdoc />
     public Task SaveBattleFormationAsync(
         long fleetId,
         long formationId,

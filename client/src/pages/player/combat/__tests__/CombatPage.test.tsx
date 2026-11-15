@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatApi, CombatEvent } from '../../../../api/combatApi';
 import { ApiError } from '../../../../api/http';
-import { fakeAuthApi, fakeCombatApi, fakeTextsApi, renderPage, sampleTexts, signedInMe } from '../../../../test/renderPage';
+import { fakeAuthApi, fakeCombatApi, fakeTextsApi, fakeTrainingApi, renderPage, sampleTexts, signedInMe } from '../../../../test/renderPage';
 import { sampleScenarioTexts } from '../../../../test/scenarioFakes';
 import { setRenderProbe } from '../../renderProbe';
 import { sampleSegment, sampleSquadron, sampleView } from './fixtures';
@@ -267,5 +267,38 @@ describe('the end of the battle', () => {
     open('/combat?battle=5&view=1', combat);
 
     expect(await screen.findByRole('link', { name: 'Звіт у пошті' })).toHaveAttribute('href', '/mail');
+  });
+
+  it('marks a training battle and lets the player abort it, then goes back to the set-up', async () => {
+    const { combat } = harness({ battle: vi.fn().mockResolvedValue(sampleView({ isTraining: true, phaseEndsAt: soon(3_600_000) })) });
+    const training = fakeTrainingApi();
+
+    renderPage('/combat?battle=5', { auth: auth(), combat, texts: texts(), training });
+
+    expect(await screen.findByText('Тренування', { selector: '.fl-chip' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Перервати тренування' }));
+
+    await waitFor(() => expect(training.abort).toHaveBeenCalledWith(5));
+    await waitFor(() => expect(window.location.pathname).toBe('/training'));
+  });
+
+  it('has no training badge and no abort button in a real battle', async () => {
+    const { combat } = harness();
+
+    open('/combat?battle=5', combat);
+    await screen.findByRole('heading', { name: 'Накази' });
+
+    expect(screen.queryByRole('button', { name: 'Перервати тренування' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Тренування', { selector: '.fl-chip' })).not.toBeInTheDocument();
+  });
+
+  it('points to the summary of the training instead of the report in the mail when a training battle is over', async () => {
+    const { combat } = harness({ battle: vi.fn().mockResolvedValue(sampleView({ phase: 'finished', cycle: 3, isTraining: true })) });
+
+    open('/combat?battle=5&view=1', combat);
+
+    expect(await screen.findByRole('link', { name: 'Відкрити підсумок тренування' })).toHaveAttribute('href', '/training');
+    expect(screen.queryByRole('link', { name: 'Звіт у пошті' })).not.toBeInTheDocument();
   });
 });

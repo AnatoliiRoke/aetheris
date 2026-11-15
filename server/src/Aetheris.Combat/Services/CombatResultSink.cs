@@ -339,7 +339,7 @@ public sealed class CombatResultSink : ICombatResultSink
                 battle_id = battle.Id,
                 result,
                 role = side.Role,
-                cycles = battle.Cycle + 1,
+                cycles = battle.Cycle,
                 max_cycles = _setup.Settings().MaxCycles,
                 sector_id = battle.SectorId,
                 opponents,

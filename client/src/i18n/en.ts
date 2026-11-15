@@ -1,5 +1,6 @@
 import { enCombat } from './combatTexts';
 import { enScenario } from './scenarioTexts';
+import { enTraining } from './trainingTexts';
 import type { Messages } from './uk';
 
 /**
@@ -10,6 +11,7 @@ import type { Messages } from './uk';
  */
 export const en: Messages = {
   ...enScenario,
+  ...enTraining,
   ...enCombat,
   'common.skip': 'Skip to content',
   'common.mainNav': 'Main menu',
@@ -700,6 +702,7 @@ export const en: Messages = {
   'civ.nav.production': 'Production',
   'civ.nav.shipyard': 'Shipyard',
   'civ.nav.fleets': 'Fleets',
+  'civ.nav.training': 'Training',
   'civ.nav.map': 'Map',
   'civ.nav.research': 'Research',
   'civ.nav.market': 'Market',

@@ -52,6 +52,7 @@ public sealed class CombatCycleService : ICombatCycleService
     private readonly ICombatResultSink _results;
     private readonly ICombatNotifier _notifier;
     private readonly ScenarioDriver _scenarios;
+    private readonly TrainingKeeper _training;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CombatCycleService"/> class.
@@ -65,6 +66,7 @@ public sealed class CombatCycleService : ICombatCycleService
     /// <param name="results">What happens when a battle ends.</param>
     /// <param name="notifier">Tells the players that something changed.</param>
     /// <param name="scenarios">Acts for the sides that are not there.</param>
+    /// <param name="training">Keeps the session of a training battle.</param>
     public CombatCycleService(
         CombatDbContext dbContext,
         IEventScheduler scheduler,
@@ -74,7 +76,8 @@ public sealed class CombatCycleService : ICombatCycleService
         IEngagementPause pause,
         ICombatResultSink results,
         ICombatNotifier notifier,
-        ScenarioDriver scenarios)
+        ScenarioDriver scenarios,
+        TrainingKeeper training)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(scheduler);
@@ -85,6 +88,7 @@ public sealed class CombatCycleService : ICombatCycleService
         ArgumentNullException.ThrowIfNull(results);
         ArgumentNullException.ThrowIfNull(notifier);
         ArgumentNullException.ThrowIfNull(scenarios);
+        ArgumentNullException.ThrowIfNull(training);
 
         _dbContext = dbContext;
         _scheduler = scheduler;
@@ -95,6 +99,7 @@ public sealed class CombatCycleService : ICombatCycleService
         _results = results;
         _notifier = notifier;
         _scenarios = scenarios;
+        _training = training;
     }
 
     /// <summary>
@@ -444,7 +449,13 @@ public sealed class CombatCycleService : ICombatCycleService
 
         foreach (CombatFleetEntity fleet in fleets)
         {
-            fleet.Ready = false;
+            // The enemy of a training battle has nothing to say, so it never holds the phase back: the player alone decides when it ends.
+            fleet.Ready = battle.IsTraining && TrainingKeeper.IsEnemy(fleet.PlayerId);
+        }
+
+        if (battle.IsTraining)
+        {
+            await _training.TouchAsync(battle.Id, cancellationToken).ConfigureAwait(false);
         }
 
         await _scheduler.ScheduleAsync(
@@ -504,11 +515,20 @@ public sealed class CombatCycleService : ICombatCycleService
 
         // The sides and the fleets are saved first: the consequences read who won and who stood on which side.
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await _results.ApplyAsync(battle.Id, finalState, outcome, cancellationToken).ConfigureAwait(false);
 
-        foreach (CombatFleetEntity fleet in fleets)
+        if (battle.IsTraining)
         {
-            await _pause.ResumeAfterBattleAsync(fleet.FleetId, cancellationToken).ConfigureAwait(false);
+            // A training battle changes nothing in the game: no fleet, no stock, no letter, no debris. Its end is a summary for the player.
+            await _training.FinishAsync(battle, finalState, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await _results.ApplyAsync(battle.Id, finalState, outcome, cancellationToken).ConfigureAwait(false);
+
+            foreach (CombatFleetEntity fleet in fleets)
+            {
+                await _pause.ResumeAfterBattleAsync(fleet.FleetId, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         await NotifyAsync(battle.Id, FinishedEvent, cancellationToken).ConfigureAwait(false);

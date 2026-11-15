@@ -620,3 +620,183 @@ public sealed class CheckCombatScenarioCommand : Command<CheckCombatScenarioComm
         [property: JsonPropertyName("opponent")] string? Opponent);
 }
 
+
+/// <summary>
+/// Starts a training battle from the setup of the player (task 00074).
+/// </summary>
+public sealed class StartTrainingCommand : Command<StartTrainingCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/combat/training/start";
+
+    /// <summary>The code of the action.</summary>
+    public const string Code = "combat.training_start";
+
+    private readonly TrainingService _training;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StartTrainingCommand"/> class.
+    /// </summary>
+    /// <param name="training">The training battles.</param>
+    public StartTrainingCommand(TrainingService training)
+    {
+        ArgumentNullException.ThrowIfNull(training);
+
+        _training = training;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.Player).NotNull();
+        rules.RuleFor(request => request.Enemy).NotNull();
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        long battleId = await _training
+            .StartAsync(context.PlayerId, new TrainingSetup(request.Player!, request.Enemy!), cancellationToken)
+            .ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(new TrainingStartedDto(battleId), CombatJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the setup of the two sides.
+    /// </summary>
+    /// <param name="Player">The side of the player.</param>
+    /// <param name="Enemy">The enemy.</param>
+    public sealed record Request(
+        [property: JsonPropertyName("player")] TrainingPlayerSetup? Player,
+        [property: JsonPropertyName("enemy")] TrainingEnemySetup? Enemy);
+}
+
+/// <summary>
+/// Starts the same training battle again with the same enemy (task 00074).
+/// </summary>
+public sealed class RepeatTrainingCommand : Command<RepeatTrainingCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/combat/training/repeat";
+
+    /// <summary>The code of the action.</summary>
+    public const string Code = "combat.training_repeat";
+
+    private readonly TrainingService _training;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RepeatTrainingCommand"/> class.
+    /// </summary>
+    /// <param name="training">The training battles.</param>
+    public RepeatTrainingCommand(TrainingService training)
+    {
+        ArgumentNullException.ThrowIfNull(training);
+
+        _training = training;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.BattleId).NotNull().GreaterThan(0);
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        long battleId = await _training.RepeatAsync(context.PlayerId, request.BattleId!.Value, cancellationToken).ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(new TrainingStartedDto(battleId), CombatJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the battle to repeat.
+    /// </summary>
+    /// <param name="BattleId">The training battle.</param>
+    public sealed record Request([property: JsonPropertyName("battle_id")] long? BattleId);
+}
+
+/// <summary>
+/// Ends a training battle at once and removes everything of it (task 00074).
+/// </summary>
+public sealed class AbortTrainingCommand : Command<AbortTrainingCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/combat/training/abort";
+
+    /// <summary>The code of the action.</summary>
+    public const string Code = "combat.training_abort";
+
+    private readonly TrainingService _training;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AbortTrainingCommand"/> class.
+    /// </summary>
+    /// <param name="training">The training battles.</param>
+    public AbortTrainingCommand(TrainingService training)
+    {
+        ArgumentNullException.ThrowIfNull(training);
+
+        _training = training;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.BattleId).NotNull().GreaterThan(0);
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        await _training.AbortAsync(context.PlayerId, request.BattleId!.Value, cancellationToken).ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(new { battle_id = request.BattleId }, CombatJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the battle to end.
+    /// </summary>
+    /// <param name="BattleId">The training battle.</param>
+    public sealed record Request([property: JsonPropertyName("battle_id")] long? BattleId);
+}

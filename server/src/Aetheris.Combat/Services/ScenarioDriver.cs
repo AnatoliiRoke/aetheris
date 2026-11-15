@@ -75,7 +75,8 @@ public sealed class ScenarioDriver
     {
         ArgumentNullException.ThrowIfNull(fleet);
 
-        return !fleet.Ready && (fleet.LastOrderAt is null || fleet.LastOrderAt < phaseStart);
+        // The enemy of a training battle is never there: its scenario acts for it in every phase, whatever it said about being ready.
+        return TrainingKeeper.IsEnemy(fleet.PlayerId) || (!fleet.Ready && (fleet.LastOrderAt is null || fleet.LastOrderAt < phaseStart));
     }
 
     /// <summary>

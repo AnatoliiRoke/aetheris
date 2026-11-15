@@ -26,7 +26,7 @@ public sealed class CombatPlayService
     private readonly BattleStateStore _states;
     private readonly CombatCycleService _cycles;
     private readonly FormationSwitcher _switcher;
-    private readonly IFleetModule _fleets;
+    private readonly ICombatFleets _fleets;
     private readonly IGameClock _clock;
 
     /// <summary>
@@ -47,7 +47,7 @@ public sealed class CombatPlayService
         BattleStateStore states,
         CombatCycleService cycles,
         FormationSwitcher switcher,
-        IFleetModule fleets,
+        ICombatFleets fleets,
         IGameClock clock)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
@@ -84,7 +84,7 @@ public sealed class CombatPlayService
                 join battle in _dbContext.Battles.AsNoTracking() on link.BattleId equals battle.Id
                 where link.PlayerId == playerId && link.LeftCycle == null && battle.State == BattleStates.Active
                 orderby battle.Id, link.FleetId
-                select new { battle.Id, battle.Phase, battle.Cycle, battle.PhaseEndsAt, battle.SectorId, link.FleetId })
+                select new { battle.Id, battle.Phase, battle.Cycle, battle.PhaseEndsAt, battle.SectorId, battle.IsTraining, link.FleetId })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -94,7 +94,7 @@ public sealed class CombatPlayService
             {
                 var first = group.First();
 
-                return new ActiveBattleDto(first.Id, first.Phase, first.Cycle, first.PhaseEndsAt, checked((int)first.SectorId), [.. group.Select(row => row.FleetId)]);
+                return new ActiveBattleDto(first.Id, first.Phase, first.Cycle, first.PhaseEndsAt, checked((int)first.SectorId), [.. group.Select(row => row.FleetId)], first.IsTraining);
             }),
         ];
     }

@@ -51,6 +51,12 @@ public static class CombatEndpoints
             CancellationToken cancellationToken) =>
             Results.Json(await play.SegmentAsync(PlayerId(user), battleId, cycle, cancellationToken).ConfigureAwait(false), CombatJson.Options));
 
+        combat.MapGet("/training", async (
+            ClaimsPrincipal user,
+            TrainingService training,
+            CancellationToken cancellationToken) =>
+            Results.Json(await training.GetAsync(PlayerId(user), cancellationToken).ConfigureAwait(false), CombatJson.Options));
+
         combat.MapGet("/references", async (
             CombatReferenceReadService references,
             CancellationToken cancellationToken) =>

@@ -20,6 +20,8 @@ import type { Characteristic, PartCharacteristics, ProductionApi, ProductionFact
 import type { ResearchApi, ResearchTree } from '../api/researchApi';
 import type { ScenarioApi } from '../api/scenarioApi';
 import { fakeScenarioApi } from './scenarioFakes';
+import type { TrainingApi } from '../api/trainingApi';
+import { fakeTrainingApi } from './trainingFakes';
 import type { TextsApi } from '../api/textsApi';
 import type { OwnedPlanet, Reference, WorldApi, WorldReference } from '../api/worldApi';
 
@@ -1662,7 +1664,7 @@ export function signedInMe(overrides: Partial<Me> = {}): Me {
 /**
  * The fake server interfaces of the tests that a test may override.
  */
-type FakeApis = { auth?: AuthApi; combat?: CombatApi; content?: ContentApi; economy?: EconomyApi; fleet?: FleetApi; game?: GameApi; mail?: MailApi; map?: MapApi; market?: MarketApi; planets?: PlanetApi; processes?: ProcessesApi; production?: ProductionApi; research?: ResearchApi; scenario?: ScenarioApi; texts?: TextsApi; world?: WorldApi };
+type FakeApis = { auth?: AuthApi; combat?: CombatApi; content?: ContentApi; economy?: EconomyApi; fleet?: FleetApi; game?: GameApi; mail?: MailApi; map?: MapApi; market?: MarketApi; planets?: PlanetApi; processes?: ProcessesApi; production?: ProductionApi; research?: ResearchApi; scenario?: ScenarioApi; texts?: TextsApi; training?: TrainingApi; world?: WorldApi };
 
 /**
  * The server interfaces of a test: every one is a fake unless the test gives its own.
@@ -1684,6 +1686,7 @@ function buildApi(options: FakeApis): Api {
     research: options.research ?? fakeResearchApi(),
     scenario: options.scenario ?? fakeScenarioApi(),
     texts: options.texts ?? fakeTextsApi(),
+    training: options.training ?? fakeTrainingApi(),
     world: options.world ?? fakeWorldApi(),
   };
 }
@@ -1717,4 +1720,4 @@ export function renderPanel(panel: ReactNode, options: FakeApis = {}): RenderRes
   return { ...result, api };
 }
 
-export { fakeScenarioApi };
+export { fakeScenarioApi, fakeTrainingApi };

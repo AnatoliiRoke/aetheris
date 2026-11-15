@@ -47,6 +47,9 @@ public sealed class CombatBattleEntity
     /// <summary>Gets or sets the sector.</summary>
     public long SectorId { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the battle is a training battle (task 00074): nothing it does is kept in the game.</summary>
+    public bool IsTraining { get; set; }
+
     /// <summary>Gets or sets the first axis of the battle in the galaxy.</summary>
     public double X { get; set; }
 

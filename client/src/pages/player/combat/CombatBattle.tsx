@@ -8,6 +8,7 @@ import { combatConfig } from '../../../config/combat';
 import { useI18n } from '../../../i18n/useI18n';
 import { routes } from '../../../router/context';
 import { Link } from '../../../router/Router';
+import { useRouter } from '../../../router/useRouter';
 import { useRead } from '../market/useRead';
 import { reportRender } from '../renderProbe';
 import { CombatField } from './CombatField';
@@ -55,7 +56,8 @@ export function CombatBattle({ battleId, looking, perf }: { battleId: number; lo
   reportRender('CombatBattle');
 
   const { t } = useI18n();
-  const { combat, scenario } = useApi();
+  const { combat, scenario, training } = useApi();
+  const { navigate } = useRouter();
   const read = useBattleRead(combat, battleId, true);
   const { view } = read;
   const loadReferences = useCallback(() => scenario.combatReferences(), [scenario]);
@@ -281,8 +283,26 @@ export function CombatBattle({ battleId, looking, perf }: { battleId: number; lo
           view={view}
         />
         {current > 0 || looking ? <CycleBrowser current={current} max={view.maxCycles} onShow={setShown} shown={shownCycle} /> : null}
-        <Link className="btn fl-btn" to={routes.fleets}>
-          {t('combat.toFleets')}
+        {view.isTraining === true && phase !== battlePhases.finished && !looking ? (
+          <button
+            className="btn fl-btn fl-btn--danger"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              // The training battle and everything of it is removed; the player goes back to the set-up.
+              void training
+                .abort(battleId)
+                .then(() => navigate(routes.training))
+                .catch(() => setNotice(t('training.error.failed')))
+                .finally(() => setBusy(false));
+            }}
+            type="button"
+          >
+            {t('training.abortBattle')}
+          </button>
+        ) : null}
+        <Link className="btn fl-btn" to={view.isTraining === true ? routes.training : routes.fleets}>
+          {view.isTraining === true ? t('civ.nav.training') : t('combat.toFleets')}
         </Link>
       </header>
 
@@ -293,8 +313,8 @@ export function CombatBattle({ battleId, looking, perf }: { battleId: number; lo
           <h2 className="cb-card__title">{t('combat.finishedTitle')}</h2>
           <p className="fl-note">{t('combat.finishedNote')}</p>
           <div className="cb-row">
-            <Link className="btn btn--primary fl-btn--small" to={routes.mail}>
-              {t('combat.finishedReport')}
+            <Link className="btn btn--primary fl-btn--small" to={view.isTraining === true ? routes.training : routes.mail}>
+              {view.isTraining === true ? t('training.finishedSummary') : t('combat.finishedReport')}
             </Link>
           </div>
         </section>

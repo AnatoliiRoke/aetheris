@@ -1,5 +1,8 @@
 using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Data;
+using Aetheris.Fleet.Data.Entities;
+using Aetheris.Production;
+using Aetheris.Production.Api;
 using Microsoft.EntityFrameworkCore;
 
 namespace Aetheris.Fleet.Services;
@@ -9,21 +12,114 @@ namespace Aetheris.Fleet.Services;
 /// </summary>
 public sealed class FleetBattleReadService
 {
+    private const int WholeCondition = 100;
+
     private readonly FleetDbContext _dbContext;
     private readonly FleetHoldService _holds;
+    private readonly IProductionModule _production;
+    private readonly IPartStock _parts;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FleetBattleReadService"/> class.
     /// </summary>
     /// <param name="dbContext">The fleet context.</param>
     /// <param name="holds">The holds of the ships.</param>
-    public FleetBattleReadService(FleetDbContext dbContext, FleetHoldService holds)
+    /// <param name="production">The catalog of the ships.</param>
+    /// <param name="parts">The facts of the parts.</param>
+    public FleetBattleReadService(FleetDbContext dbContext, FleetHoldService holds, IProductionModule production, IPartStock parts)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(holds);
+        ArgumentNullException.ThrowIfNull(production);
+        ArgumentNullException.ThrowIfNull(parts);
 
         _dbContext = dbContext;
         _holds = holds;
+        _production = production;
+        _parts = parts;
+    }
+
+    /// <summary>
+    /// Reads the projects of a player that a training battle can take (task 00074), in a fixed number of queries. A project whose hull or parts are
+    /// gone from the catalog, whose hull is a drone or archived, is not offered: it could not be built either.
+    /// </summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The projects, in the order of their identifiers.</returns>
+    public async Task<IReadOnlyList<TrainingDesignDto>> GetTrainingDesignsAsync(string playerId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(playerId);
+
+        List<ShipDesignEntity> designs = await _dbContext.ShipDesigns.AsNoTracking()
+            .Where(design => design.OwnerPlayerId == playerId && !design.IsArchived)
+            .OrderBy(design => design.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (designs.Count == 0)
+        {
+            return [];
+        }
+
+        long[] designIds = [.. designs.Select(design => design.Id)];
+        ILookup<long, ShipDesignSlotEntity> slotsOfDesign = (await _dbContext.ShipDesignSlots.AsNoTracking()
+            .Where(slot => designIds.Contains(slot.DesignId))
+            .OrderBy(slot => slot.SlotIndex)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false))
+            .ToLookup(slot => slot.DesignId);
+        ShipCatalogDto catalog = await _production.GetShipCatalogAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<int, PartRecipeFacts> facts = await _parts.GetPartFactsAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<int, ShipHullDto> hulls = catalog.Hulls.ToDictionary(hull => hull.Id);
+        Dictionary<int, ShipModuleDto> modules = catalog.Modules.ToDictionary(module => module.Id);
+        List<TrainingDesignDto> result = [];
+
+        foreach (ShipDesignEntity design in designs)
+        {
+            if (!hulls.TryGetValue(design.HullPartTypeId, out ShipHullDto? hull)
+                || hull.IsArchived
+                || string.Equals(hull.Role, HullRoles.Drone, StringComparison.Ordinal)
+                || !facts.TryGetValue(hull.Id, out PartRecipeFacts? hullFacts))
+            {
+                continue;
+            }
+
+            List<ShipDesignSlotEntity> slots = [.. slotsOfDesign[design.Id]];
+
+            if (slots.Any(slot => !modules.ContainsKey(slot.PartTypeId)))
+            {
+                continue;
+            }
+
+            // The stacks are the ones a finished ship carries: the hull first, then the parts grouped the way the assembly groups them.
+            List<BattleShipModuleDto> stacks =
+            [
+                new BattleShipModuleDto(1, hull.Id, hullFacts.MarkLevel, WholeCondition, ShipModuleConditions.Intact, 1, true, null),
+            ];
+            decimal capacity = hull.HoldCapacity;
+
+            foreach (IGrouping<(int PartTypeId, int MarkLevel, bool HasRaceBonus), ShipDesignSlotEntity> group in slots
+                .GroupBy(slot => (slot.PartTypeId, slot.MarkLevel, slot.HasRaceBonus))
+                .OrderBy(group => group.Key.PartTypeId)
+                .ThenBy(group => group.Key.MarkLevel)
+                .ThenBy(group => group.Key.HasRaceBonus))
+            {
+                stacks.Add(new BattleShipModuleDto(
+                    stacks.Count + 1,
+                    group.Key.PartTypeId,
+                    group.Key.MarkLevel,
+                    WholeCondition,
+                    ShipModuleConditions.Intact,
+                    group.LongCount(),
+                    false,
+                    group.OrderBy(slot => slot.SlotIndex).Select(slot => (short?)slot.PowerPriority).First()));
+                capacity += modules[group.Key.PartTypeId].CargoCapacity * group.Count();
+            }
+
+            result.Add(new TrainingDesignDto(design.Id, design.Name, hull.Id, hull.NameKey, hull.PartGroupNameKey, (long)Math.Floor(capacity), stacks));
+        }
+
+        return result;
     }
 
     /// <summary>

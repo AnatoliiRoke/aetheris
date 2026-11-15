@@ -63,6 +63,9 @@ public sealed class CombatDbContext : DbContext
     /// <summary>Gets what the ships carry into the battles (task 00065).</summary>
     public DbSet<CombatShipHoldEntity> ShipHolds => Set<CombatShipHoldEntity>();
 
+    /// <summary>Gets the training sessions of the players (task 00074).</summary>
+    public DbSet<CombatTrainingSessionEntity> TrainingSessions => Set<CombatTrainingSessionEntity>();
+
     /// <summary>Gets the conditions of the rules of the scenarios (task 00067).</summary>
     public DbSet<ScenarioConditionEntity> ScenarioConditions => Set<ScenarioConditionEntity>();
 
@@ -108,6 +111,19 @@ public sealed class CombatDbContext : DbContext
             entity.HasIndex(row => new { row.TemplateId, row.Position }).IsUnique();
             entity.HasOne<ScenarioTemplateEntity>().WithMany().HasForeignKey(row => row.TemplateId).OnDelete(DeleteBehavior.Cascade);
             entity.ToTable(table => table.HasCheckConstraint("ck_scenario_template_rule_operator", "operator IN ('<','<=','>','>=','=')"));
+        });
+
+        modelBuilder.Entity<CombatTrainingSessionEntity>(entity =>
+        {
+            entity.ToTable("combat_training_session");
+            entity.Property(row => row.PlayerId).HasMaxLength(PlayerIdLength);
+            entity.Property(row => row.State).HasMaxLength(StateLength);
+            entity.Property(row => row.SetupJson).HasColumnType("jsonb");
+            entity.Property(row => row.SnapshotJson).HasColumnType("jsonb");
+            entity.Property(row => row.SummaryJson).HasColumnType("jsonb");
+            entity.HasIndex(row => row.PlayerId).IsUnique();
+            entity.HasIndex(row => row.ExpiresAt);
+            entity.ToTable(table => table.HasCheckConstraint("ck_combat_training_session_state", "state IN ('active','finished')"));
         });
 
         modelBuilder.Entity<CombatScenarioEntity>(entity =>
@@ -175,6 +191,7 @@ public sealed class CombatDbContext : DbContext
             entity.Property(row => row.Phase).HasMaxLength(StateLength);
             entity.HasIndex(row => row.State);
             entity.HasIndex(row => new { row.SectorId, row.State });
+            entity.Property(row => row.IsTraining).HasDefaultValue(false);
             entity.ToTable(table => table.HasCheckConstraint("ck_combat_battle_state", "state IN ('active','finished')"));
             entity.ToTable(table => table.HasCheckConstraint("ck_combat_battle_phase", "phase IN ('deploy','orders','resolve','finished')"));
         });

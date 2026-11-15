@@ -163,7 +163,7 @@ describe('the header of the game has every element of the design (task 00020, se
 });
 
 describe('the menu, the tabs of the phone and the bottom bar of the design (task 00020, section 7.8)', () => {
-  const menuOrder = ['Огляд', 'Планета', 'Будівництво', 'Дослідження', 'Виробництво', 'Склад', 'Верф', 'Флоти', 'Карта', 'Ринок', 'Рейтинг', 'Бій', 'Клан', 'Пошта', 'Допомога'];
+  const menuOrder = ['Огляд', 'Планета', 'Будівництво', 'Дослідження', 'Виробництво', 'Склад', 'Верф', 'Флоти', 'Тренування', 'Карта', 'Ринок', 'Рейтинг', 'Бій', 'Клан', 'Пошта', 'Допомога'];
 
   it('lists the sections in the order of the design; a section without a screen is inactive with the reason', async () => {
     const { container } = renderPage('/planet', { auth: signedIn() });
@@ -178,7 +178,7 @@ describe('the menu, the tabs of the phone and the bottom bar of the design (task
     const labels = [...menu.querySelectorAll('.civ-nav__label')].map((label) => label.textContent);
     expect(labels).toEqual(menuOrder);
 
-    const withScreen = ['Огляд', 'Планета', 'Будівництво', 'Склад', 'Виробництво', 'Карта', 'Дослідження', 'Ринок', 'Верф', 'Флоти', 'Пошта'];
+    const withScreen = ['Огляд', 'Планета', 'Будівництво', 'Склад', 'Виробництво', 'Карта', 'Дослідження', 'Ринок', 'Верф', 'Флоти', 'Тренування', 'Пошта'];
 
     for (const label of menuOrder) {
       if (withScreen.includes(label)) {

@@ -372,6 +372,14 @@ export const configDescriptionsUk: Record<string, string> = {
     'Частка кораблів флоту, яку має слабший супротивник перевірки сценарію.',
   'config.combat.scenario_check_stronger_share.description':
     'Частка кораблів флоту, яку має сильніший супротивник перевірки сценарію.',
+  'config.combat.training_ship_max.description':
+    'Найбільше кораблів на одній стороні тренувального бою.',
+  'config.combat.training_enemy_hold_share_min.description':
+    'Найменша частка запасу, до якої випадково наповнюється трюм ворога в тренувальному бою.',
+  'config.combat.training_enemy_formation_max.description':
+    'Скільки формацій найбільше випадково отримує ворог у тренувальному бою.',
+  'config.combat.training_ttl_seconds.description':
+    'Скільки тренувальний бій, якого ніхто не торкається, зберігається, ігрові секунди.',
   'config.combat.debris_collect_radius.description':
     'Відстань до уламків, з якої збирач їх підбирає, одиниці поля.',
   'config.combat.commander_xp_per_battle.description':

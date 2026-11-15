@@ -28,7 +28,8 @@ export function useDeployData(enabled: boolean, fleetIds: readonly number[]): De
   const { name } = useTexts();
   const loadFleets = useCallback(() => fleetApi.fleets(), [fleetApi]);
   const fleets = useRead<FleetsView>(loadFleets, enabled, false);
-  const homePlanetId = fleets.data?.fleets.find((entry) => fleetIds.includes(entry.id))?.homePlanetId;
+  // The fleets of a training battle are in no list of the fleets: the names of the parts are read from the catalog of any fleet of the player.
+  const homePlanetId = (fleets.data?.fleets.find((entry) => fleetIds.includes(entry.id)) ?? fleets.data?.fleets[0])?.homePlanetId;
   const loadCatalog = useCallback(() => fleetApi.shipCatalog(homePlanetId ?? 0), [fleetApi, homePlanetId]);
   const catalog = useRead<ShipCatalog>(loadCatalog, enabled && homePlanetId !== undefined, false);
 

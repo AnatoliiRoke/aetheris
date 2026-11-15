@@ -68,7 +68,7 @@ public sealed class ShipStateBuilder
     private const string DriveComponent = "drive";
     private const string ReactorComponent = "reactor";
 
-    private readonly IFleetModule _fleet;
+    private readonly ICombatFleets _fleet;
     private readonly IProductionModule _production;
     private readonly IWorldModule _world;
 
@@ -78,7 +78,7 @@ public sealed class ShipStateBuilder
     /// <param name="fleet">The fleet contract: the ships with their stacks.</param>
     /// <param name="production">The production catalog.</param>
     /// <param name="world">The resource catalog of the world, for the mass of the debris.</param>
-    public ShipStateBuilder(IFleetModule fleet, IProductionModule production, IWorldModule world)
+    public ShipStateBuilder(ICombatFleets fleet, IProductionModule production, IWorldModule world)
     {
         ArgumentNullException.ThrowIfNull(fleet);
         ArgumentNullException.ThrowIfNull(production);

@@ -82,3 +82,22 @@ public sealed record BattleHoldDto(
     IReadOnlyList<BattleHoldShipDto> Ships,
     IReadOnlyList<BattleHoldPartDto> Parts);
 
+/// <summary>
+/// A project of a player as a training battle takes it (task 00074): the stacks of its ship as a finished ship would carry them,
+/// and the room of its hold. A training ship has no row of its own, so the stacks are numbered from one inside the project.
+/// </summary>
+/// <param name="DesignId">The project.</param>
+/// <param name="Name">The name the player gave to the project.</param>
+/// <param name="HullPartTypeId">The hull of the project.</param>
+/// <param name="HullNameKey">The key of the name of the hull.</param>
+/// <param name="ClassNameKey">The key of the name of the class of the hull.</param>
+/// <param name="HoldCapacity">The room of the hold of one ship, in tonnes.</param>
+/// <param name="Modules">The stacks of one ship: the hull and the parts of its slots, whole.</param>
+public sealed record TrainingDesignDto(
+    long DesignId,
+    string Name,
+    int HullPartTypeId,
+    string HullNameKey,
+    string ClassNameKey,
+    long HoldCapacity,
+    IReadOnlyList<BattleShipModuleDto> Modules);

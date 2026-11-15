@@ -17,6 +17,7 @@ import { createMapApi } from './api/mapApi';
 import { createProductionApi } from './api/productionApi';
 import { createResearchApi } from './api/researchApi';
 import { createTextsApi } from './api/textsApi';
+import { createTrainingApi } from './api/trainingApi';
 import { createWorldApi } from './api/worldApi';
 import { I18nProvider } from './i18n/I18nProvider';
 import { useI18n } from './i18n/useI18n';
@@ -60,6 +61,7 @@ const StoragePage = lazy(() => import('./pages/player/StoragePage').then((module
 const ShipyardPage = lazy(() => import('./pages/player/ShipyardPage').then((module) => ({ default: module.ShipyardPage })));
 const CombatPage = lazy(() => import('./pages/player/combat/CombatPage').then((module) => ({ default: module.CombatPage })));
 const FleetsPage = lazy(() => import('./pages/player/FleetsPage').then((module) => ({ default: module.FleetsPage })));
+const TrainingPage = lazy(() => import('./pages/player/TrainingPage').then((module) => ({ default: module.TrainingPage })));
 const MailPage = lazy(() => import('./pages/player/MailPage').then((module) => ({ default: module.MailPage })));
 
 const pages: Record<string, () => ReactNode> = {
@@ -87,6 +89,7 @@ const playerPages: Record<string, () => ReactNode> = {
   [routes.shipyard]: () => <ShipyardPage />,
   [routes.fleets]: () => <FleetsPage />,
   [routes.combat]: () => <CombatPage />,
+  [routes.training]: () => <TrainingPage />,
   [routes.mail]: () => <MailPage />,
   [routes.civilization]: () => <CivilizationPage />,
   [routes.account]: () => <AccountPage />,
@@ -97,7 +100,7 @@ const playerPages: Record<string, () => ReactNode> = {
  * frame is one element above them, so it stays mounted when the player goes from one of them to
  * another: its data is not read again and its blocks are not drawn again.
  */
-const framedPaths: ReadonlySet<string> = new Set([routes.game, routes.planet, routes.planetBuild, routes.planetProduction, routes.planetResearch, routes.planetStorage, routes.map, routes.market, routes.shipyard, routes.fleets, routes.combat, routes.mail]);
+const framedPaths: ReadonlySet<string> = new Set([routes.game, routes.planet, routes.planetBuild, routes.planetProduction, routes.planetResearch, routes.planetStorage, routes.map, routes.market, routes.shipyard, routes.fleets, routes.training, routes.combat, routes.mail]);
 
 /**
  * Shows the page of the current address.
@@ -243,6 +246,7 @@ export default function App() {
       research: createResearchApi(http),
       scenario: createScenarioApi(http),
       texts: createTextsApi(http),
+      training: createTrainingApi(http),
       world: createWorldApi(http),
     };
   }, []);

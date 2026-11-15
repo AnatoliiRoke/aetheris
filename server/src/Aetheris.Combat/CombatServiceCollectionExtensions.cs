@@ -43,10 +43,14 @@ public static class CombatServiceCollectionExtensions
         services.TryAddScoped<ICombatNotifier, SilentCombatNotifier>();
         services.AddScoped<CombatCycleService>();
         services.AddScoped<CombatPlayService>();
+        services.AddScoped<TrainingStore>();
+        services.AddScoped<ICombatFleets, CombatFleets>();
         services.AddScoped<ScenarioService>();
         services.AddScoped<CombatReferenceReadService>();
         services.AddScoped<FormationSwitcher>();
         services.AddScoped<ScenarioDriver>();
+        services.AddScoped<TrainingKeeper>();
+        services.AddScoped<TrainingService>();
         services.AddScoped<ScenarioCheckService>();
         services.AddCommand<GiveCombatOrdersCommand>();
         services.AddCommand<ReadyCombatCommand>();
@@ -57,8 +61,12 @@ public static class CombatServiceCollectionExtensions
         services.AddCommand<SaveCombatScenarioCommand>();
         services.AddCommand<ApplyCombatScenarioTemplateCommand>();
         services.AddCommand<CheckCombatScenarioCommand>();
+        services.AddCommand<StartTrainingCommand>();
+        services.AddCommand<RepeatTrainingCommand>();
+        services.AddCommand<AbortTrainingCommand>();
         services.AddScoped<ICombatCycleService>(serviceProvider => serviceProvider.GetRequiredService<CombatCycleService>());
         services.AddScoped<IScheduledEventHandler, PhaseEndHandler>();
+        services.AddScoped<IScheduledEventHandler, TrainingExpireHandler>();
 
         // One instance is the module and the port the fleet module calls. The fleet project does
         // not reference this one.

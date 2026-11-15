@@ -109,6 +109,12 @@ namespace Aetheris.Combat.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
+                    b.Property<bool>("IsTraining")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_training");
+
                     b.Property<string>("Phase")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -594,6 +600,73 @@ namespace Aetheris.Combat.Data.Migrations
                         .HasName("pk_combat_state");
 
                     b.ToTable("combat_state", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.CombatTrainingSessionEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("BattleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("battle_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("PlayerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("Seed")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seed");
+
+                    b.Property<string>("SetupJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("setup_json");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot_json");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("SummaryJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("summary_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_combat_training_session");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_combat_training_session_expires_at");
+
+                    b.HasIndex("PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_combat_training_session_player_id");
+
+                    b.ToTable("combat_training_session", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_combat_training_session_state", "state IN ('active','finished')");
+                        });
                 });
 
             modelBuilder.Entity("Aetheris.Combat.Data.Entities.ScenarioActionEntity", b =>

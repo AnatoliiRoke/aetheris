@@ -115,7 +115,7 @@ public sealed class BattleSetupService
     private const double Half = 0.5d;
 
     private readonly CombatDbContext _dbContext;
-    private readonly IFleetModule _fleets;
+    private readonly ICombatFleets _fleets;
     private readonly IProductionModule _production;
     private readonly ShipStateBuilder _ships;
     private readonly IGameConfig _config;
@@ -130,7 +130,7 @@ public sealed class BattleSetupService
     /// <param name="config">The game configuration.</param>
     public BattleSetupService(
         CombatDbContext dbContext,
-        IFleetModule fleets,
+        ICombatFleets fleets,
         IProductionModule production,
         ShipStateBuilder ships,
         IGameConfig config)

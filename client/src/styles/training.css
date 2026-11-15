@@ -1,0 +1,19 @@
+/* The screen of the training battle (task 00074): the two panels, the squadrons and the bar of the actions. */
+.tr { display: flex; flex-direction: column; gap: var(--space-4); }
+.tr-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.tr-designs { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.tr-design { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.tr-design__name { flex: 1 1 140px; font-weight: 600; }
+.tr-stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
+.tr-hold th, .tr-hold td { vertical-align: middle; }
+.tr-squadrons { display: flex; flex-direction: column; gap: var(--space-3); }
+.tr-last { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.tr-over { margin: 0; color: var(--danger-text); font-size: var(--fs-ui); font-weight: 600; }
+.tr-faults { margin: 0; padding-left: var(--space-5); color: var(--warning); font-size: var(--fs-ui); }
+.tr-actions {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg); background: var(--bg-2); box-shadow: var(--shadow-card);
+}
+@media (max-width: 900px) {
+  .tr-columns { grid-template-columns: minmax(0, 1fr); }
+}

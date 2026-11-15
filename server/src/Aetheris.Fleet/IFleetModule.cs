@@ -98,6 +98,14 @@ public interface IFleetModule
     Task<BattleHoldDto> GetBattleHoldAsync(long fleetId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the projects of a player that a training battle (task 00074) can take, each with the stacks of one whole ship and the room of its hold.
+    /// </summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The projects of the player, in the order of their identifiers.</returns>
+    Task<IReadOnlyList<TrainingDesignDto>> GetTrainingDesignsAsync(string playerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Writes a battle formation from the squadrons the player arranged in a battle (task 00065). The
     /// content is checked like any save of a formation; the fleet may be in the battle.
     /// </summary>

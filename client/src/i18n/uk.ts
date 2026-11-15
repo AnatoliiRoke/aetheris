@@ -1,5 +1,6 @@
 import { ukCombat } from './combatTexts';
 import { ukScenario } from './scenarioTexts';
+import { ukTraining } from './trainingTexts';
 
 /**
  * Ukrainian texts of the public pages (task 00003).
@@ -9,6 +10,7 @@ import { ukScenario } from './scenarioTexts';
  */
 export const uk = {
   ...ukScenario,
+  ...ukTraining,
   ...ukCombat,
   'common.skip': 'Перейти до змісту',
   'common.mainNav': 'Головне меню',
@@ -699,6 +701,7 @@ export const uk = {
   'civ.nav.production': 'Виробництво',
   'civ.nav.shipyard': 'Верф',
   'civ.nav.fleets': 'Флоти',
+  'civ.nav.training': 'Тренування',
   'civ.nav.map': 'Карта',
   'civ.nav.research': 'Дослідження',
   'civ.nav.market': 'Ринок',

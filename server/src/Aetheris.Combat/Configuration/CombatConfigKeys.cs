@@ -113,6 +113,18 @@ public static class CombatConfigKeys
     /// <summary>The share of the ships of the fleet the stronger test opponent has, above one (task 00067).</summary>
     public const string ScenarioCheckStrongerShare = "combat.scenario_check_stronger_share";
 
+    /// <summary>The most ships a side of a training battle may have (task 00074).</summary>
+    public const string TrainingShipMax = "combat.training_ship_max";
+
+    /// <summary>The least share of the stock the hold of the training enemy is filled to, from zero to one (task 00074).</summary>
+    public const string TrainingEnemyHoldShareMin = "combat.training_enemy_hold_share_min";
+
+    /// <summary>The most formations the training enemy gets by chance (task 00074).</summary>
+    public const string TrainingEnemyFormationMax = "combat.training_enemy_formation_max";
+
+    /// <summary>How long a training battle that nobody touches is kept, in game seconds (task 00074).</summary>
+    public const string TrainingTtlSeconds = "combat.training_ttl_seconds";
+
     /// <summary>
     /// The keys whose stored text is a fraction. The other keys are whole numbers.
     /// </summary>
@@ -133,6 +145,7 @@ public static class CombatConfigKeys
         WorldToFieldScale,
         ScenarioCheckWeakerShare,
         ScenarioCheckStrongerShare,
+        TrainingEnemyHoldShareMin,
     };
 
     /// <summary>
@@ -174,6 +187,10 @@ public static class CombatConfigKeys
         new(ScenarioCheckIntervalSeconds, "10", "0", "3600", "Мінімум між двома перевірками сценарію одного флоту, ігрові секунди."),
         new(ScenarioCheckWeakerShare, "0.6", "0.1", "1", "Частка кораблів флоту, яку має слабший супротивник перевірки сценарію."),
         new(ScenarioCheckStrongerShare, "1.5", "1", "10", "Частка кораблів флоту, яку має сильніший супротивник перевірки сценарію."),
+        new(TrainingShipMax, "1000", "1", "100000", "Найбільше кораблів на одній стороні тренувального бою."),
+        new(TrainingEnemyHoldShareMin, "0.5", "0", "1", "Найменша частка запасу, до якої випадково наповнюється трюм ворога в тренувальному бою."),
+        new(TrainingEnemyFormationMax, "2", "1", "10", "Скільки формацій найбільше випадково отримує ворог у тренувальному бою."),
+        new(TrainingTtlSeconds, "3600", "60", "86400", "Скільки тренувальний бій, якого ніхто не торкається, зберігається, ігрові секунди."),
     ];
 
     private static readonly Dictionary<string, ConfigParameterDefinition> DefinitionsByKey =

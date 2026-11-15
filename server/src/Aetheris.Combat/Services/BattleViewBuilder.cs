@@ -113,7 +113,8 @@ public static class BattleViewBuilder
                     [.. entry.Value.Select(formation => new BattleFormationItemDto(formation.Id, formation.Name, formation.IsDefault))])),
             ],
             ready,
-            role);
+            role,
+            battle.IsTraining);
     }
 
     /// <summary>

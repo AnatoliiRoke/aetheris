@@ -52,4 +52,16 @@ public static class CombatErrorCodes
 
     /// <summary>The fleet cannot be checked: it has no ships (task 00067).</summary>
     public const string ScenarioFleetEmpty = "combat_scenario_fleet_empty";
+
+    public const string TrainingEmpty = "combat_training_empty";
+
+    public const string TrainingShipLimit = "combat_training_ship_limit";
+
+    public const string TrainingDesignUnknown = "combat_training_design_unknown";
+
+    public const string TrainingHoldInvalid = "combat_training_hold_invalid";
+
+    public const string TrainingSquadronInvalid = "combat_training_squadron_invalid";
+
+    public const string TrainingSessionUnknown = "combat_training_session_unknown";
 }

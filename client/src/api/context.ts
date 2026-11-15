@@ -14,6 +14,7 @@ import type { ProductionApi } from './productionApi';
 import type { ResearchApi } from './researchApi';
 import type { ScenarioApi } from './scenarioApi';
 import type { TextsApi } from './textsApi';
+import type { TrainingApi } from './trainingApi';
 import type { WorldApi } from './worldApi';
 
 /**
@@ -35,6 +36,7 @@ export interface Api {
   research: ResearchApi;
   scenario: ScenarioApi;
   texts: TextsApi;
+  training: TrainingApi;
   world: WorldApi;
 }
 

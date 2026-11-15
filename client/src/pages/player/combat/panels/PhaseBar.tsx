@@ -37,6 +37,7 @@ export function PhaseBar({
   return (
     <div className="cb-phase">
       <h1 className="cb-phase__title">{finished ? t('combat.phase.finished') : t(`combat.phase.${view.phase}` as 'combat.phase.deploy')}</h1>
+      {view.isTraining === true ? <span className="fl-chip">{t('training.badge')}</span> : null}
       <span className="cb-phase__cycle">{t('combat.cycleOf', { cycle: Math.min(view.cycle + 1, view.maxCycles), max: view.maxCycles })}</span>
       {timed ? (
         <span aria-label={t('combat.timeLeft')} className="cb-phase__clock" role="timer">

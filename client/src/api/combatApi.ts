@@ -62,6 +62,8 @@ export interface ActiveBattle {
   phaseEndsAt: string;
   sectorId: number;
   myFleetIds: number[];
+  /** Whether the battle is a training battle (task 00074). */
+  isTraining?: boolean;
 }
 
 /**
@@ -205,6 +207,8 @@ export interface BattleView {
   formations: BattleFleetFormations[];
   ready: boolean;
   myRole: string;
+  /** Whether the battle is a training battle: nothing it does reaches the game (task 00074). */
+  isTraining?: boolean;
 }
 
 /**

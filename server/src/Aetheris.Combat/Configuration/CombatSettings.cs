@@ -51,7 +51,11 @@ public sealed class CombatSettings
         int shipSpacing,
         int scenarioCheckIntervalSeconds,
         double scenarioCheckWeakerShare,
-        double scenarioCheckStrongerShare)
+        double scenarioCheckStrongerShare,
+        int trainingShipMax,
+        double trainingEnemyHoldShareMin,
+        int trainingEnemyFormationMax,
+        int trainingTtlSeconds)
     {
         DeploySeconds = deploySeconds;
         PauseSeconds = pauseSeconds;
@@ -87,6 +91,10 @@ public sealed class CombatSettings
         ScenarioCheckIntervalSeconds = scenarioCheckIntervalSeconds;
         ScenarioCheckWeakerShare = scenarioCheckWeakerShare;
         ScenarioCheckStrongerShare = scenarioCheckStrongerShare;
+        TrainingShipMax = trainingShipMax;
+        TrainingEnemyHoldShareMin = trainingEnemyHoldShareMin;
+        TrainingEnemyFormationMax = trainingEnemyFormationMax;
+        TrainingTtlSeconds = trainingTtlSeconds;
     }
 
     /// <summary>Gets how long the deployment phase lasts, in game seconds.</summary>
@@ -191,6 +199,18 @@ public sealed class CombatSettings
     /// <summary>Gets the share of the ships of the fleet the stronger test opponent has.</summary>
     public double ScenarioCheckStrongerShare { get; }
 
+    /// <summary>Gets the most ships a side of a training battle may have.</summary>
+    public int TrainingShipMax { get; }
+
+    /// <summary>Gets the least share of the stock the hold of the training enemy is filled to.</summary>
+    public double TrainingEnemyHoldShareMin { get; }
+
+    /// <summary>Gets the most formations the training enemy gets by chance.</summary>
+    public int TrainingEnemyFormationMax { get; }
+
+    /// <summary>Gets how long an untouched training battle is kept, in game seconds.</summary>
+    public int TrainingTtlSeconds { get; }
+
     /// <summary>
     /// Reads every combat parameter.
     /// </summary>
@@ -235,7 +255,11 @@ public sealed class CombatSettings
             Whole(config, CombatConfigKeys.ShipSpacing),
             Whole(config, CombatConfigKeys.ScenarioCheckIntervalSeconds),
             Fraction(config, CombatConfigKeys.ScenarioCheckWeakerShare),
-            Fraction(config, CombatConfigKeys.ScenarioCheckStrongerShare));
+            Fraction(config, CombatConfigKeys.ScenarioCheckStrongerShare),
+            Whole(config, CombatConfigKeys.TrainingShipMax),
+            Fraction(config, CombatConfigKeys.TrainingEnemyHoldShareMin),
+            Whole(config, CombatConfigKeys.TrainingEnemyFormationMax),
+            Whole(config, CombatConfigKeys.TrainingTtlSeconds));
 
         if (settings.TickMilliseconds <= 0
             || (long)settings.SegmentSeconds * MillisecondsPerSecond % settings.TickMilliseconds != 0)
