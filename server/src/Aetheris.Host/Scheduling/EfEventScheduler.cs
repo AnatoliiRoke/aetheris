@@ -52,4 +52,48 @@ public sealed class EfEventScheduler : IEventScheduler
 
         return true;
     }
+
+    /// <inheritdoc />
+    public Task<int> CancelPendingAsync(string dedupeKey, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(dedupeKey);
+
+        return CancelAsync(
+            _dbContext.ScheduledEvents.Where(scheduled =>
+                scheduled.DedupeKey == dedupeKey && scheduled.Status == ScheduledEventStatus.Pending),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<int> CancelPendingContainingAsync(string? eventType, string payloadFragment, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(payloadFragment);
+
+        IQueryable<ScheduledEventEntity> pending = _dbContext.ScheduledEvents.Where(scheduled =>
+            scheduled.Status == ScheduledEventStatus.Pending && scheduled.Payload.Contains(payloadFragment));
+
+        if (eventType is not null)
+        {
+            pending = pending.Where(scheduled => scheduled.Type == eventType);
+        }
+
+        return CancelAsync(pending, cancellationToken);
+    }
+
+    private async Task<int> CancelAsync(IQueryable<ScheduledEventEntity> pending, CancellationToken cancellationToken)
+    {
+        List<ScheduledEventEntity> rows = await pending.ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (ScheduledEventEntity scheduled in rows)
+        {
+            scheduled.Status = ScheduledEventStatus.Cancelled;
+        }
+
+        if (rows.Count > 0)
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return rows.Count;
+    }
 }

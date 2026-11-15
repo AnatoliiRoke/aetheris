@@ -86,6 +86,21 @@ public static class CombatConfigKeys
     /// <summary>The weight of the defense in the strength of a side.</summary>
     public const string ForceDefenseWeight = "combat.force_defense_weight";
 
+    /// <summary>How many hours a new player is protected from attacks.</summary>
+    public const string NewbieProtectionHours = "combat.newbie_protection_hours";
+
+    /// <summary>How many field units one world unit becomes.</summary>
+    public const string WorldToFieldScale = "combat.world_to_field_scale";
+
+    /// <summary>How far from a battle a fleet still joins it.</summary>
+    public const string JoinRadius = "combat.join_radius";
+
+    /// <summary>How many points the route of a squadron may have.</summary>
+    public const string RoutePointsMax = "combat.route_points_max";
+
+    /// <summary>How far apart the ships of a squadron stand at the deployment.</summary>
+    public const string ShipSpacing = "combat.ship_spacing";
+
     /// <summary>
     /// The keys whose stored text is a fraction. The other keys are whole numbers.
     /// </summary>
@@ -102,6 +117,7 @@ public static class CombatConfigKeys
         DebrisShare,
         ForceDamageWeight,
         ForceDefenseWeight,
+        WorldToFieldScale,
     };
 
     /// <summary>
@@ -134,6 +150,11 @@ public static class CombatConfigKeys
         new(ScenarioRuleMax, "12", "1", "50", "Правил «якщо → то» у сценарії."),
         new(ForceDamageWeight, "1.0", "0", "100", "Вага шкоди в силі сторони."),
         new(ForceDefenseWeight, "1.0", "0", "100", "Вага захисту в силі сторони."),
+        new(NewbieProtectionHours, "72", "0", "720", "Година захисту новачка від нападів"),
+        new(WorldToFieldScale, "1.0", "0.01", "100", "Масштаб світових координат у одиниці поля"),
+        new(JoinRadius, "2000", "100", "100000", "Радіус пошуку бою для підкріплення"),
+        new(RoutePointsMax, "32", "2", "256", "Найбільше точок маршруту ескадрильї"),
+        new(ShipSpacing, "40", "1", "1000", "Відстань між кораблями ескадрильї при розстановці"),
     ];
 
     private static readonly Dictionary<string, ConfigParameterDefinition> DefinitionsByKey =

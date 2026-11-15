@@ -1,9 +1,8 @@
 using Aetheris.Combat.Engine;
-using Aetheris.Fleet.Data;
-using Aetheris.Fleet.Data.Entities;
+using Aetheris.Fleet;
+using Aetheris.Fleet.Api;
 using Aetheris.Production;
 using Aetheris.Production.Api;
-using Microsoft.EntityFrameworkCore;
 
 namespace Aetheris.Combat.Services;
 
@@ -46,8 +45,9 @@ public sealed record FittedShip(
 /// Builds the state of a ship from the fleet rows and the production catalog (task 00063).
 /// </summary>
 /// <remarks>
-/// Two queries read every requested ship: the ships with the sum of their cost, and the
-/// stacks with the shutdown order of the matching slot. The catalog is the process cache.
+/// The fleet contract reads every requested ship in two queries: the ships with the sum of
+/// their cost, and the stacks with the shutdown order of the matching slot. The catalog is the
+/// process cache.
 /// Ammunition and drones in the hold are not loaded here. The caller places the ship.
 /// </remarks>
 public sealed class ShipStateBuilder
@@ -59,15 +59,15 @@ public sealed class ShipStateBuilder
     private const string DriveComponent = "drive";
     private const string ReactorComponent = "reactor";
 
-    private readonly FleetDbContext _fleet;
+    private readonly IFleetModule _fleet;
     private readonly IProductionModule _production;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ShipStateBuilder"/> class.
     /// </summary>
-    /// <param name="fleet">The fleet rows.</param>
+    /// <param name="fleet">The fleet contract: the ships with their stacks.</param>
     /// <param name="production">The production catalog.</param>
-    public ShipStateBuilder(FleetDbContext fleet, IProductionModule production)
+    public ShipStateBuilder(IFleetModule fleet, IProductionModule production)
     {
         ArgumentNullException.ThrowIfNull(fleet);
         ArgumentNullException.ThrowIfNull(production);
@@ -96,50 +96,27 @@ public sealed class ShipStateBuilder
             return [];
         }
 
-        List<LoadedShip> loadedShips = await _fleet.Ships
-            .AsNoTracking()
-            .Where(ship => ids.Contains(ship.Id))
-            .Select(ship => new LoadedShip(
-                ship.Id,
-                ship.ShipDesignId,
-                _fleet.ShipCosts.Where(cost => cost.ShipId == ship.Id).Sum(cost => (decimal)cost.Amount)))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        List<LoadedModule> loadedModules = await (
-            from module in _fleet.ShipModules.AsNoTracking()
-            join ship in _fleet.Ships.AsNoTracking() on module.ShipId equals ship.Id
-            where ids.Contains(module.ShipId)
-            select new LoadedModule(
-                module.Id,
-                module.ShipId,
-                module.PartTypeId,
-                module.MarkLevel,
-                module.ConditionPercent,
-                module.ConditionCode,
-                module.Quantity,
-                module.IsHull,
-                _fleet.ShipDesignSlots
-                    .Where(slot => slot.DesignId == ship.ShipDesignId
-                        && slot.PartTypeId == module.PartTypeId
-                        && slot.MarkLevel == module.MarkLevel)
-                    .OrderBy(slot => slot.SlotIndex)
-                    .Select(slot => (short?)slot.PowerPriority)
-                    .FirstOrDefault()))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+        IReadOnlyList<BattleShipDto> loadedShips = await _fleet.GetBattleShipsAsync(ids, cancellationToken).ConfigureAwait(false);
 
         ShipCatalogDto catalog = await _production.GetShipCatalogAsync(cancellationToken).ConfigureAwait(false);
-        Dictionary<long, List<FittedModule>> byShip = GroupModules(loadedModules);
         FittedShip[] fitted = new FittedShip[loadedShips.Count];
 
         for (int i = 0; i < loadedShips.Count; i++)
         {
-            LoadedShip loaded = loadedShips[i];
-            IReadOnlyList<FittedModule> stacks = byShip.TryGetValue(loaded.ShipId, out List<FittedModule>? stacksOfShip)
-                ? stacksOfShip
-                : [];
-            fitted[i] = new FittedShip(loaded.ShipId, loaded.DesignId, loaded.Cost, stacks);
+            BattleShipDto loaded = loadedShips[i];
+            fitted[i] = new FittedShip(
+                loaded.ShipId,
+                loaded.DesignId,
+                loaded.Cost,
+                [.. loaded.Modules.Select(module => new FittedModule(
+                    module.ModuleId,
+                    module.PartTypeId,
+                    module.MarkLevel,
+                    module.ConditionPercent,
+                    module.ConditionCode,
+                    module.Quantity,
+                    module.IsHull,
+                    module.SlotPriority))]);
         }
 
         return Map(fitted, catalog);
@@ -160,6 +137,7 @@ public sealed class ShipStateBuilder
         Dictionary<int, ShipHullDto> hulls = Index(catalog.Hulls, static hull => hull.Id);
         Dictionary<int, ShipModuleDto> modules = Index(catalog.Modules, static module => module.Id);
         Dictionary<int, ShipAmmunitionDto> ammunition = Index(catalog.Ammunition, static round => round.Id);
+        List<ShipHullDto> droneHulls = [.. catalog.Hulls.Where(hull => hull.Drone is not null).OrderBy(hull => hull.Id)];
         int[] order = new int[fitted.Count];
 
         for (int i = 0; i < fitted.Count; i++)
@@ -172,48 +150,22 @@ public sealed class ShipStateBuilder
 
         for (int i = 0; i < order.Length; i++)
         {
-            ships[i] = MapShip(fitted[order[i]], hulls, modules, ammunition);
+            ships[i] = MapShip(fitted[order[i]], hulls, modules, ammunition, droneHulls);
         }
 
         return ships;
-    }
-
-    private static Dictionary<long, List<FittedModule>> GroupModules(List<LoadedModule> loadedModules)
-    {
-        Dictionary<long, List<FittedModule>> byShip = [];
-
-        for (int i = 0; i < loadedModules.Count; i++)
-        {
-            LoadedModule loaded = loadedModules[i];
-
-            if (!byShip.TryGetValue(loaded.ShipId, out List<FittedModule>? stacks))
-            {
-                stacks = [];
-                byShip[loaded.ShipId] = stacks;
-            }
-
-            stacks.Add(new FittedModule(
-                loaded.ModuleId,
-                loaded.PartTypeId,
-                loaded.MarkLevel,
-                loaded.ConditionPercent,
-                loaded.ConditionCode,
-                loaded.Quantity,
-                loaded.IsHull,
-                loaded.SlotPriority));
-        }
-
-        return byShip;
     }
 
     private static ShipState MapShip(
         FittedShip fitted,
         Dictionary<int, ShipHullDto> hulls,
         Dictionary<int, ShipModuleDto> modules,
-        Dictionary<int, ShipAmmunitionDto> ammunition)
+        Dictionary<int, ShipAmmunitionDto> ammunition,
+        IReadOnlyList<ShipHullDto> droneHulls)
     {
         List<ModuleState> built = [];
         bool haveHull = false;
+        double leashRadius = 0;
         int hullGroupId = 0;
         double signature = 0;
         double hullMass = 0;
@@ -261,6 +213,7 @@ public sealed class ShipStateBuilder
                         hullGroupId = hullPart.PartGroupId;
                         signature = Share(hullPart.Signature);
                         hullMass = (double)hullPart.Weight;
+                        leashRadius = (double)hullPart.LeashRadius;
                     }
 
                     hull += scaled;
@@ -366,8 +319,59 @@ public sealed class ShipStateBuilder
             kineticBlockOfShip,
             FullArmorShare,
             (double)fitted.Cost,
-            false,
-            null);
+            leashRadius > 0,
+            leashRadius > 0 ? DronePatternsOf(droneHulls, leashRadius) : null);
+    }
+
+    /// <summary>
+    /// The drones a carrier may launch: one pattern for every drone hull of the catalog. What a pattern
+    /// says about a drone comes from the data of its hull; how many drones the carrier has is the business
+    /// of its hold, so a pattern allows every drone the hold holds.
+    /// </summary>
+    private static List<DronePattern> DronePatternsOf(IReadOnlyList<ShipHullDto> droneHulls, double leashRadius)
+    {
+        List<DronePattern> patterns = [];
+
+        foreach (ShipHullDto drone in droneHulls)
+        {
+            DroneFactsDto facts = drone.Drone!;
+            ModuleFacts weapon = new(
+                0,
+                0,
+                0,
+                0,
+                (double)facts.Damage,
+                (double)facts.Rate,
+                (double)facts.Range,
+                0,
+                DamageKinds.Energy,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0);
+
+            patterns.Add(new DronePattern(
+                drone.Id,
+                int.MaxValue,
+                (double)drone.Integrity,
+                (double)drone.DroneSpeed,
+                Share(drone.Signature),
+                (double)facts.EwMalus,
+                (double)facts.Repair,
+                facts.Repair > 0,
+                leashRadius,
+                drone.PartGroupId,
+                weapon,
+                []));
+        }
+
+        return patterns;
     }
 
     private static int CopyCount(long quantity)
@@ -656,17 +660,4 @@ public sealed class ShipStateBuilder
 
         return index;
     }
-
-    private sealed record LoadedShip(long ShipId, long DesignId, decimal Cost);
-
-    private sealed record LoadedModule(
-        long ModuleId,
-        long ShipId,
-        int PartTypeId,
-        int MarkLevel,
-        int ConditionPercent,
-        string ConditionCode,
-        long Quantity,
-        bool IsHull,
-        short? SlotPriority);
 }

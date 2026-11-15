@@ -1,3 +1,5 @@
+using Aetheris.Fleet.Api;
+
 namespace Aetheris.Fleet.Data.Entities;
 
 /// <summary>
@@ -317,19 +319,4 @@ public static class ShipStates
 {
     /// <summary>The ship is finished and stands on its body.</summary>
     public const string Ready = "ready";
-}
-
-/// <summary>
-/// The conditions of a part on a ship. They are logical codes, not numbers of the balance.
-/// </summary>
-public static class ShipModuleConditions
-{
-    /// <summary>The part is whole.</summary>
-    public const string Intact = "intact";
-
-    /// <summary>The part is damaged. The battles of a later task set this.</summary>
-    public const string Damaged = "damaged";
-
-    /// <summary>The part is destroyed. The battles of a later task set this.</summary>
-    public const string Destroyed = "destroyed";
 }

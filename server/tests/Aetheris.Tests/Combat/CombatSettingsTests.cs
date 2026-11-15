@@ -41,6 +41,9 @@ public sealed class CombatSettingsTests
         Assert.Equal(Whole(CombatConfigKeys.ScenarioRuleMax), settings.ScenarioRuleMax);
         Assert.Equal(Fraction(CombatConfigKeys.ForceDamageWeight), settings.ForceDamageWeight);
         Assert.Equal(Fraction(CombatConfigKeys.ForceDefenseWeight), settings.ForceDefenseWeight);
+        Assert.Equal(Whole(CombatConfigKeys.NewbieProtectionHours), settings.NewbieProtectionHours);
+        Assert.Equal(Fraction(CombatConfigKeys.WorldToFieldScale), settings.WorldToFieldScale);
+        Assert.Equal(Whole(CombatConfigKeys.JoinRadius), settings.JoinRadius);
     }
 
     /// <summary>A stored value outside the bounds of one key is refused, and every key is read.</summary>

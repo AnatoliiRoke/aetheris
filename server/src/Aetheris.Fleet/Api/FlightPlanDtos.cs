@@ -14,6 +14,7 @@ namespace Aetheris.Fleet.Api;
 /// <param name="Orders">The orders of the plan, in the order they are carried out in.</param>
 /// <param name="CurrentPosition">The position of the order the fleet carries out now, or zero before the plan begins (task 00053).</param>
 /// <param name="PauseCode">Why the plan stopped by itself, or <see langword="null"/> (task 00053).</param>
+/// <param name="Intercept">Whether the fleet intercepts an enemy that comes into detection range (task 00064).</param>
 public sealed record FlightPlanDto(
     long Id,
     long FleetId,
@@ -23,7 +24,8 @@ public sealed record FlightPlanDto(
     int Version,
     IReadOnlyList<FlightPlanOrderDto> Orders,
     int CurrentPosition = 0,
-    string? PauseCode = null);
+    string? PauseCode = null,
+    bool Intercept = false);
 
 /// <summary>
 /// An order of a flight plan (task 00050).

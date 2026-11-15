@@ -3532,6 +3532,15 @@
         },
         "char_drone_speed": {
           "number": 200
+        },
+        "char_damage": {
+          "number": 9
+        },
+        "char_rate": {
+          "number": 1
+        },
+        "char_range": {
+          "number": 50
         }
       }
     },
@@ -3575,6 +3584,9 @@
         },
         "char_drone_speed": {
           "number": 200
+        },
+        "char_ew_malus": {
+          "number": 0.3
         }
       }
     },
@@ -3618,6 +3630,9 @@
         },
         "char_drone_speed": {
           "number": 200
+        },
+        "char_repair_speed": {
+          "number": 40
         }
       }
     },
@@ -12330,6 +12345,18 @@
         "uk": "од. поля/с",
         "en": "field units/s"
       }
+    },
+    {
+      "code": "char_ew_malus",
+      "sort_order": 49,
+      "name": {
+        "uk": "Штраф РЕБ",
+        "en": "Electronic warfare malus"
+      },
+      "description": {
+        "uk": "Яку частку влучності відбирає в ворога дрон РЕБ у радіусі повідця носія, від 0 до 1.",
+        "en": "The share of the hit chance an electronic-warfare drone takes from an enemy inside the leash radius of its carrier, from 0 to 1."
+      }
     }
   ],
   "group_characteristics": [
@@ -13064,6 +13091,36 @@
       "characteristic": "char_drone_speed",
       "sort_order": 10,
       "is_required": true
+    },
+    {
+      "group": "pg_13",
+      "characteristic": "char_damage",
+      "sort_order": 11,
+      "is_required": false
+    },
+    {
+      "group": "pg_13",
+      "characteristic": "char_rate",
+      "sort_order": 12,
+      "is_required": false
+    },
+    {
+      "group": "pg_13",
+      "characteristic": "char_range",
+      "sort_order": 13,
+      "is_required": false
+    },
+    {
+      "group": "pg_13",
+      "characteristic": "char_repair_speed",
+      "sort_order": 14,
+      "is_required": false
+    },
+    {
+      "group": "pg_13",
+      "characteristic": "char_ew_malus",
+      "sort_order": 15,
+      "is_required": false
     },
     {
       "group": "pg_1",

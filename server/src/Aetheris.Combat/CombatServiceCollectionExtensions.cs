@@ -1,9 +1,15 @@
+using Aetheris.Combat.Api;
 using Aetheris.Combat.Data;
+using Aetheris.Combat.Events;
 using Aetheris.Combat.Services;
 using Aetheris.Core.Admin;
+using Aetheris.Core.Commands;
 using Aetheris.Core.Data;
+using Aetheris.Core.Scheduling;
+using Aetheris.Fleet.Abstractions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Aetheris.Combat;
 
@@ -28,15 +34,35 @@ public static class CombatServiceCollectionExtensions
         services.AddScoped<CombatReferenceAdminService>();
         services.AddScoped<IAdminReferenceService>(serviceProvider => serviceProvider.GetRequiredService<CombatReferenceAdminService>());
         services.AddScoped<CombatBootstrapService>();
+        services.AddScoped<BattleFactory>();
+        services.AddScoped<IBattleReferenceCodes, BattleReferenceCodeSource>();
+        services.AddScoped<BattleSetupService>();
+        services.AddScoped<BattleStateStore>();
+        services.AddScoped<ShipStateBuilder>();
+        services.TryAddScoped<ICombatResultSink, NoConsequencesSink>();
+        services.TryAddScoped<ICombatNotifier, SilentCombatNotifier>();
+        services.AddScoped<CombatCycleService>();
+        services.AddScoped<CombatPlayService>();
+        services.AddCommand<GiveCombatOrdersCommand>();
+        services.AddCommand<ReadyCombatCommand>();
+        services.AddCommand<SwitchCombatFormationCommand>();
+        services.AddCommand<SplitCombatHoldCommand>();
+        services.AddCommand<ChangeCombatSquadronsCommand>();
+        services.AddCommand<SaveCombatFormationCommand>();
+        services.AddScoped<ICombatCycleService>(serviceProvider => serviceProvider.GetRequiredService<CombatCycleService>());
+        services.AddScoped<IScheduledEventHandler, PhaseEndHandler>();
 
-        // The module keeps tables of its own, so it works on the context of the request.
-        services.AddScoped<ICombatModule, CombatModule>();
+        // One instance is the module and the port the fleet module calls. The fleet project does
+        // not reference this one.
+        services.AddScoped<CombatModule>();
+        services.AddScoped<ICombatModule>(serviceProvider => serviceProvider.GetRequiredService<CombatModule>());
+        services.AddScoped<IBattleStart>(serviceProvider => serviceProvider.GetRequiredService<CombatModule>());
 
         return services;
     }
 
     /// <summary>
-    /// Maps the player endpoints of the module. Task 00062 has none.
+    /// Maps the player endpoints of the module: the reads of the battles (task 00065).
     /// </summary>
     /// <param name="endpoints">The endpoint builder.</param>
     /// <returns>The same builder.</returns>
@@ -44,7 +70,7 @@ public static class CombatServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        return endpoints;
+        return CombatEndpoints.Map(endpoints);
     }
 
     /// <summary>

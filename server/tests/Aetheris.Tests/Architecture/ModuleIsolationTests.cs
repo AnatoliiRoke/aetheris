@@ -57,7 +57,7 @@ public sealed class ModuleIsolationTests
         ["Aetheris.Market"] = ["Aetheris.World", "Aetheris.Planets", "Aetheris.Production", "Aetheris.Requirements", "Aetheris.Economy"],
         ["Aetheris.Fleet"] = ["Aetheris.World", "Aetheris.Planets", "Aetheris.Production", "Aetheris.Economy", "Aetheris.Research", "Aetheris.Requirements", "Aetheris.Mail"],
         ["Aetheris.Mail"] = ["Aetheris.World"],
-        ["Aetheris.Combat"] = ["Aetheris.Fleet", "Aetheris.Production"],
+        ["Aetheris.Combat"] = ["Aetheris.Fleet", "Aetheris.Production", "Aetheris.World"],
     };
 
     private readonly AetherisTestFactory _factory;

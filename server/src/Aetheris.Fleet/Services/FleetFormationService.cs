@@ -44,6 +44,7 @@ public sealed class FleetFormationService
     private readonly ShipDesignService _designs;
     private readonly IGameConfig _config;
     private readonly IGameClock _clock;
+    private readonly BattleFormationService _battleFormations;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FleetFormationService"/> class.
@@ -57,6 +58,7 @@ public sealed class FleetFormationService
     /// <param name="designs">The projects of the ships, for what a fleet carries and deals.</param>
     /// <param name="config">The game configuration.</param>
     /// <param name="clock">The game clock.</param>
+    /// <param name="battleFormations">The battle formations, kept in step with the ships of a fleet.</param>
     public FleetFormationService(
         FleetDbContext dbContext,
         FleetUnitOfWork unitOfWork,
@@ -66,7 +68,8 @@ public sealed class FleetFormationService
         IProductionModule production,
         ShipDesignService designs,
         IGameConfig config,
-        IGameClock clock)
+        IGameClock clock,
+        BattleFormationService battleFormations)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -77,6 +80,7 @@ public sealed class FleetFormationService
         ArgumentNullException.ThrowIfNull(designs);
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(battleFormations);
 
         _dbContext = dbContext;
         _unitOfWork = unitOfWork;
@@ -87,6 +91,7 @@ public sealed class FleetFormationService
         _designs = designs;
         _config = config;
         _clock = clock;
+        _battleFormations = battleFormations;
     }
 
     /// <summary>
@@ -163,6 +168,9 @@ public sealed class FleetFormationService
                 _dbContext.Fleets.Add(fleet);
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+                // A new fleet gets its default battle formation at once (task 00071).
+                await _battleFormations.SyncAsync(fleet.Id, cancellationToken).ConfigureAwait(false);
+
                 return await ViewAsync(playerId, cancellationToken, limit).ConfigureAwait(false);
             },
             cancellationToken);
@@ -197,6 +205,7 @@ public sealed class FleetFormationService
 
                 Append(fleet, ships);
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await _battleFormations.SyncAsync(fleet.Id, cancellationToken).ConfigureAwait(false);
 
                 return await ViewAsync(playerId, cancellationToken).ConfigureAwait(false);
             },
@@ -232,6 +241,7 @@ public sealed class FleetFormationService
 
                 Detach(fleet, ships);
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await _battleFormations.SyncAsync(fleet.Id, cancellationToken).ConfigureAwait(false);
 
                 return await ViewAsync(playerId, cancellationToken).ConfigureAwait(false);
             },
@@ -286,6 +296,8 @@ public sealed class FleetFormationService
                 // The ship is unique in the table, so it leaves the first fleet before it joins the second.
                 Append(target, ships);
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await _battleFormations.SyncAsync(source.Id, cancellationToken).ConfigureAwait(false);
+                await _battleFormations.SyncAsync(target.Id, cancellationToken).ConfigureAwait(false);
 
                 return await ViewAsync(playerId, cancellationToken).ConfigureAwait(false);
             },

@@ -2,6 +2,7 @@ using Aetheris.Admin;
 using Aetheris.Chat;
 using Aetheris.Combat;
 using Aetheris.Combat.Data;
+using Aetheris.Combat.Services;
 using Aetheris.Core.Admin;
 using Aetheris.Core.Configuration;
 using Aetheris.Core.Data;
@@ -218,12 +219,14 @@ builder.Services.AddEconomyModule();
 
 // The Market module reads the world, the production and the economy, so it comes after them.
 builder.Services.AddScoped<Aetheris.Core.Players.IPlayerDirectory, Aetheris.Host.Data.IdentityPlayerDirectory>();
+builder.Services.AddScoped<Aetheris.Core.Players.IPlayerRegistration, Aetheris.Host.Auth.PlayerRegistrationReader>();
 builder.Services.AddMarketModule();
 
 // The Fleet module reads the world, the bodies and the production, so it comes after them.
 builder.Services.AddFleetModule();
 
 // The Combat module keeps its own reference rows and reads only the core (task 00062).
+builder.Services.AddScoped<ICombatNotifier, HubCombatNotifier>();
 builder.Services.AddCombatModule();
 
 // The Mail module reads the world for the races of the players and writes the letters of the
@@ -392,6 +395,7 @@ ProcessesServiceCollectionExtensions.MapEndpoints(app);
 EconomyServiceCollectionExtensions.MapEndpoints(app);
 MarketServiceCollectionExtensions.MapEndpoints(app);
 FleetServiceCollectionExtensions.MapEndpoints(app);
+CombatServiceCollectionExtensions.MapEndpoints(app);
 MailServiceCollectionExtensions.MapEndpoints(app);
 app.MapCommands();
 

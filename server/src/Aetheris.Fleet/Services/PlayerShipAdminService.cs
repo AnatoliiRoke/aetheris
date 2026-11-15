@@ -2,6 +2,7 @@ using Aetheris.Core.Admin;
 using Aetheris.Core.Errors;
 using Aetheris.Core.Time;
 using Aetheris.Economy;
+using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Data;
 using Aetheris.Fleet.Data.Entities;
 using Aetheris.Production.Api;

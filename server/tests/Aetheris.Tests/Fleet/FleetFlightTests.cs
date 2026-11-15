@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using Aetheris.Core.Time;
 using Aetheris.Fleet;
+using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Configuration;
 using Aetheris.Fleet.Data;
 using Aetheris.Fleet.Data.Entities;

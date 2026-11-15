@@ -238,4 +238,46 @@ public static class FleetErrorCodes
 
     /// <summary>The shutdown order of a slot is outside 0..1000 (task 00062).</summary>
     public const string PowerPriorityInvalid = "fleet_power_priority_invalid";
+
+    /// <summary>The fleet to attack is not visible (task 00064).</summary>
+    public const string AttackTargetNotVisible = "fleet_attack_target_not_visible";
+
+    /// <summary>The defender is still under the protection of a new player (task 00064).</summary>
+    public const string AttackProtectedNewbie = "fleet_attack_protected_newbie";
+
+    /// <summary>A player cannot attack their own fleet (task 00064).</summary>
+    public const string AttackSelf = "fleet_attack_self";
+
+    /// <summary>The target left visibility. The string is the pause code itself (task 00064).</summary>
+    public const string LostTarget = "lost_target";
+
+    /// <summary>The target is faster than the attacker. The string is the pause code itself (task 00064).</summary>
+    public const string Unreachable = "unreachable";
+
+    /// <summary>The fleet is in a battle, so the order cannot begin (task 00064).</summary>
+    public const string FleetInCombat = "fleet_in_combat";
+
+    /// <summary>The battle formation does not exist or is not a formation of this fleet (task 00071).</summary>
+    public const string FormationUnknown = "fleet_formation_unknown";
+
+    /// <summary>The fleet has as many battle formations as the settings allow (task 00071).</summary>
+    public const string FormationLimit = "fleet_formation_limit";
+
+    /// <summary>The content of a battle formation is wrong: a name, a code, a place or a count (task 00071).</summary>
+    public const string FormationInvalid = "fleet_formation_invalid";
+
+    /// <summary>A ship of the fleet is in no squadron of the formation (task 00071).</summary>
+    public const string FormationShipMissing = "fleet_formation_ship_missing";
+
+    /// <summary>A ship is in two squadrons of one formation (task 00071).</summary>
+    public const string FormationShipDuplicate = "fleet_formation_ship_duplicate";
+
+    /// <summary>The shares of one kind of the stock of the hold add up to more than one (task 00071).</summary>
+    public const string FormationShareOver = "fleet_formation_share_over";
+
+    /// <summary>The default formation cannot be deleted: make another one the default first (task 00071).</summary>
+    public const string FormationDefaultLast = "fleet_formation_default_last";
+
+    /// <summary>The formation was changed since the player read it (task 00071).</summary>
+    public const string FormationConflict = "fleet_formation_conflict";
 }

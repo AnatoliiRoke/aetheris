@@ -40,6 +40,7 @@ public sealed record ShipCatalogDto(
 /// <param name="Upkeep">How many credits the hull costs per hour. Zero until the directory fills the characteristic.</param>
 /// <param name="Crew">How many people the hull needs. Zero until the directory fills the characteristic.</param>
 /// <param name="AssemblySeconds">The assembly time of the hull without a technology, in game seconds. It is its own characteristic, not the time to manufacture the hull. Zero until the directory fills the value.</param>
+/// <param name="Drone">What a drone does in a battle, or <see langword="null"/> for a hull that is not a drone (task 00065).</param>
 public sealed record ShipHullDto(
     int Id,
     string Code,
@@ -61,7 +62,19 @@ public sealed record ShipHullDto(
     long AssemblySeconds = 0,
     decimal Signature = 0m,
     decimal LeashRadius = 0m,
-    decimal DroneSpeed = 0m);
+    decimal DroneSpeed = 0m,
+    DroneFactsDto? Drone = null);
+
+/// <summary>
+/// What a drone does in a battle, as the data of its hull says (task 00065). A strike drone has a damage, a
+/// rate and a range, an electronic-warfare drone has a malus, a repair drone has a repair; the others are zero.
+/// </summary>
+/// <param name="Damage">The damage of one shot.</param>
+/// <param name="Rate">The shots in a second.</param>
+/// <param name="Range">How far the drone shoots, in field units.</param>
+/// <param name="Repair">How much armor the drone repairs at the end of a cycle.</param>
+/// <param name="EwMalus">The share of the hit chance the drone takes from an enemy near its carrier, from zero to one.</param>
+public sealed record DroneFactsDto(decimal Damage, decimal Rate, decimal Range, decimal Repair, decimal EwMalus);
 
 /// <summary>
 /// A module of the catalog of the ships.

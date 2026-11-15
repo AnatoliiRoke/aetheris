@@ -834,4 +834,99 @@ public sealed class WorldQueryService
     /// <returns>The catalog.</returns>
     public Task<ResourceCatalog> GetResourceCatalogAsync(CancellationToken cancellationToken) =>
         _resourceCatalog.GetAsync(_dbContext, cancellationToken);
+
+    /// <summary>
+    /// Gets the planets and the asteroid fields of a sector within a radius of a point (task 00064).
+    /// </summary>
+    /// <remarks>
+    /// One query reads the objects of the sector. The distance is applied in memory, because the
+    /// radius is a parameter of the call and not a column. A planet uses the size of the body as
+    /// its radius. An asteroid field has no radius, so the answer carries zero. A gas giant is a
+    /// body of another class and is not included. A depleted field is not included.
+    /// </remarks>
+    /// <param name="sectorId">The sector.</param>
+    /// <param name="centerX">The first axis of the point in the galaxy.</param>
+    /// <param name="centerY">The second axis of the point in the galaxy.</param>
+    /// <param name="centerZ">The third axis of the point in the galaxy.</param>
+    /// <param name="radius">The radius.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The bodies inside the radius.</returns>
+    public async Task<IReadOnlyList<WorldBodyInRangeDto>> GetBodiesAndFieldsAsync(
+        int sectorId,
+        double centerX,
+        double centerY,
+        double centerZ,
+        double radius,
+        CancellationToken cancellationToken)
+    {
+        if (radius < 0d)
+        {
+            return [];
+        }
+
+        var rows = await (
+                from entry in _dbContext.Objects.AsNoTracking()
+                join type in _dbContext.ObjectTypes.AsNoTracking() on entry.ObjectTypeId equals type.Id
+                join sector in _dbContext.Sectors.AsNoTracking() on entry.SectorId equals sector.Id
+                join system in _dbContext.Systems.AsNoTracking() on entry.SystemId equals system.Id into systems
+                from system in systems.DefaultIfEmpty()
+                join planet in _dbContext.Planets.AsNoTracking() on entry.Id equals planet.CelestialObjectId into planets
+                from planet in planets.DefaultIfEmpty()
+                join field in _dbContext.Fields.AsNoTracking() on entry.Id equals field.CelestialObjectId into fields
+                from field in fields.DefaultIfEmpty()
+                where entry.SectorId == sectorId
+                    && (type.ObjectClass == WorldObjectClasses.Planet || type.ObjectClass == WorldObjectClasses.AsteroidField)
+                    && (field == null || field.DepletedAt == null)
+                select new
+                {
+                    entry.Id,
+                    type.ObjectClass,
+                    X = sector.X + (system == null ? entry.X : system.X),
+                    Y = sector.Y + (system == null ? entry.Y : system.Y),
+                    Z = sector.Z + (system == null ? entry.Z : system.Z),
+                    Radius = planet == null ? 0d : (double)planet.Size,
+                })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        double radiusSquared = radius * radius;
+
+        return
+        [
+            .. rows
+                .Where(row =>
+                {
+                    double dx = row.X - centerX;
+                    double dy = row.Y - centerY;
+                    double dz = row.Z - centerZ;
+
+                    return (dx * dx) + (dy * dy) + (dz * dz) <= radiusSquared;
+                })
+                .Select(row => new WorldBodyInRangeDto(row.Id, row.ObjectClass, row.X, row.Y, row.Z, row.Radius)),
+        ];
+    }
+
+    /// <summary>
+    /// Gets what a player sees, as circles another module can test a fleet against (task 00064).
+    /// </summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The open objects and the radar and scan circles. One visibility read.</returns>
+    public async Task<PlayerSight> GetPlayerSightAsync(string playerId, CancellationToken cancellationToken)
+    {
+        VisibilityScope scope = await _visibility.GetScopeAsync(playerId, cancellationToken).ConfigureAwait(false);
+        List<SightCircle> circles = [];
+
+        foreach (RadarCircle radar in scope.RadarCircles ?? [])
+        {
+            circles.Add(new SightCircle(radar.SectorId, radar.X, radar.Y, radar.Z, radar.Radius));
+        }
+
+        foreach (ScanSnapshotEntity scan in scope.ScanSnapshots ?? [])
+        {
+            circles.Add(new SightCircle(scan.SectorId, scan.X, scan.Y, scan.Z, scan.Radius));
+        }
+
+        return new PlayerSight(scope.SeesEverything, scope.VisibleObjectIds, circles);
+    }
 }

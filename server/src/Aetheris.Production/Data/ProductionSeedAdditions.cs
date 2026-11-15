@@ -114,6 +114,10 @@ public static class ProductionSeedAdditions
         // an empty kind is filled from the starting data and a kind the admin panel has set stays.
         added |= await FillMissingCharacteristicKindsAsync(dbContext, data, characteristicIds, cancellationToken).ConfigureAwait(false);
 
+        // The unit of a characteristic joined the starting data later as well (the fuel use per hour, task 00072): an
+        // empty unit is filled with its texts, and a unit the admin panel has set stays.
+        added |= await FillMissingCharacteristicUnitsAsync(dbContext, data, characteristicIds, texts, cancellationToken).ConfigureAwait(false);
+
         // The attributes and the values of the characteristics of the parts may be missing as
         // well: the role of a hull and of a module and the kind of the component joined the
         // data later (task 00038).
@@ -523,6 +527,70 @@ public static class ProductionSeedAdditions
         }
 
         return filled;
+    }
+
+    /// <summary>
+    /// Fills the unit of a characteristic that has none, from the starting data, with the texts of the unit.
+    /// </summary>
+    /// <param name="dbContext">The context of the module.</param>
+    /// <param name="data">The starting data.</param>
+    /// <param name="characteristicIds">The identifiers of the characteristics, by the codes of the file.</param>
+    /// <param name="texts">The texts of the game data.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns><see langword="true"/> when a unit was filled.</returns>
+    /// <remarks>
+    /// The step only fills an empty unit and only adds the texts that are missing, so a unit and a text the admin
+    /// panel has set stay.
+    /// </remarks>
+    private static async Task<bool> FillMissingCharacteristicUnitsAsync(
+        ProductionDbContext dbContext,
+        ProductionSeedData data,
+        IReadOnlyDictionary<string, int> characteristicIds,
+        ILocalizationTexts texts,
+        CancellationToken cancellationToken)
+    {
+        List<int> ids = [.. characteristicIds.Values];
+
+        if (ids.Count == 0)
+        {
+            return false;
+        }
+
+        List<CharacteristicEntity> rows = await dbContext.Characteristics
+            .Where(characteristic => ids.Contains(characteristic.Id) && characteristic.UnitKey == null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (rows.Count == 0)
+        {
+            return false;
+        }
+
+        Dictionary<int, CharacteristicEntity> byId = rows.ToDictionary(row => row.Id);
+        List<LocalizationTextEntry> unitTexts = [];
+
+        foreach (SeedCharacteristic characteristic in data.Characteristics ?? [])
+        {
+            if (characteristic.Unit is null
+                || !characteristicIds.TryGetValue(characteristic.Code, out int characteristicId)
+                || !byId.TryGetValue(characteristicId, out CharacteristicEntity? row))
+            {
+                continue;
+            }
+
+            row.UnitKey = ProductionTextKeys.CharacteristicUnit(characteristic.Code);
+            unitTexts.AddRange(ProductionSeedTexts.Entries(row.UnitKey, characteristic.Unit));
+        }
+
+        if (unitTexts.Count == 0)
+        {
+            return false;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await texts.AddMissingAsync(unitTexts, ProductionReferenceSeed.ProductionSeedActor, cancellationToken).ConfigureAwait(false);
+
+        return true;
     }
 
     /// <summary>

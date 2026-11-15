@@ -179,14 +179,7 @@ internal sealed partial class SegmentRun
     private bool SeesPoint(int observer, double x, double y, double z, double signature, double signatureCut, double detect)
     {
         ref SimShip ship = ref _ships[observer];
-        double factor = signature * (1 - signatureCut) * (InsideAsteroid(x, y, z) ? _settings.AsteroidDetectionMultiplier : 1);
-
-        if (factor < 0)
-        {
-            factor = 0;
-        }
-
-        double reach = detect * factor;
+        double reach = Visibility.Reach(detect, signature, signatureCut, InsideAsteroid(x, y, z), _settings.AsteroidDetectionMultiplier);
         double dx = ship.X - x;
         double dy = ship.Y - y;
         double dz = ship.Z - z;
@@ -394,7 +387,11 @@ internal sealed partial class SegmentRun
             return center;
         }
 
-        double wanted = EngineTune.KeepDistanceShare * MaxRange(squadronIndex);
+        // A squadron cannot hold a distance at which it loses the target from sight: the distance it
+        // holds stays inside the reach of its own detection, whatever the range of its weapons.
+        double range = MaxRange(squadronIndex);
+        double reach = SightReach(squadronIndex, target);
+        double wanted = EngineTune.KeepDistanceShare * (reach > 0 && reach < range ? reach : range);
 
         if (wanted <= 0 || distance == wanted)
         {
@@ -419,6 +416,47 @@ internal sealed partial class SegmentRun
         }
 
         return new Vec3(targetX + (dx / length * wanted), targetY + (dy / length * wanted), 0);
+    }
+
+    /// <summary>
+    /// How far the best detection of a squadron sees a ship: the detection of the squadron times the
+    /// signature of the ship, as the visibility counts it.
+    /// </summary>
+    /// <param name="squadronIndex">The squadron.</param>
+    /// <param name="targetIndex">The ship that is looked at.</param>
+    /// <returns>The distance, or zero when the squadron cannot see the ship at all.</returns>
+    private double SightReach(int squadronIndex, int targetIndex)
+    {
+        ref SimShip target = ref _ships[targetIndex];
+        double factor = target.Signature * (1 - target.SignatureCut)
+            * (InsideAsteroid(target.X, target.Y, target.Z) ? _settings.AsteroidDetectionMultiplier : 1);
+
+        if (factor <= 0)
+        {
+            return 0;
+        }
+
+        SimSquadron squadron = _squadrons[squadronIndex];
+        double detect = 0;
+
+        for (int member = 0; member < squadron.MemberCount; member++)
+        {
+            int shipIndex = _members[squadron.MemberStart + member];
+
+            if (_ships[shipIndex].Destroyed || _ships[shipIndex].Left)
+            {
+                continue;
+            }
+
+            double own = DetectionOf(shipIndex);
+
+            if (own > detect)
+            {
+                detect = own;
+            }
+        }
+
+        return detect * factor;
     }
 
     private Vec3 EscortGoal(int squadronIndex, Vec3 center)

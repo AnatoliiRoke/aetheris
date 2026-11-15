@@ -57,7 +57,7 @@ public sealed class CreateFlightPlanCommand : Command<CreateFlightPlanCommand.Re
         ArgumentNullException.ThrowIfNull(request);
 
         FlightPlanDto plan = await _plans
-            .CreateAsync(context.PlayerId, request.FleetId!.Value, FlightPlanOrderMapper.ToInputs(request.Orders!), cancellationToken)
+            .CreateAsync(context.PlayerId, request.FleetId!.Value, FlightPlanOrderMapper.ToInputs(request.Orders!), cancellationToken, request.Intercept)
             .ConfigureAwait(false);
 
         return JsonSerializer.SerializeToElement(plan, FleetJson.Options);
@@ -70,7 +70,8 @@ public sealed class CreateFlightPlanCommand : Command<CreateFlightPlanCommand.Re
     /// <param name="Orders">The orders of the plan, in the order they are carried out in.</param>
     public sealed record Request(
         [property: JsonPropertyName("fleet_id")] long? FleetId,
-        [property: JsonPropertyName("orders")] IReadOnlyList<OrderRequest>? Orders);
+        [property: JsonPropertyName("orders")] IReadOnlyList<OrderRequest>? Orders,
+        [property: JsonPropertyName("intercept")] bool Intercept = false);
 
     /// <summary>
     /// One order of the plan as the player sends it.
@@ -146,7 +147,7 @@ public sealed class SaveFlightPlanCommand : Command<SaveFlightPlanCommand.Reques
         ArgumentNullException.ThrowIfNull(request);
 
         FlightPlanDto plan = await _plans
-            .SaveAsync(context.PlayerId, request.FleetId!.Value, FlightPlanOrderMapper.ToInputs(request.Orders!), cancellationToken)
+            .SaveAsync(context.PlayerId, request.FleetId!.Value, FlightPlanOrderMapper.ToInputs(request.Orders!), cancellationToken, request.Intercept)
             .ConfigureAwait(false);
 
         return JsonSerializer.SerializeToElement(plan, FleetJson.Options);
@@ -159,7 +160,8 @@ public sealed class SaveFlightPlanCommand : Command<SaveFlightPlanCommand.Reques
     /// <param name="Orders">The orders of the plan, in the order they are carried out in.</param>
     public sealed record Request(
         [property: JsonPropertyName("fleet_id")] long? FleetId,
-        [property: JsonPropertyName("orders")] IReadOnlyList<CreateFlightPlanCommand.OrderRequest>? Orders);
+        [property: JsonPropertyName("orders")] IReadOnlyList<CreateFlightPlanCommand.OrderRequest>? Orders,
+        [property: JsonPropertyName("intercept")] bool Intercept = false);
 }
 
 /// <summary>

@@ -76,6 +76,8 @@ public sealed class FlightPlanRunner
     private readonly FlightLegPlanner _legs;
     private readonly FuelService _fuel;
     private readonly IGameConfig _config;
+    private readonly AttackOrderService _attacks;
+    private readonly InterceptService _intercepts;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FlightPlanRunner"/> class.
@@ -98,6 +100,8 @@ public sealed class FlightPlanRunner
     /// <param name="legs">Plans the legs of a command (task 00072).</param>
     /// <param name="propellant">The fuel of the fleet (task 00072).</param>
     /// <param name="config">The game configuration.</param>
+    /// <param name="attacks">The courses of the orders of attack (task 00064).</param>
+    /// <param name="intercepts">The intercept stance (task 00064).</param>
     public FlightPlanRunner(
         FleetDbContext dbContext,
         FleetUnitOfWork unitOfWork,
@@ -116,7 +120,9 @@ public sealed class FlightPlanRunner
         EngineKindsReader engines,
         FlightLegPlanner legs,
         FuelService propellant,
-        IGameConfig config)
+        IGameConfig config,
+        AttackOrderService attacks,
+        InterceptService intercepts)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -136,6 +142,8 @@ public sealed class FlightPlanRunner
         ArgumentNullException.ThrowIfNull(legs);
         ArgumentNullException.ThrowIfNull(propellant);
         ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(attacks);
+        ArgumentNullException.ThrowIfNull(intercepts);
 
         _dbContext = dbContext;
         _unitOfWork = unitOfWork;
@@ -155,6 +163,8 @@ public sealed class FlightPlanRunner
         _legs = legs;
         _fuel = propellant;
         _config = config;
+        _attacks = attacks;
+        _intercepts = intercepts;
     }
 
     /// <summary>
@@ -223,6 +233,11 @@ public sealed class FlightPlanRunner
             throw new GameException(FleetErrorCodes.FlightPlanEmpty, "The plan has no orders.");
         }
 
+        if (string.Equals(fleet.StateCode, FleetStates.InCombat, StringComparison.Ordinal))
+        {
+            throw new GameException(FleetErrorCodes.FleetInCombat, "The fleet is in a battle.");
+        }
+
         FleetSpeeds? speeds = null;
 
         foreach (FlightPlanOrderEntity order in orders.OrderBy(entry => entry.Position))
@@ -282,6 +297,11 @@ public sealed class FlightPlanRunner
                     }
 
                     await _colonize.CheckLimitAsync(fleet, cancellationToken).ConfigureAwait(false);
+
+                    break;
+
+                case FlightOrderTypes.Attack:
+                    await _attacks.EnsureComposableAsync(fleet, order.Parameters, cancellationToken).ConfigureAwait(false);
 
                     break;
 
@@ -377,6 +397,13 @@ public sealed class FlightPlanRunner
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(fleet);
+
+        // A fleet that is already in a battle carries out nothing else. Returning here leaves the
+        // pause of the plan as the battle set it (task 00064).
+        if (string.Equals(fleet.StateCode, FleetStates.InCombat, StringComparison.Ordinal))
+        {
+            return;
+        }
 
         while (true)
         {
@@ -477,6 +504,15 @@ public sealed class FlightPlanRunner
                     return 0;
                 }
 
+                // A battle already paused the plan and owns the place of the fleet. The flight row
+                // is dropped and the plan does not advance (task 00064).
+                if (string.Equals(fleet.StateCode, FleetStates.InCombat, StringComparison.Ordinal))
+                {
+                    _dbContext.FleetFlights.Remove(flight);
+
+                    return 0;
+                }
+
                 WorldPlaceDto place = await DestinationAsync(flight, cancellationToken).ConfigureAwait(false);
                 await ArriveAsync(fleet, place, cancellationToken).ConfigureAwait(false);
                 _dbContext.FleetFlights.Remove(flight);
@@ -486,7 +522,15 @@ public sealed class FlightPlanRunner
                     .SingleOrDefaultAsync(entry => entry.FleetId == payload.FleetId, cancellationToken).ConfigureAwait(false);
 
                 if (plan is not null
+                    && plan.Intercept
+                    && string.Equals(fleet.StateCode, FleetStates.Stationed, StringComparison.Ordinal))
+                {
+                    await _intercepts.OnStationedAsync(fleet, now, cancellationToken).ConfigureAwait(false);
+                }
+
+                if (plan is not null
                     && plan.StateCode == FlightPlanStates.Active
+                    && !string.Equals(fleet.StateCode, FleetStates.InCombat, StringComparison.Ordinal)
                     && plan.OrderIds.Any(order => order.Id == flight.FlightPlanOrderId && order.Position == plan.CurrentPosition))
                 {
                     await AdvanceAsync(plan, fleet, now, cancellationToken).ConfigureAwait(false);
@@ -671,6 +715,19 @@ public sealed class FlightPlanRunner
                     return 0;
                 }
 
+                // A fleet in a battle does not mine (task 00064). The cycle is ignored before it
+                // takes a yield.
+                bool inCombat = await _dbContext.Fleets.AsNoTracking()
+                    .AnyAsync(
+                        entry => entry.Id == payload.FleetId && entry.StateCode == FleetStates.InCombat,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (inCombat)
+                {
+                    return 0;
+                }
+
                 FleetExtractionCycleService.CycleOutcome outcome =
                     await _cycles.CycleAsync(payload, now, cancellationToken).ConfigureAwait(false);
 
@@ -796,6 +853,9 @@ public sealed class FlightPlanRunner
 
             case FlightOrderTypes.Colonize:
                 return await BeginColonizeAsync(plan, fleet, order, now, cancellationToken).ConfigureAwait(false);
+
+            case FlightOrderTypes.Attack:
+                return await BeginAttackAsync(plan, fleet, order, now, cancellationToken).ConfigureAwait(false);
 
             default:
                 return (BeginState.Blocked, FleetErrorCodes.FlightOrderNotSupported);
@@ -1239,6 +1299,7 @@ public sealed class FlightPlanRunner
     /// <param name="propellant">The fuel the flight burns.</param>
     /// <param name="now">The moment the fleet leaves.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <param name="scheduleArrival">Whether the arrival event is planned. An attack plans the meeting instead (task 00064).</param>
     /// <returns>The state of the order and the reason it is blocked.</returns>
     private async Task<(BeginState State, string? Code)> StartFlightAsync(
         FleetEntity fleet,
@@ -1253,7 +1314,8 @@ public sealed class FlightPlanRunner
         DateTimeOffset? prepEndsAt,
         IReadOnlyDictionary<int, decimal> propellant,
         DateTimeOffset now,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool scheduleArrival = true)
     {
         ArgumentNullException.ThrowIfNull(fleet);
         ArgumentNullException.ThrowIfNull(order);
@@ -1303,14 +1365,94 @@ public sealed class FlightPlanRunner
         // The event of the arrival names the flight, so the flight gets its identifier first.
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
+        if (scheduleArrival)
+        {
+            await _scheduler.ScheduleAsync(
+                new ScheduledEventRequest(
+                    destination.SectorId,
+                    ArrivalEventType,
+                    arrivesAt,
+                    JsonSerializer.Serialize(new ArrivalPayload(fleet.Id, flight.Id)),
+                    ArrivalEventType + ":" + flight.Id.ToString(CultureInfo.InvariantCulture)),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        // The course changed, so the fleets that chase this one recompute their meeting. The same
+        // event also recomputes the intercept checks. It is planned once per fleet.
         await _scheduler.ScheduleAsync(
             new ScheduledEventRequest(
                 destination.SectorId,
-                ArrivalEventType,
-                arrivesAt,
-                JsonSerializer.Serialize(new ArrivalPayload(fleet.Id, flight.Id)),
-                ArrivalEventType + ":" + flight.Id.ToString(CultureInfo.InvariantCulture)),
+                PursuitService.PlanChangedEventType,
+                now,
+                JsonSerializer.Serialize(new PlanChangedPayload(fleet.Id)),
+                PursuitService.PlanChangedEventType + ":" + fleet.Id.ToString(CultureInfo.InvariantCulture)),
             cancellationToken).ConfigureAwait(false);
+
+        await _intercepts.OnFlightStartedAsync(fleet.Id, now, cancellationToken).ConfigureAwait(false);
+
+        return (BeginState.Started, null);
+    }
+
+    /// <summary>
+    /// Begins an order of attack (task 00064). The fleet flies a straight line to the meeting and
+    /// the only due event is the meeting: an arrival at the same moment would advance the plan
+    /// before the battle pauses it.
+    /// </summary>
+    private async Task<(BeginState State, string? Code)> BeginAttackAsync(
+        FlightPlanEntity plan,
+        FleetEntity fleet,
+        FlightPlanOrderEntity order,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (string.Equals(fleet.StateCode, FleetStates.InCombat, StringComparison.Ordinal))
+        {
+            return (BeginState.Started, null);
+        }
+
+        AttackCourse course = await _attacks.CourseAsync(fleet, order, now, cancellationToken).ConfigureAwait(false);
+
+        if (!course.Ready || course.Origin is null || course.Destination is null)
+        {
+            return (BeginState.Blocked, course.BlockCode ?? FleetErrorCodes.Unreachable);
+        }
+
+        bool inSystem = FuelPlanner.IsInSystem(course.Origin, course.Destination);
+        IReadOnlyDictionary<int, decimal>? propellant = await BurnFuelAsync(
+            fleet,
+            FlightEngineKinds.Normal,
+            course.Seconds,
+            inSystem,
+            now,
+            cancellationToken).ConfigureAwait(false);
+
+        if (propellant is null)
+        {
+            return (BeginState.Blocked, FleetErrorCodes.FuelShort);
+        }
+
+        (BeginState state, string? code) = await StartFlightAsync(
+            fleet,
+            order,
+            course.Origin,
+            course.Destination,
+            course.Distance,
+            course.SpeedPerHour,
+            course.Seconds,
+            course.MeetAt,
+            FlightEngineKinds.Normal,
+            null,
+            propellant,
+            now,
+            cancellationToken,
+            false).ConfigureAwait(false);
+
+        if (state != BeginState.Started || string.Equals(fleet.StateCode, FleetStates.InCombat, StringComparison.Ordinal))
+        {
+            return (state, code);
+        }
+
+        await _attacks.ArmAsync(fleet, plan, course, cancellationToken).ConfigureAwait(false);
 
         return (BeginState.Started, null);
     }

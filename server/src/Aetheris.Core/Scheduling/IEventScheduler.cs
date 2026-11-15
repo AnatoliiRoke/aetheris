@@ -42,6 +42,23 @@ public interface IEventScheduler
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns><see langword="true"/> when the event was added.</returns>
     Task<bool> ScheduleAsync(ScheduledEventRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancels every pending event with a dedupe key.
+    /// </summary>
+    /// <param name="dedupeKey">The key.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>How many events were cancelled.</returns>
+    Task<int> CancelPendingAsync(string dedupeKey, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancels every pending event of a type whose payload contains a fragment.
+    /// </summary>
+    /// <param name="eventType">The event type, or <see langword="null"/> for every type.</param>
+    /// <param name="payloadFragment">The fragment the payload must contain.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>How many events were cancelled.</returns>
+    Task<int> CancelPendingContainingAsync(string? eventType, string payloadFragment, CancellationToken cancellationToken);
 }
 
 /// <summary>

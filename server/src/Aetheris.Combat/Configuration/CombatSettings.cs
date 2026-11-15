@@ -42,7 +42,12 @@ public sealed class CombatSettings
         int orderIntervalSeconds,
         int scenarioRuleMax,
         double forceDamageWeight,
-        double forceDefenseWeight)
+        double forceDefenseWeight,
+        int newbieProtectionHours,
+        double worldToFieldScale,
+        int joinRadius,
+        int routePointsMax,
+        int shipSpacing)
     {
         DeploySeconds = deploySeconds;
         PauseSeconds = pauseSeconds;
@@ -69,6 +74,11 @@ public sealed class CombatSettings
         ScenarioRuleMax = scenarioRuleMax;
         ForceDamageWeight = forceDamageWeight;
         ForceDefenseWeight = forceDefenseWeight;
+        NewbieProtectionHours = newbieProtectionHours;
+        WorldToFieldScale = worldToFieldScale;
+        JoinRadius = joinRadius;
+        RoutePointsMax = routePointsMax;
+        ShipSpacing = shipSpacing;
     }
 
     /// <summary>Gets how long the deployment phase lasts, in game seconds.</summary>
@@ -146,6 +156,21 @@ public sealed class CombatSettings
     /// <summary>Gets the weight of the defense in the strength of a side.</summary>
     public double ForceDefenseWeight { get; }
 
+    /// <summary>Gets how many hours a new player is protected from attacks.</summary>
+    public int NewbieProtectionHours { get; }
+
+    /// <summary>Gets how many field units one world unit becomes.</summary>
+    public double WorldToFieldScale { get; }
+
+    /// <summary>Gets how far from a battle a fleet still joins it.</summary>
+    public int JoinRadius { get; }
+
+    /// <summary>Gets how many points the route of a squadron may have.</summary>
+    public int RoutePointsMax { get; }
+
+    /// <summary>Gets how far apart the ships of a squadron stand at the deployment, in field units.</summary>
+    public int ShipSpacing { get; }
+
     /// <summary>
     /// Reads every combat parameter.
     /// </summary>
@@ -181,7 +206,12 @@ public sealed class CombatSettings
             Whole(config, CombatConfigKeys.OrderIntervalSeconds),
             Whole(config, CombatConfigKeys.ScenarioRuleMax),
             Fraction(config, CombatConfigKeys.ForceDamageWeight),
-            Fraction(config, CombatConfigKeys.ForceDefenseWeight));
+            Fraction(config, CombatConfigKeys.ForceDefenseWeight),
+            Whole(config, CombatConfigKeys.NewbieProtectionHours),
+            Fraction(config, CombatConfigKeys.WorldToFieldScale),
+            Whole(config, CombatConfigKeys.JoinRadius),
+            Whole(config, CombatConfigKeys.RoutePointsMax),
+            Whole(config, CombatConfigKeys.ShipSpacing));
 
         if (settings.TickMilliseconds <= 0
             || (long)settings.SegmentSeconds * MillisecondsPerSecond % settings.TickMilliseconds != 0)

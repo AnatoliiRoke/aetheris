@@ -1,5 +1,6 @@
 using Aetheris.Combat.Engine;
 using Aetheris.Combat.Services;
+using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Data.Entities;
 using Aetheris.Production.Api;
 
@@ -98,7 +99,8 @@ public sealed class ShipStateBuilderTests
         Assert.Equal(ModuleKinds.Other, ship.Modules[1].Kind);
         Assert.Equal(110, ship.Modules[1].Facts.Speed);
         Assert.Equal(0.6, ship.Signature);
-        Assert.False(ship.IsCarrier);
+        // A hull with a leash radius is a carrier: it can launch the drones of its hold.
+        Assert.True(ship.IsCarrier);
     }
 
     [Fact]
@@ -146,6 +148,46 @@ public sealed class ShipStateBuilderTests
         IReadOnlyList<ShipModuleDto>? modules = null,
         IReadOnlyList<ShipAmmunitionDto>? ammunition = null) =>
         new([hull], modules ?? [], [], ammunition ?? []);
+
+    [Fact]
+    public void A_hull_with_a_leash_is_a_carrier_and_every_drone_hull_gives_a_pattern()
+    {
+        ShipHullDto carrier = Hull(leash: 1200);
+        ShipHullDto strike = DroneHull(5, new DroneFactsDto(9, 1, 50, 0, 0));
+        ShipHullDto jammer = DroneHull(6, new DroneFactsDto(0, 0, 0, 0, 0.3m));
+        ShipHullDto medic = DroneHull(7, new DroneFactsDto(0, 0, 0, 40, 0));
+        ShipCatalogDto catalog = new([carrier, strike, jammer, medic], [], [], []);
+
+        ShipState ship = Map(new FittedShip(1, 1, 0, [HullStack()]), catalog);
+
+        Assert.True(ship.IsCarrier);
+        Assert.Equal(3, ship.DronePatterns!.Count);
+
+        DronePattern attack = ship.DronePatterns.Single(pattern => pattern.PartTypeId == 5);
+        Assert.Equal(250, attack.Hull);
+        Assert.Equal(200, attack.Speed);
+        Assert.Equal(0.2, attack.Signature);
+        Assert.Equal(1200, attack.LeashRadius);
+        Assert.Equal(13, attack.HullGroupId);
+        Assert.Equal(9, attack.Weapon.Damage);
+        Assert.Equal(1, attack.Weapon.Rate);
+        Assert.Equal(50, attack.Weapon.Range);
+        Assert.False(attack.RepairDrone);
+
+        Assert.Equal(0.3, ship.DronePatterns.Single(pattern => pattern.PartTypeId == 6).EwMalus);
+
+        DronePattern repair = ship.DronePatterns.Single(pattern => pattern.PartTypeId == 7);
+        Assert.True(repair.RepairDrone);
+        Assert.Equal(40, repair.Repair);
+
+        ShipState plain = Map(new FittedShip(2, 1, 0, [HullStack()]), new ShipCatalogDto([Hull(), strike], [], [], []));
+
+        Assert.False(plain.IsCarrier);
+        Assert.Null(plain.DronePatterns);
+    }
+
+    private static ShipHullDto DroneHull(int id, DroneFactsDto facts) =>
+        new(id, "d" + id, "n", "d", null, 13, "g13", "gn", "drone", 0, 0, 100, 250, 100, false, Signature: 0.2m, DroneSpeed: 200, Drone: facts);
 
     private static ShipHullDto Hull(decimal integrity = 1000, decimal weight = 0, decimal signature = 1, decimal leash = 0) =>
         new(1, "h", "n", "d", null, 12, "g", "gn", "combat", 1, 0, 0, integrity, weight, false, Signature: signature, LeashRadius: leash);

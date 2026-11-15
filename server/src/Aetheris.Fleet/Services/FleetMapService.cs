@@ -1,4 +1,5 @@
 using Aetheris.Core.Time;
+using Aetheris.Fleet.Abstractions;
 using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Data;
 using Aetheris.Fleet.Data.Entities;
@@ -29,6 +30,8 @@ public sealed class FleetMapService
     private readonly FleetDbContext _dbContext;
     private readonly IWorldModule _world;
     private readonly IGameClock _clock;
+    private readonly FleetSightService _sight;
+    private readonly IBattleStart _battles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FleetMapService"/> class.
@@ -36,15 +39,26 @@ public sealed class FleetMapService
     /// <param name="dbContext">The fleet context.</param>
     /// <param name="world">The world module.</param>
     /// <param name="clock">The game clock.</param>
-    public FleetMapService(FleetDbContext dbContext, IWorldModule world, IGameClock clock)
+    /// <param name="sight">Which foreign fleets the player sees (task 00064).</param>
+    /// <param name="battles">The active battles of the fleets the map draws.</param>
+    public FleetMapService(
+        FleetDbContext dbContext,
+        IWorldModule world,
+        IGameClock clock,
+        FleetSightService sight,
+        IBattleStart battles)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(sight);
+        ArgumentNullException.ThrowIfNull(battles);
 
         _dbContext = dbContext;
         _world = world;
         _clock = clock;
+        _sight = sight;
+        _battles = battles;
     }
 
     /// <summary>
@@ -67,21 +81,18 @@ public sealed class FleetMapService
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        if (fleets.Count == 0)
-        {
-            return new FleetsInFlightDto([], [], _clock.GameNow, _clock.Multiplier);
-        }
-
         long[] fleetIds = [.. fleets.Select(row => row.Fleet.Id)];
-        Dictionary<long, FleetFlightEntity> flights = await _dbContext.FleetFlights.AsNoTracking()
-            .Where(flight => fleetIds.Contains(flight.FleetId))
-            .ToDictionaryAsync(flight => flight.FleetId, cancellationToken)
-            .ConfigureAwait(false);
+        Dictionary<long, FleetFlightEntity> flights = fleetIds.Length == 0
+            ? []
+            : await _dbContext.FleetFlights.AsNoTracking()
+                .Where(flight => fleetIds.Contains(flight.FleetId))
+                .ToDictionaryAsync(flight => flight.FleetId, cancellationToken)
+                .ConfigureAwait(false);
 
         // The places of the sectors of the routes are read in one query of the world, so the map of
         // the galaxy may draw the route of a fleet between two sectors.
         int[] sectorIds = [.. flights.Values.SelectMany(flight => new[] { flight.FromSectorId, flight.ToSectorId }).Distinct()];
-        IReadOnlyDictionary<int, SectorPlaceDto> sectorPlaces = await _world.GetSectorPlacesAsync(sectorIds, cancellationToken).ConfigureAwait(false);
+        Dictionary<int, SectorPlaceDto> sectorPlaces = new(await _world.GetSectorPlacesAsync(sectorIds, cancellationToken).ConfigureAwait(false));
 
         // The fleets that stand on a body that never flew take the place of that body, and it is
         // read in one query of the world.
@@ -90,6 +101,38 @@ public sealed class FleetMapService
             .Select(row => row.Fleet.PlanetId)
             .Distinct()];
         IReadOnlyDictionary<long, WorldPlaceDto> bodyPlaces = await _world.GetPlanetPlacesAsync(bodyIds, cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<SightedFleet> foreign = await _sight
+            .ReadForeignAsync(playerId, _clock.GameNow, cancellationToken)
+            .ConfigureAwait(false);
+        int[] foreignSectors =
+        [
+            .. foreign
+                .Where(entry => entry.Flight is not null)
+                .SelectMany(entry => new[] { entry.Flight!.FromSectorId, entry.Flight.ToSectorId })
+                .Distinct()
+                .Where(sectorId => !sectorPlaces.ContainsKey(sectorId)),
+        ];
+
+        if (foreignSectors.Length > 0)
+        {
+            IReadOnlyDictionary<int, SectorPlaceDto> extra = await _world
+                .GetSectorPlacesAsync(foreignSectors, cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (KeyValuePair<int, SectorPlaceDto> pair in extra)
+            {
+                sectorPlaces[pair.Key] = pair.Value;
+            }
+        }
+
+        long[] battleFleetIds = [.. fleetIds.Concat(foreign.Select(entry => entry.Fleet.Id)).Distinct()];
+        IReadOnlyList<ActiveBattlePlace> battles = battleFleetIds.Length == 0
+            ? []
+            : await _battles.FindActiveBattlesAsync(battleFleetIds, cancellationToken).ConfigureAwait(false);
+        Dictionary<long, long> battleIds = battles
+            .GroupBy(entry => entry.FleetId)
+            .ToDictionary(group => group.Key, group => group.First().BattleId);
 
         List<FleetInFlightDto> flying =
         [
@@ -100,19 +143,61 @@ public sealed class FleetMapService
                     row.Fleet.Name,
                     ToDto(flights[row.Fleet.Id]),
                     PlaceOf(sectorPlaces, flights[row.Fleet.Id].FromSectorId),
-                    PlaceOf(sectorPlaces, flights[row.Fleet.Id].ToSectorId))),
+                    PlaceOf(sectorPlaces, flights[row.Fleet.Id].ToSectorId),
+                    battleIds.GetValueOrDefault(row.Fleet.Id) is long battleId && battleId > 0 ? battleId : null,
+                    row.Fleet.PlayerId)),
         ];
 
         List<FleetStationedDto> stationed =
         [
             .. fleets
                 .Where(row => !flights.ContainsKey(row.Fleet.Id))
-                .Select(row => ToStationed(row.Fleet, bodyPlaces))
+                .Select(row => ToStationed(row.Fleet, bodyPlaces, battleIds))
                 .Where(row => row is not null)
                 .Select(row => row!),
         ];
 
-        return new FleetsInFlightDto(flying, stationed, _clock.GameNow, _clock.Multiplier);
+        List<FleetInFlightDto> visibleFlying = [];
+        List<FleetStationedDto> visibleStanding = [];
+
+        foreach (SightedFleet entry in foreign)
+        {
+            long? battleId = battleIds.TryGetValue(entry.Fleet.Id, out long found) ? found : null;
+
+            if (entry.Flight is { } flight)
+            {
+                visibleFlying.Add(new FleetInFlightDto(
+                    entry.Fleet.Id,
+                    entry.Fleet.Name,
+                    ToDto(flight),
+                    PlaceOf(sectorPlaces, flight.FromSectorId),
+                    PlaceOf(sectorPlaces, flight.ToSectorId),
+                    battleId,
+                    entry.Fleet.PlayerId));
+            }
+            else
+            {
+                visibleStanding.Add(new FleetStationedDto(
+                    entry.Fleet.Id,
+                    entry.Fleet.Name,
+                    entry.Fleet.SectorId,
+                    entry.Fleet.SystemId,
+                    entry.Fleet.Orbit,
+                    entry.Point.X,
+                    entry.Point.Y,
+                    entry.Point.Z,
+                    battleId,
+                    entry.Fleet.PlayerId));
+            }
+        }
+
+        return new FleetsInFlightDto(
+            flying,
+            stationed,
+            _clock.GameNow,
+            _clock.Multiplier,
+            visibleFlying,
+            visibleStanding);
     }
 
     /// <summary>
@@ -121,20 +206,47 @@ public sealed class FleetMapService
     /// </summary>
     /// <param name="fleet">The fleet.</param>
     /// <param name="bodyPlaces">The places of the bodies the fleets stand on.</param>
+    /// <param name="battleIds">The active battle of each fleet.</param>
     /// <returns>The fleet as the map reads it, or <see langword="null"/> when it has no place.</returns>
-    private static FleetStationedDto? ToStationed(FleetEntity fleet, IReadOnlyDictionary<long, WorldPlaceDto> bodyPlaces)
+    private static FleetStationedDto? ToStationed(
+        FleetEntity fleet,
+        IReadOnlyDictionary<long, WorldPlaceDto> bodyPlaces,
+        IReadOnlyDictionary<long, long> battleIds)
     {
         ArgumentNullException.ThrowIfNull(fleet);
+        ArgumentNullException.ThrowIfNull(battleIds);
+
+        long? battleId = battleIds.TryGetValue(fleet.Id, out long found) ? found : null;
 
         if (fleet.PositionX is { } x && fleet.PositionY is { } y && fleet.PositionZ is { } z)
         {
-            return new FleetStationedDto(fleet.Id, fleet.Name, fleet.SectorId, fleet.SystemId, fleet.Orbit, x, y, z);
+            return new FleetStationedDto(
+                fleet.Id,
+                fleet.Name,
+                fleet.SectorId,
+                fleet.SystemId,
+                fleet.Orbit,
+                x,
+                y,
+                z,
+                battleId,
+                fleet.PlayerId);
         }
 
         // The fleet has never flown: it stands on the orbit of its body.
         if (fleet.PlanetId > 0 && bodyPlaces.TryGetValue(fleet.PlanetId, out WorldPlaceDto? place))
         {
-            return new FleetStationedDto(fleet.Id, fleet.Name, place.SectorId, place.SystemId, place.Orbit, place.X, place.Y, place.Z);
+            return new FleetStationedDto(
+                fleet.Id,
+                fleet.Name,
+                place.SectorId,
+                place.SystemId,
+                place.Orbit,
+                place.X,
+                place.Y,
+                place.Z,
+                battleId,
+                fleet.PlayerId);
         }
 
         return null;

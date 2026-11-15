@@ -121,6 +121,9 @@ public static class FleetStates
 
     /// <summary>The fleet is under way to another place (task 00053).</summary>
     public const string Flying = "flying";
+
+    /// <summary>The fleet is in a battle and carries out no other order (task 00064).</summary>
+    public const string InCombat = "in_combat";
 }
 
 /// <summary>

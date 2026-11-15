@@ -86,6 +86,18 @@ public sealed class ShipCatalogService
     /// <summary>The stable code of the range. The row has no kind, so the catalog reads the code.</summary>
     public const string RangeCode = "char_range";
 
+    /// <summary>The code of the damage of one shot (task 00065: the damage of a strike drone).</summary>
+    public const string DamageCode = "char_damage";
+
+    /// <summary>The code of the shots in a second (task 00065: the rate of a strike drone).</summary>
+    public const string RateCode = "char_rate";
+
+    /// <summary>The code of the repair a repair drone does at the end of a cycle (task 00065).</summary>
+    public const string RepairSpeedCode = "char_repair_speed";
+
+    /// <summary>The code of the malus of an electronic-warfare drone (task 00065).</summary>
+    public const string EwMalusCode = "char_ew_malus";
+
     /// <summary>The stable code of the flight speed. The row has no kind.</summary>
     public const string FlightSpeedCode = "char_flight_speed";
 
@@ -205,7 +217,15 @@ public sealed class ShipCatalogService
                     AssemblySecondsOf(part, characteristicIds),
                     ValueOf(part, characteristicIds, SignatureCharacteristic),
                     ValueOf(part, characteristicIds, LeashRadiusCharacteristic),
-                    ValueOf(part, characteristicIds, DroneSpeedCharacteristic))),
+                    ValueOf(part, characteristicIds, DroneSpeedCharacteristic),
+                    groupRoles.GetValueOrDefault(part.PartGroupId) == HullRoles.Drone
+                        ? new DroneFactsDto(
+                            ValueByCode(part, characteristicCodes, DamageCode),
+                            ValueByCode(part, characteristicCodes, RateCode),
+                            ValueByCode(part, characteristicCodes, RangeCode),
+                            ValueByCode(part, characteristicCodes, RepairSpeedCode),
+                            ValueByCode(part, characteristicCodes, EwMalusCode))
+                        : null)),
         ];
 
         List<ShipModuleDto> modules =

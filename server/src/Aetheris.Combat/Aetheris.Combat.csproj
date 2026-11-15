@@ -9,13 +9,15 @@
   </ItemGroup>
 
   <!--
-    The module keeps its own reference rows. It reads fleet rows and the production catalog
-    to build a state, and it calls the pure library for the count. The dependencies go one way.
+    The module keeps its own reference rows. It reads fleet rows, the world bodies near a
+    meeting and the production catalog, and it calls the pure library for the count.
+    The dependencies go one way (task 00064).
   -->
   <ItemGroup>
     <ProjectReference Include="..\Aetheris.Core\Aetheris.Core.csproj" />
     <ProjectReference Include="..\Aetheris.Fleet\Aetheris.Fleet.csproj" />
     <ProjectReference Include="..\Aetheris.Production\Aetheris.Production.csproj" />
+    <ProjectReference Include="..\Aetheris.World\Aetheris.World.csproj" />
     <ProjectReference Include="..\Aetheris.Combat.Engine\Aetheris.Combat.Engine.csproj" />
   </ItemGroup>
 

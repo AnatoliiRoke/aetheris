@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Aetheris.Fleet.Data;
+using Aetheris.Fleet.Services;
 using Aetheris.Host.Observability;
 using Aetheris.Production;
 using Aetheris.Production.Api;
@@ -145,29 +146,70 @@ public sealed class PowerPriorityTests
     }
 
     /// <summary>
-    /// The migration statement names every pair of the embedded file and runs on the test database.
+    /// The start of the server gives every existing slot the order of the group of its part when every slot
+    /// still holds the plain column default, and a later start leaves an order a player has set alone.
     /// </summary>
-    /// <returns>A task that completes when the statement has run.</returns>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
     [Fact]
-    public async Task The_migration_statement_names_every_pair()
+    public async Task The_start_of_the_server_restores_the_order_of_the_group()
     {
-        await using Stream stream = typeof(ShipDesignSlotPowerPriority).Assembly
-            .GetManifestResourceStream("Aetheris.Fleet.power-priority-defaults.json")
-            ?? throw new InvalidOperationException("The embedded shutdown orders are missing.");
-        Dictionary<string, int> pairs = JsonSerializer.Deserialize<Dictionary<string, int>>(stream)
-            ?? throw new InvalidOperationException("The embedded shutdown orders are empty.");
-        string sql = ShipDesignSlotPowerPriority.BackfillSql;
-
-        Assert.Equal(pairs.Count, Regex.Count(sql, @"\(\d+, \d+\)"));
-
-        foreach (KeyValuePair<string, int> pair in pairs)
-        {
-            Assert.Contains($"({pair.Key}, {pair.Value})", sql, StringComparison.Ordinal);
-        }
+        await ResetAsync();
+        using PlanetsTestPlayer player = await PlanetsTestData.FoundAsync(_factory);
+        await SetBureauLevelAsync(player.PlanetId, 3);
 
         await using AsyncServiceScope scope = _factory.Services.CreateAsyncScope();
+        ShipCatalogDto catalog = await scope.ServiceProvider.GetRequiredService<IProductionModule>().GetShipCatalogAsync(Token);
+        ShipModuleDto laser = catalog.Modules.Single(module => module.Code == "part_m_13");
+        ShipHullDto hull = catalog.Hulls.First(candidate =>
+            candidate.PartGroupCode == "pg_12"
+            && candidate.Role == "combat"
+            && candidate.Slots >= 3
+            && Fits(laser, candidate.Id));
+        ShipModuleDto drive = catalog.Modules.First(module =>
+            module.Component == "drive" && module.PartGroupCode == "pg_1" && Fits(module, hull.Id));
+        ShipModuleDto reactor = catalog.Modules.First(module =>
+            module.Component == "reactor"
+            && module.PartGroupCode == "pg_2"
+            && Fits(module, hull.Id)
+            && module.Power >= drive.EnergyUse + laser.EnergyUse);
+        long designId = await CreateIdAsync(player, hull.Id);
+        HttpResponseMessage saved = await SaveAsync(player, designId, hull.Id, [
+            Slot(drive.Id, 0, null),
+            Slot(reactor.Id, 1, null),
+            Slot(laser.Id, 2, null),
+        ]);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
         FleetDbContext fleet = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
-        await fleet.Database.ExecuteSqlRawAsync(ShipDesignSlotPowerPriority.BackfillSql, Token);
+
+        // The state right after the column appeared: every slot holds the plain column default.
+        await fleet.Database.ExecuteSqlRawAsync(
+            "UPDATE ship_design_slot SET power_priority = 100 WHERE design_id = {0}",
+            [designId],
+            Token);
+        Assert.All(
+            await fleet.ShipDesignSlots.AsNoTracking().Where(slot => slot.DesignId == designId).ToListAsync(Token),
+            slot => Assert.Equal((short)100, slot.PowerPriority));
+
+        FleetBootstrapResult filled = await scope.ServiceProvider.GetRequiredService<FleetBootstrapService>().EnsureAsync(Token);
+
+        Assert.True(filled.SlotOrdersFilled >= 3);
+
+        Dictionary<int, short> orders = await fleet.ShipDesignSlots.AsNoTracking()
+            .Where(slot => slot.DesignId == designId)
+            .ToDictionaryAsync(slot => slot.PartTypeId, slot => slot.PowerPriority, Token);
+        Assert.Equal((short)0, orders[drive.Id]);
+        Assert.Equal((short)0, orders[reactor.Id]);
+        Assert.Equal((short)20, orders[laser.Id]);
+
+        // A later start does not touch an order that is not the default of the column any more.
+        await fleet.Database.ExecuteSqlRawAsync(
+            "UPDATE ship_design_slot SET power_priority = 7 WHERE design_id = {0} AND part_type_id = {1}",
+            [designId, laser.Id],
+            Token);
+
+        Assert.Equal(0, (await scope.ServiceProvider.GetRequiredService<FleetBootstrapService>().EnsureAsync(Token)).SlotOrdersFilled);
+        Assert.Equal((short)7, (await fleet.ShipDesignSlots.AsNoTracking().SingleAsync(slot => slot.DesignId == designId && slot.PartTypeId == laser.Id, Token)).PowerPriority);
     }
 
     private async Task ResetAsync()

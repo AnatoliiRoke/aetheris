@@ -50,7 +50,8 @@ public sealed class FleetDbContext : DbContext
     /// The shutdown order stored when a row is written without the column (task 00062).
     /// A saved project sets its own number. The bounds of a sent number are 0 and 1000.
     /// </summary>
-    private const short SlotPowerPriorityDefault = 100;
+    /// <summary>The shutdown order a slot holds until the group order or the player sets it: the default of the column.</summary>
+    public const short SlotPowerPriorityDefault = 100;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FleetDbContext"/> class.
@@ -94,6 +95,18 @@ public sealed class FleetDbContext : DbContext
     /// <summary>Gets the ships of the fleets (task 00040).</summary>
     public DbSet<FleetShipEntity> FleetShips => Set<FleetShipEntity>();
 
+    /// <summary>Gets the battle formations of the fleets (task 00071).</summary>
+    public DbSet<FleetBattleFormationEntity> BattleFormations => Set<FleetBattleFormationEntity>();
+
+    /// <summary>Gets the squadrons of the battle formations (task 00071).</summary>
+    public DbSet<FleetBattleSquadronEntity> BattleSquadrons => Set<FleetBattleSquadronEntity>();
+
+    /// <summary>Gets the ships of the squadrons (task 00071).</summary>
+    public DbSet<FleetBattleSquadronShipEntity> BattleSquadronShips => Set<FleetBattleSquadronShipEntity>();
+
+    /// <summary>Gets the wanted shares of the common hold (task 00071).</summary>
+    public DbSet<FleetBattleHoldShareEntity> BattleHoldShares => Set<FleetBattleHoldShareEntity>();
+
     /// <summary>Gets the lock rows of the fleets of the players (task 00040).</summary>
     public DbSet<FleetPlayerStateEntity> FleetPlayerStates => Set<FleetPlayerStateEntity>();
 
@@ -114,6 +127,12 @@ public sealed class FleetDbContext : DbContext
 
     /// <summary>Gets the flights of the fleets that are under way (task 00053).</summary>
     public DbSet<FleetFlightEntity> FleetFlights => Set<FleetFlightEntity>();
+
+    /// <summary>Gets the attacks that follow another fleet (task 00064).</summary>
+    public DbSet<FleetAttackWatchEntity> AttackWatches => Set<FleetAttackWatchEntity>();
+
+    /// <summary>Gets the protection of new players (task 00064).</summary>
+    public DbSet<PlayerProtectionEntity> PlayerProtections => Set<PlayerProtectionEntity>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -241,6 +260,45 @@ public sealed class FleetDbContext : DbContext
             entity.HasIndex(e => e.ObjectId);
         });
 
+        modelBuilder.Entity<FleetBattleFormationEntity>(entity =>
+        {
+            entity.ToTable("fleet_battle_formation");
+            entity.Property(e => e.Name).HasMaxLength(Aetheris.Fleet.Services.BattleFormationValidator.NameMaxLength);
+            entity.HasIndex(e => new { e.FleetId, e.Position }).IsUnique();
+            // Exactly one default formation of a fleet: a second default is refused by the database.
+            entity.HasIndex(e => e.FleetId).IsUnique().HasDatabaseName("ux_fleet_battle_formation_default").HasFilter("is_default");
+            entity.HasOne<FleetEntity>().WithMany().HasForeignKey(e => e.FleetId).OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint("ck_fleet_battle_formation_position", "position >= 1"));
+        });
+
+        modelBuilder.Entity<FleetBattleSquadronEntity>(entity =>
+        {
+            entity.ToTable("fleet_battle_squadron");
+            entity.Property(e => e.Name).HasMaxLength(Aetheris.Fleet.Services.BattleFormationValidator.NameMaxLength);
+            entity.HasIndex(e => new { e.FormationId, e.Position }).IsUnique();
+            entity.HasOne<FleetBattleFormationEntity>().WithMany(e => e.SquadronIds).HasForeignKey(e => e.FormationId).OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint("ck_fleet_battle_squadron_deploy", "deploy_x >= 0 AND deploy_x <= 1 AND deploy_y >= 0 AND deploy_y <= 1"));
+        });
+
+        modelBuilder.Entity<FleetBattleSquadronShipEntity>(entity =>
+        {
+            entity.ToTable("fleet_battle_squadron_ship");
+            entity.HasKey(e => new { e.SquadronId, e.ShipId });
+            // A ship is in one squadron of a formation: the pair of the formation and the ship is unique.
+            entity.HasIndex(e => new { e.FormationId, e.ShipId }).IsUnique();
+            entity.HasIndex(e => e.ShipId);
+            entity.HasOne<FleetBattleSquadronEntity>().WithMany(e => e.ShipIds).HasForeignKey(e => e.SquadronId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ShipEntity>().WithMany().HasForeignKey(e => e.ShipId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FleetBattleHoldShareEntity>(entity =>
+        {
+            entity.ToTable("fleet_battle_hold_share");
+            entity.HasKey(e => new { e.SquadronId, e.CargoKind, e.PartTypeId });
+            entity.HasOne<FleetBattleSquadronEntity>().WithMany(e => e.HoldShareIds).HasForeignKey(e => e.SquadronId).OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint("ck_fleet_battle_hold_share_share", "share >= 0 AND share <= 1"));
+        });
+
         modelBuilder.Entity<FleetShipEntity>(entity =>
         {
             entity.ToTable("fleet_ship");
@@ -257,6 +315,7 @@ public sealed class FleetDbContext : DbContext
             entity.Property(e => e.PlayerId).HasMaxLength(PlayerIdLength);
             entity.Property(e => e.StateCode).HasMaxLength(CodeLength);
             entity.Property(e => e.PauseCode).HasMaxLength(PauseCodeLength);
+            entity.Property(e => e.Intercept).HasDefaultValue(false);
             entity.HasIndex(e => e.PlayerId);
             entity.HasIndex(e => e.FleetId).IsUnique();
             entity.HasOne<FleetEntity>().WithMany().HasForeignKey(e => e.FleetId).OnDelete(DeleteBehavior.Cascade);
@@ -315,6 +374,20 @@ public sealed class FleetDbContext : DbContext
             entity.ToTable(table => table.HasCheckConstraint("ck_fleet_flight_distance", "distance >= 0"));
             entity.ToTable(table => table.HasCheckConstraint("ck_fleet_flight_time", "arrives_at >= started_at"));
             entity.ToTable(table => table.HasCheckConstraint("ck_fleet_flight_leg_kind", "leg_kind IN ('normal','hyper','jump')"));
+        });
+
+        modelBuilder.Entity<FleetAttackWatchEntity>(entity =>
+        {
+            entity.ToTable("fleet_attack_watch");
+            entity.HasIndex(e => e.TargetFleetId);
+            entity.HasIndex(e => new { e.AttackerFleetId, e.TargetFleetId }).IsUnique();
+        });
+
+        modelBuilder.Entity<PlayerProtectionEntity>(entity =>
+        {
+            entity.ToTable("player_protection");
+            entity.HasKey(e => e.PlayerId);
+            entity.Property(e => e.PlayerId).HasMaxLength(PlayerIdLength);
         });
     }
 }

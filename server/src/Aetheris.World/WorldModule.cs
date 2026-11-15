@@ -248,4 +248,18 @@ public sealed class WorldModule : IWorldModule
     /// <inheritdoc />
     public Task<int> AssignStartBuildingAsync(int buildingTypeId, int level, CancellationToken cancellationToken = default) =>
         _civilizations.AssignStartBuildingAsync(buildingTypeId, level, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<WorldBodyInRangeDto>> GetBodiesAndFieldsAsync(
+        int sectorId,
+        double centerX,
+        double centerY,
+        double centerZ,
+        double radius,
+        CancellationToken cancellationToken = default) =>
+        _queries.GetBodiesAndFieldsAsync(sectorId, centerX, centerY, centerZ, radius, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PlayerSight> GetPlayerSightAsync(string playerId, CancellationToken cancellationToken = default) =>
+        _queries.GetPlayerSightAsync(playerId, cancellationToken);
 }

@@ -391,4 +391,32 @@ public interface IWorldModule
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>The number of races changed.</returns>
     Task<int> AssignStartBuildingAsync(int buildingTypeId, int level, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the planets and the asteroid fields of a sector that lie within a radius of a point
+    /// (task 00064). Gas giants are not included. A depleted field is not included.
+    /// </summary>
+    /// <param name="sectorId">The sector.</param>
+    /// <param name="centerX">The first axis of the point in the galaxy.</param>
+    /// <param name="centerY">The second axis of the point in the galaxy.</param>
+    /// <param name="centerZ">The third axis of the point in the galaxy.</param>
+    /// <param name="radius">The radius, in the units of the galaxy.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The bodies. The read is one query; the radius is applied after it.</returns>
+    Task<IReadOnlyList<WorldBodyInRangeDto>> GetBodiesAndFieldsAsync(
+        int sectorId,
+        double centerX,
+        double centerY,
+        double centerZ,
+        double radius,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets what a player sees of the map, so another module can tell whether a fleet is visible
+    /// (task 00064). Radar circles and unexpired scans are one list of circles in sector coordinates.
+    /// </summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The open part of the map. The read is the one visibility read the map already uses.</returns>
+    Task<PlayerSight> GetPlayerSightAsync(string playerId, CancellationToken cancellationToken = default);
 }

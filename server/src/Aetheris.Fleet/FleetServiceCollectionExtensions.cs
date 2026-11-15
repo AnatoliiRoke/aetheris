@@ -1,6 +1,7 @@
 using Aetheris.Core.Commands;
 using Aetheris.Core.Data;
 using Aetheris.Core.Scheduling;
+using Aetheris.Fleet.Abstractions;
 using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Data;
 using Aetheris.Fleet.Events;
@@ -37,6 +38,8 @@ public static class FleetServiceCollectionExtensions
         services.AddScoped<ShipyardQueueService>();
         services.AddScoped<PlayerShipAdminService>();
         services.AddScoped<FleetFormationService>();
+        services.AddScoped<FleetBattleReadService>();
+        services.AddScoped<BattleFormationService>();
         services.AddScoped<FlightPlanService>();
         services.AddScoped<FleetBootstrapService>();
         services.AddScoped<FleetExtractionService>();
@@ -57,6 +60,17 @@ public static class FleetServiceCollectionExtensions
         services.AddScoped<FuelPlanner>();
         services.AddScoped<FuelService>();
         services.AddScoped<FlightPlanRunner>();
+        services.AddScoped<IAttackRules, DefaultAttackRules>();
+        services.AddScoped<FleetSightService>();
+        services.AddScoped<DetectionRangeService>();
+        services.AddScoped<AttackOrderService>();
+        services.AddScoped<InterceptService>();
+        services.AddScoped<EngagementPauseService>();
+        services.AddScoped<IEngagementPause, EngagementPauseService>(provider => provider.GetRequiredService<EngagementPauseService>());
+        services.AddScoped<PursuitService>();
+        services.AddScoped<IScheduledEventHandler, AttackContactHandler>();
+        services.AddScoped<IScheduledEventHandler, InterceptCheckHandler>();
+        services.AddScoped<IScheduledEventHandler, PlanChangedHandler>();
         services.AddScoped<IScheduledEventHandler, ShipyardCompleteHandler>();
         services.AddScoped<IScheduledEventHandler, FleetExtractionCycleHandler>();
         services.AddScoped<IScheduledEventHandler, FleetArrivalHandler>();
@@ -76,6 +90,11 @@ public static class FleetServiceCollectionExtensions
         services.AddCommand<RemoveFleetShipsCommand>();
         services.AddCommand<TransferFleetShipsCommand>();
         services.AddCommand<RenameFleetCommand>();
+        services.AddCommand<SaveBattleFormationCommand>();
+        services.AddCommand<CreateBattleFormationCommand>();
+        services.AddCommand<CopyBattleFormationCommand>();
+        services.AddCommand<DeleteBattleFormationCommand>();
+        services.AddCommand<SetDefaultBattleFormationCommand>();
         services.AddCommand<DissolveFleetCommand>();
         services.AddCommand<CreateFlightPlanCommand>();
         services.AddCommand<SaveFlightPlanCommand>();

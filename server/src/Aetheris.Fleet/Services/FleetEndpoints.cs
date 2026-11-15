@@ -135,6 +135,15 @@ public static class FleetEndpoints
                 await holds.ReadForPlayerAsync(PlayerId(user), fleetId, cancellationToken).ConfigureAwait(false),
                 FleetJson.Options));
 
+        fleet.MapGet("/fleets/{fleetId:long}/formations", async (
+            long fleetId,
+            ClaimsPrincipal user,
+            BattleFormationService formations,
+            CancellationToken cancellationToken) =>
+            Results.Json(
+                await formations.GetAsync(PlayerId(user), fleetId, cancellationToken).ConfigureAwait(false),
+                FleetJson.Options));
+
         fleet.MapGet("/flight-plans", async (
             ClaimsPrincipal user,
             FlightPlanService plans,

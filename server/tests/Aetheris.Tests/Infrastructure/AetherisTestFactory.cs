@@ -212,6 +212,10 @@ public class AetherisTestFactory : WebApplicationFactory<Program>, IAsyncLifetim
         }
 
         await services.GetRequiredService<ConfigReloader>().ReloadAsync();
+
+        // A fresh server has the references of the battles at the start, and a new fleet takes its
+        // first battle formation from them (task 00071).
+        await services.GetRequiredService<Aetheris.Combat.ICombatModule>().EnsureAsync();
     }
 
     /// <summary>

@@ -43,4 +43,62 @@ public interface IFleetModule
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>The number of the fleets and the ships, and what the ships cost.</returns>
     Task<FleetFacts> GetFleetFactsAsync(string playerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads fleets with their ships for a battle (task 00064): the owner, the name and the ships
+    /// in two queries, whatever the number of the fleets. A fleet that does not exist is skipped.
+    /// </summary>
+    /// <param name="fleetIds">The fleets.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The fleets, in the order of their identifiers.</returns>
+    Task<IReadOnlyList<BattleFleetDto>> GetBattleFleetsAsync(
+        IReadOnlyCollection<long> fleetIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads ships with their fitted stacks for a battle (task 00064) in two queries, whatever the
+    /// number of the ships. A ship that does not exist is skipped.
+    /// </summary>
+    /// <param name="shipIds">The ships.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The ships, in the order of their identifiers.</returns>
+    Task<IReadOnlyList<BattleShipDto>> GetBattleShipsAsync(
+        IReadOnlyCollection<long> shipIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the battle formations of a fleet for a battle (task 00071): the default one applies on its
+    /// own, and the others can be switched to. A formation that is not in step with the ships of the
+    /// fleet is put right first, so the ships of every formation are the ships of the fleet.
+    /// </summary>
+    /// <param name="fleetId">The fleet.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The formations, in their order, or an empty list when the fleet does not exist.</returns>
+    Task<IReadOnlyList<BattleFormationDto>> GetBattleFormationsAsync(
+        long fleetId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the holds of a fleet for a battle (task 00065): the room of the hold of every ship and the
+    /// drones and rounds the fleet carries in all of them.
+    /// </summary>
+    /// <param name="fleetId">The fleet.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The holds.</returns>
+    Task<BattleHoldDto> GetBattleHoldAsync(long fleetId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes a battle formation from the squadrons the player arranged in a battle (task 00065). The
+    /// content is checked like any save of a formation; the fleet may be in the battle.
+    /// </summary>
+    /// <param name="fleetId">The fleet.</param>
+    /// <param name="formationId">The formation that is overwritten.</param>
+    /// <param name="input">The new content.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>A task that completes when the formation is written.</returns>
+    Task SaveBattleFormationAsync(
+        long fleetId,
+        long formationId,
+        SaveBattleFormationInput input,
+        CancellationToken cancellationToken = default);
 }

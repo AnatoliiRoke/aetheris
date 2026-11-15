@@ -34,6 +34,7 @@ public sealed partial class ModuleInternalsTests
         "Research",
         "Production",
         "Processes",
+        "Combat",
     ];
 
     /// <summary>
@@ -44,7 +45,7 @@ public sealed partial class ModuleInternalsTests
     /// <summary>
     /// The namespaces of a module another module may use besides its root namespace.
     /// </summary>
-    private static readonly string[] PublicNamespaces = ["Api"];
+    private static readonly string[] PublicNamespaces = ["Api", "Abstractions"];
 
     /// <summary>
     /// The uses of internal namespaces that existed when the check was added: module, the other

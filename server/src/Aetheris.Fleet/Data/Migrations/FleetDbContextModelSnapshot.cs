@@ -22,6 +22,205 @@ namespace Aetheris.Fleet.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetAttackWatchEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AttackerFleetId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("attacker_fleet_id");
+
+                    b.Property<long>("FlightPlanId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("flight_plan_id");
+
+                    b.Property<long>("TargetFleetId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("target_fleet_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fleet_attack_watch");
+
+                    b.HasIndex("TargetFleetId")
+                        .HasDatabaseName("ix_fleet_attack_watch_target_fleet_id");
+
+                    b.HasIndex("AttackerFleetId", "TargetFleetId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fleet_attack_watch_attacker_fleet_id_target_fleet_id");
+
+                    b.ToTable("fleet_attack_watch", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleFormationEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("FleetId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fleet_id");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<short>("Position")
+                        .HasColumnType("smallint")
+                        .HasColumnName("position");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fleet_battle_formation");
+
+                    b.HasIndex("FleetId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fleet_battle_formation_default")
+                        .HasFilter("is_default");
+
+                    b.HasIndex("FleetId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fleet_battle_formation_fleet_id_position");
+
+                    b.ToTable("fleet_battle_formation", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fleet_battle_formation_position", "position >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleHoldShareEntity", b =>
+                {
+                    b.Property<long>("SquadronId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("squadron_id");
+
+                    b.Property<string>("CargoKind")
+                        .HasColumnType("text")
+                        .HasColumnName("cargo_kind");
+
+                    b.Property<int>("PartTypeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("part_type_id");
+
+                    b.Property<float>("Share")
+                        .HasColumnType("real")
+                        .HasColumnName("share");
+
+                    b.HasKey("SquadronId", "CargoKind", "PartTypeId")
+                        .HasName("pk_fleet_battle_hold_share");
+
+                    b.ToTable("fleet_battle_hold_share", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fleet_battle_hold_share_share", "share >= 0 AND share <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleSquadronEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("BehaviorCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("behavior_code");
+
+                    b.Property<float>("DeployX")
+                        .HasColumnType("real")
+                        .HasColumnName("deploy_x");
+
+                    b.Property<float>("DeployY")
+                        .HasColumnType("real")
+                        .HasColumnName("deploy_y");
+
+                    b.Property<long>("FormationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("formation_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<short>("Position")
+                        .HasColumnType("smallint")
+                        .HasColumnName("position");
+
+                    b.Property<string>("TargetRuleCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("target_rule_code");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fleet_battle_squadron");
+
+                    b.HasIndex("FormationId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fleet_battle_squadron_formation_id_position");
+
+                    b.ToTable("fleet_battle_squadron", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fleet_battle_squadron_deploy", "deploy_x >= 0 AND deploy_x <= 1 AND deploy_y >= 0 AND deploy_y <= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleSquadronShipEntity", b =>
+                {
+                    b.Property<long>("SquadronId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("squadron_id");
+
+                    b.Property<long>("ShipId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ship_id");
+
+                    b.Property<long>("FormationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("formation_id");
+
+                    b.HasKey("SquadronId", "ShipId")
+                        .HasName("pk_fleet_battle_squadron_ship");
+
+                    b.HasIndex("ShipId")
+                        .HasDatabaseName("ix_fleet_battle_squadron_ship_ship_id");
+
+                    b.HasIndex("FormationId", "ShipId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fleet_battle_squadron_ship_formation_id_ship_id");
+
+                    b.ToTable("fleet_battle_squadron_ship", (string)null);
+                });
+
             modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetCargoEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -342,6 +541,12 @@ namespace Aetheris.Fleet.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("fleet_id");
 
+                    b.Property<bool>("Intercept")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("intercept");
+
                     b.Property<string>("PauseCode")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -477,6 +682,23 @@ namespace Aetheris.Fleet.Data.Migrations
 
                             t.HasCheckConstraint("ck_flight_plan_order_position", "position >= 1");
                         });
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.PlayerProtectionEntity", b =>
+                {
+                    b.Property<string>("PlayerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("player_id");
+
+                    b.Property<DateTimeOffset>("ProtectedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("protected_until");
+
+                    b.HasKey("PlayerId")
+                        .HasName("pk_player_protection");
+
+                    b.ToTable("player_protection", (string)null);
                 });
 
             modelBuilder.Entity("Aetheris.Fleet.Data.Entities.ShipCargoEntity", b =>
@@ -1021,6 +1243,53 @@ namespace Aetheris.Fleet.Data.Migrations
                     b.ToTable("shipyard_queue_state", (string)null);
                 });
 
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleFormationEntity", b =>
+                {
+                    b.HasOne("Aetheris.Fleet.Data.Entities.FleetEntity", null)
+                        .WithMany()
+                        .HasForeignKey("FleetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fleet_battle_formation_fleet_fleet_id");
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleHoldShareEntity", b =>
+                {
+                    b.HasOne("Aetheris.Fleet.Data.Entities.FleetBattleSquadronEntity", null)
+                        .WithMany("HoldShareIds")
+                        .HasForeignKey("SquadronId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fleet_battle_hold_share_fleet_battle_squadron_squadron_id");
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleSquadronEntity", b =>
+                {
+                    b.HasOne("Aetheris.Fleet.Data.Entities.FleetBattleFormationEntity", null)
+                        .WithMany("SquadronIds")
+                        .HasForeignKey("FormationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fleet_battle_squadron_fleet_battle_formation_formation_id");
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleSquadronShipEntity", b =>
+                {
+                    b.HasOne("Aetheris.Fleet.Data.Entities.ShipEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ShipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fleet_battle_squadron_ship_ship_ship_id");
+
+                    b.HasOne("Aetheris.Fleet.Data.Entities.FleetBattleSquadronEntity", null)
+                        .WithMany("ShipIds")
+                        .HasForeignKey("SquadronId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fleet_battle_squadron_ship_fleet_battle_squadron_squadron_id");
+                });
+
             modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetCargoEntity", b =>
                 {
                     b.HasOne("Aetheris.Fleet.Data.Entities.FleetEntity", null)
@@ -1166,6 +1435,18 @@ namespace Aetheris.Fleet.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_shipyard_order_part_shipyard_order_order_id");
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleFormationEntity", b =>
+                {
+                    b.Navigation("SquadronIds");
+                });
+
+            modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetBattleSquadronEntity", b =>
+                {
+                    b.Navigation("HoldShareIds");
+
+                    b.Navigation("ShipIds");
                 });
 
             modelBuilder.Entity("Aetheris.Fleet.Data.Entities.FleetEntity", b =>

@@ -52,6 +52,12 @@ public sealed class FlightPlanEntity
     /// </summary>
     public string? PauseCode { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the fleet intercepts an enemy that comes within detection (task 00064).
+    /// The stance is kept with the plan and takes effect when the plan starts and when the fleet arrives.
+    /// </summary>
+    public bool Intercept { get; set; }
+
     /// <summary>Gets or sets the orders of the plan, in the order they are carried out in.</summary>
     public List<FlightPlanOrderEntity> OrderIds { get; set; } = [];
 }
@@ -153,6 +159,12 @@ public static class FlightPlanStates
     public const string Paused = "paused";
 
     /// <summary>
+    /// The plan is stopped because the fleet is in a battle (task 00064). The orders do not go on
+    /// until the battle ends, and the plan is not deleted.
+    /// </summary>
+    public const string PausedByCombat = "paused_by_combat";
+
+    /// <summary>
     /// The plan was carried out to its last order. A carried out plan is deleted, so this state is
     /// never stored: it is only what the command that finished the plan answers with (task 00053).
     /// </summary>
@@ -165,7 +177,7 @@ public static class FlightPlanStates
 public static class FlightOrderTypes
 {
     /// <summary>Every type of an order, so a request that names another one is refused.</summary>
-    public static readonly IReadOnlyList<string> All = [Fly, Hyperfly, Jump, Mine, Scan, Load, Unload, Wait, Return, Colonize];
+    public static readonly IReadOnlyList<string> All = [Fly, Hyperfly, Jump, Mine, Scan, Load, Unload, Wait, Return, Colonize, Attack];
 
     /// <summary>The fleet flies to a target.</summary>
     public const string Fly = "fly";
@@ -199,6 +211,9 @@ public static class FlightOrderTypes
     /// The order takes no fuel and burns no fuel: only the flight to the planet does.
     /// </summary>
     public const string Colonize = "colonize";
+
+    /// <summary>The fleet flies to another fleet and a battle opens at the meeting (task 00064).</summary>
+    public const string Attack = "attack";
 }
 
 /// <summary>

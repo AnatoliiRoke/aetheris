@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using Aetheris.Core.Configuration;
 using Aetheris.Core.Errors;
+using Aetheris.Core.Scheduling;
 using Aetheris.Core.Time;
 using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Configuration;
@@ -51,6 +53,10 @@ public sealed class FlightPlanService
     private readonly IWorldModule _world;
     private readonly IGameClock _clock;
     private readonly IGameConfig _config;
+    private readonly AttackOrderService _attacks;
+    private readonly InterceptService _intercepts;
+    private readonly IEventScheduler _scheduler;
+    private readonly EngagementPauseService _pause;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FlightPlanService"/> class.
@@ -68,6 +74,10 @@ public sealed class FlightPlanService
     /// <param name="world">The world module.</param>
     /// <param name="clock">The game clock.</param>
     /// <param name="config">The game configuration.</param>
+    /// <param name="attacks">The orders of attack (task 00064).</param>
+    /// <param name="intercepts">The intercept stance (task 00064).</param>
+    /// <param name="scheduler">The event scheduler.</param>
+    /// <param name="pause">Stops an attack when the plan is stopped (task 00064).</param>
     public FlightPlanService(
         FleetDbContext dbContext,
         FleetUnitOfWork unitOfWork,
@@ -81,7 +91,11 @@ public sealed class FlightPlanService
         FuelService propellant,
         IWorldModule world,
         IGameClock clock,
-        IGameConfig config)
+        IGameConfig config,
+        AttackOrderService attacks,
+        InterceptService intercepts,
+        IEventScheduler scheduler,
+        EngagementPauseService pause)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -96,6 +110,10 @@ public sealed class FlightPlanService
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(attacks);
+        ArgumentNullException.ThrowIfNull(intercepts);
+        ArgumentNullException.ThrowIfNull(scheduler);
+        ArgumentNullException.ThrowIfNull(pause);
 
         _dbContext = dbContext;
         _unitOfWork = unitOfWork;
@@ -110,6 +128,10 @@ public sealed class FlightPlanService
         _world = world;
         _clock = clock;
         _config = config;
+        _attacks = attacks;
+        _intercepts = intercepts;
+        _scheduler = scheduler;
+        _pause = pause;
     }
 
     /// <summary>
@@ -160,12 +182,14 @@ public sealed class FlightPlanService
     /// <param name="fleetId">The fleet the plan is made for.</param>
     /// <param name="orders">The orders of the plan, in the order they are carried out in.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <param name="intercept">Whether the fleet intercepts an enemy that comes into detection range.</param>
     /// <returns>The plan that was written.</returns>
     public Task<FlightPlanDto> CreateAsync(
         string playerId,
         long fleetId,
         IReadOnlyList<FlightPlanOrderInput> orders,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool intercept = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(playerId);
         ArgumentNullException.ThrowIfNull(orders);
@@ -192,6 +216,7 @@ public sealed class FlightPlanService
                     CreatedAt = _clock.GameNow,
                     UpdatedAt = _clock.GameNow,
                     OrderIds = written,
+                    Intercept = intercept,
                 };
 
                 _dbContext.FlightPlans.Add(plan);
@@ -291,6 +316,7 @@ public sealed class FlightPlanService
                         CreatedAt = now,
                         UpdatedAt = now,
                         OrderIds = written,
+                        Intercept = false,
                     };
                     _dbContext.FlightPlans.Add(existing);
                 }
@@ -303,6 +329,7 @@ public sealed class FlightPlanService
                     existing.Version++;
                     existing.CurrentPosition = 0;
                     existing.PauseCode = null;
+                    existing.Intercept = false;
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -366,12 +393,14 @@ public sealed class FlightPlanService
     /// <param name="fleetId">The fleet.</param>
     /// <param name="orders">The orders of the plan, in the order they are carried out in.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <param name="intercept">Whether the fleet intercepts an enemy that comes into detection range.</param>
     /// <returns>The plan after the change.</returns>
     public Task<FlightPlanDto> SaveAsync(
         string playerId,
         long fleetId,
         IReadOnlyList<FlightPlanOrderInput> orders,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool intercept = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(playerId);
         ArgumentNullException.ThrowIfNull(orders);
@@ -399,8 +428,10 @@ public sealed class FlightPlanService
                 // The orders are new, so the progress through the old ones means nothing.
                 plan.CurrentPosition = 0;
                 plan.PauseCode = null;
+                plan.Intercept = intercept;
 
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await PublishPlanChangedAsync(fleet, cancellationToken).ConfigureAwait(false);
 
                 return ToDto(plan);
             },
@@ -471,6 +502,9 @@ public sealed class FlightPlanService
                 // nothing, because the plan has another version now.
                 FleetEntity fleet = await LoadFleetAsync(playerId, fleetId, cancellationToken).ConfigureAwait(false);
                 await _runner.SettleAsync(fleet, _clock.GameNow, cancellationToken).ConfigureAwait(false);
+                await _pause.ReleaseOutgoingAsync(fleet.Id, cancellationToken).ConfigureAwait(false);
+                await _intercepts.OnFlightStartedAsync(fleet.Id, _clock.GameNow, cancellationToken).ConfigureAwait(false);
+                await PublishPlanChangedAsync(fleet, cancellationToken).ConfigureAwait(false);
 
                 await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -527,6 +561,13 @@ public sealed class FlightPlanService
 
                 // The events of the plan carry its version, so they are the events of this run.
                 await _runner.AdvanceAsync(plan, fleet, now, cancellationToken).ConfigureAwait(false);
+
+                if (_dbContext.Entry(plan).State != EntityState.Deleted
+                    && plan.Intercept
+                    && string.Equals(fleet.StateCode, FleetStates.Stationed, StringComparison.Ordinal))
+                {
+                    await _intercepts.OnStationedAsync(fleet, now, cancellationToken).ConfigureAwait(false);
+                }
 
                 // A plan that is carried out at once is deleted by the runner; the answer says so.
                 if (_dbContext.Entry(plan).State == EntityState.Deleted)
@@ -922,6 +963,28 @@ public sealed class FlightPlanService
 
         foreach (FlightPlanOrderInput order in orders)
         {
+            if (order.TypeCode == FlightOrderTypes.Attack)
+            {
+                await _attacks.EnsureComposableAsync(fleet, order.Parameters, cancellationToken).ConfigureAwait(false);
+
+                written.Add(new FlightPlanOrderEntity
+                {
+                    Position = position++,
+                    TypeCode = order.TypeCode,
+                    TargetKind = FlightTargetKinds.None,
+                    TargetSectorId = 0,
+                    TargetSystemId = 0,
+                    TargetObjectId = 0,
+                    TargetX = 0m,
+                    TargetY = 0m,
+                    TargetZ = 0m,
+                    DurationSeconds = order.DurationSeconds,
+                    Parameters = order.Parameters,
+                });
+
+                continue;
+            }
+
             if (order.TypeCode != FlightOrderTypes.Hyperfly && order.TypeCode != FlightOrderTypes.Jump)
             {
                 // The order of a colonization needs a colony module in the hold of the fleet
@@ -1077,7 +1140,24 @@ public sealed class FlightPlanService
                         order.Leg)),
             ],
             plan.CurrentPosition,
-            plan.PauseCode);
+            plan.PauseCode,
+            plan.Intercept);
+
+    /// <summary>
+    /// Tells the fleets that chase this one that its course changed (task 00064).
+    /// </summary>
+    /// <param name="fleet">The fleet.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>A task that completes when the event is planned.</returns>
+    private Task PublishPlanChangedAsync(FleetEntity fleet, CancellationToken cancellationToken) =>
+        _scheduler.ScheduleAsync(
+            new ScheduledEventRequest(
+                fleet.SectorId,
+                PursuitService.PlanChangedEventType,
+                _clock.GameNow,
+                JsonSerializer.Serialize(new PlanChangedPayload(fleet.Id)),
+                PursuitService.PlanChangedEventType + ":" + fleet.Id.ToString(CultureInfo.InvariantCulture)),
+            cancellationToken);
 }
 
 /// <summary>
