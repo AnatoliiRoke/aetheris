@@ -1,6 +1,6 @@
 # Задача 00064 — Початок бою: наказ «Атакувати» і ставка «Перехоплювати»
 
-> **Статус:** чернетка (чекає погодження автора)
+> **Статус:** ✅ ВИКОНАНО 14.11.2026
 > **Запит автора (12–13.11.2026):** задачі боїв з узгодженої логіки. Ця — як бій починається.
 > **Логіка бою:** [game-design/06](../game-design/06-kosmichni-boi.md) §9, §9.1.
 > **Обов'язково прочитати:** `documentation/tech/08-pravyla-kodu-dlia-ahentiv.md`, `documentation/tech/09-zvedeni-pravyla-kodu-lohiky-ta-kodiv.md`, `documentation/tech/07-planuvalnyk-podii.md`, `documentation/tech/04-api.md`.
@@ -81,4 +81,25 @@
 
 ## 5. Результат виконання
 
-_(заповнює виконавець)_
+**Наказ.** `FlightOrderTypes.Attack = "attack"` входить у `All`. Параметри — `targetFleetId` і `targetPlayerId`. Складання й перевірка пускають атаку лише на видимий флот; інакше `fleet_attack_target_not_visible`. Свій флот — `fleet_attack_self`. Новачок — `fleet_attack_protected_newbie`. Ключ `combat.newbie_protection_hours`: 72 години, межі 0–720, відлік від стіни годинника. Курс рахує евклідову відстань. Подія `fleet.attack_contact`, ключ `attack:{attacker}:{target}`. Звичайне прибуття для атаки не ставиться. Зміна плану цілі — `fleet.plan_changed` і таблиця `fleet_attack_watch`, без опитування.
+
+**Перехоплення.** Колонка `flight_plan.intercept`. Дальність — найбільше `char_detection` флоту зі ставкою, помножене на найбільшу сигнатуру корпусу цілі. Стоянка в радіусі відкриває бій одразу. Політ ставить `fleet.intercept_check` на найближче зближення. Без атаки й без ставки флоти розходяться без бою.
+
+**Бій.** `BattleFactory.CreateAsync` в одній транзакції. Планети й астероїдні поля читає один виклик `GetBodiesAndFieldsAsync`. Обидва флоти стають `in_combat`, листи — `paused_by_combat`. Друга атака на флот, що вже в бою, входить у той самий бій з `entered_cycle = cycle + 1`. `StartAsync` ставить лише `combat.phase_end` на кінець розгортання. Цикл бою не рахується. Формації не зберігаються. Зразок нічиєї з 00063 не чіпався.
+
+**Видимість.** Флот не читає внутрішні типи світу. `IWorldModule.GetPlayerSightAsync` віддає відкриті об'єкти й кола радара та скану.
+
+**Клієнт.** У вікні листа є наказ «Атакувати» і тумблер «Перехоплювати ворожих». На флоті в бою значок веде на `/combat/:id`. Тексти гравця в `client/src/i18n`, три нові речення адмінки в `client/src/admin/i18n/configUk.ts`.
+
+**Схема.** Міграції `AddCombatFlightFields` і `AddBattle`. Зовнішніх ключів між модулями немає. На `aetheris_dev` не накатані. Тестовий хост накатав їх на `aetheris_test`.
+
+**Тести** в `server/tests/Aetheris.Tests/Fleet/`: `InterceptCalculatorTests` (стоїть, летить, недосяжна, нульова швидкість) і `BattleStartTests` (невидима ціль, новачок, мирна зустріч, перехоплення на стоянці й у польоті, один бій і підкріплення, перерахунок курсу, один запит тіл).
+
+**Команди (14.11.2026), з каталогу `server/`, клієнт — з `client/`.**
+- `dotnet build -c Release`: 0 попереджень, 0 помилок, 18.42 с.
+- `dotnet format --verify-no-changes --no-restore`: код виходу 0. Завантаження робочого простору написало попередження; файли формат не відхилив.
+- Фільтр `InterceptCalculatorTests|BattleStartTests|ModuleInternalsTests` разом із тестом сканера: 14 тестів, 13 зелених, 1 червоний, 33 с. Усі 12 тестів цієї задачі й `ModuleInternalsTests` зелені. Червоний — старий тест сканера, не бій.
+- Повний `dotnet test -c Release`: 859 тестів, 846 зелених, 13 червоних, 0 пропущених, 19 хв 33 с. `Aetheris.Analyzers.Tests` зелені (1.3 с). У повному прогоні `PerformanceTests.Two_lines_finish_a_segment_inside_the_budget` заміряв 497.4851 мс стіни годинника. Перелік червоних і чому критерій 5 не повністю зелений — у `00064-pytannia.md`.
+- `npm run lint`: 0 помилок, 2 старі попередження (`ShipyardWork`, `PlayersScreen`). `npm run build`: код виходу 0, 309 модулів, попередження про розмір шматка. Вікно листа в браузері не відкривалось.
+
+**Поправки 15.11.2026 (за результатами перевірки).** (1) Межі модулів: модуль Combat більше не читає таблиці Fleet. Власника флоту й кораблі з їхніми деталями він бере з `IFleetModule.GetBattleFleetsAsync` і `GetBattleShipsAsync`, а перехід флоту в бій і назад виконує сам Fleet у транзакції запиту (`IEngagementPause`). `Combat` додано до списку модулів `ModuleInternalsTests`, простір `Abstractions` визнано публічним. Константи станів деталі корабля (`ShipModuleConditions`) перенесено в публічний `Fleet.Api`. (2) Критерій 4 тепер доведений тестом: відкриття бою коштує однакову кількість команд бази для флотів по одному кораблю й по двадцять один (`Opening_a_battle_costs_the_same_queries_for_any_number_of_ships`). Пауза листів, `DedupeKey` і повторний контакт перевіряє об'єднаний тест `An_attack_opens_one_battle_and_the_next_attack_joins_it`. (3) Рішення: захист новачка рахується в реальних годинах (реєстрація й поточний момент в одному, реальному, часі), а не в ігрових.

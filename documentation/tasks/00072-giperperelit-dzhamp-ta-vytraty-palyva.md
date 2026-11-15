@@ -136,7 +136,7 @@
 - Атрибут деталі `engine_kind` (`PartAttributeKeys.EngineKind`) і довідник значень `PartEngineKinds` (`normal`, `gravity`, `hyper`, `jump`). Гравітаційний двигун має окремий клас `gravity`, який належить до звичайного класу (`FlightEngineKinds.IsNormalClass`).
 - Таблиця `part_fuel` (міграція `AddPartFuel`): PK `(part_type_id, resource_type_id)`, `share double precision`, `CHECK (share > 0 AND share <= 1)`, індекс `(resource_type_id)`. Сід: `engine_kind` шести двигунам, `char_jump_prep = 900` джамп-двигуну, `part_fuels`; сума часток перевіряється `CheckFuelShares`.
 - Каталог кораблів: `ShipModuleDto.EngineKind` і `Fuel`; каталог конструктора (`ShipModuleViewDto.EngineKind`) теж передає клас двигуна клієнту.
-- SQL-скрипт `server/scripts/db/task-00072-engine-fuel.sql` для наявної бази: гравітаційному двигуну задано `gravity`, як у сіді, додано підписи класу; характеристиці `char_fuel_use` задано одиницю «од./год» і опис «Одиниць палива за годину роботи двигуна» (так само в сіді).
+- Скрипт для наявної бази замінено кроком сіду при старті: клас двигуна й підписи класів, паливо, підготовка стрибка, налаштування, а також одиниця «од./год» характеристики `char_fuel_use` з підписом (`ProductionSeedAdditions.FillMissingCharacteristicUnitsAsync`, лише порожня одиниця). Опис «Одиниць палива за годину роботи двигуна» є в сіді.
 
 **World**
 

@@ -77,7 +77,7 @@
 
 **Fleet:** нових таблиць немає; `flight_plan_order.type_code` приймає `colonize` (CHECK, якщо є, розширюється).
 
-**Research** (сід, без міграції схеми): тип ефекту `planet_limit` у довіднику типів ефектів (`TechnologyEffectTypes`, адмінка й підписи `admin.reference.effect_type.planet_limit`); 25 рядків `technology_level_effect` для `tech_17` за таблицею §2.2.9; SQL-скрипт `server/scripts/db/task-00073-colonization.sql` для наявної бази (ефекти, `race_colonizable_type`, атрибути модуля).
+**Research** (сід, без міграції схеми): тип ефекту `planet_limit` у довіднику типів ефектів (`TechnologyEffectTypes`, адмінка й підписи `admin.reference.effect_type.planet_limit`); 25 рядків `technology_level_effect` для `tech_17` за таблицею §2.2.9; для наявної бази все це дописує сід при старті (ефекти `ResearchReferenceSeed.AddMissingEffectsAsync`, `race_colonizable_type` у `WorldReferenceSeed`, атрибути модуля в `ProductionSeedAdditions`), скрипта немає.
 
 **Налаштування** (сід визначень з описами українською):
 
@@ -145,7 +145,7 @@
   - `fleet.cargo_load` / `fleet.cargo_unload` для попапу трюму тими самими `FleetCargoService.LoadAsync`/`UnloadAsync`.
 - **Клієнт:** кнопка «Колонізувати» в картці вільної планети, придатної для раси (`MapCard.tsx`), вибір флоту з модулем (`ColonizeFleetDialog.tsx`), чернетка у вікні листа (`MapPage.tsx`); наказ «Колонізація» без полів цілі з «Планет: N з M»; кнопки «Завантажити зі складу» / «Вивантажити на склад» у попапі трюму; тексти причин `fleet_colonize_*` uk/en; тестові заглушки `renderPage.tsx` доповнено.
 - **Сід Research** дописує в наявну базу ефекти технології, яких у неї немає взагалі (`ResearchReferenceSeed.AddMissingEffectsAsync`): база розробки, створена до задачі, не мала ефекту `planet_limit`, тож діяв базовий ліміт 1. Ефекти, які вже є (й правки адміна), не змінюються.
-- **Скрипти бази розробки:** `server/scripts/db/task-00073-colonization.sql`, `server/scripts/db/dev-colony-deploy-time-10min.sql` (запущено на `aetheris_dev` 13.11.2026: `deploy time rows changed 1`, перевірка SELECT — `part_m_70 | 600`); `task-00073-colonization.sql` запущено на `aetheris_dev` 14.11.2026: ефектів `planet_limit` для `tech_17` було 0, стало 25 (1, 1, 2, … 11, 11, 12).
+- **База розробки:** скрипт задачі 00073 видалено, дані пише сід при старті. Скрипт `server/scripts/db/dev-colony-deploy-time-10min.sql` (запущено на `aetheris_dev` 13.11.2026: `deploy time rows changed 1`, перевірка SELECT — `part_m_70 | 600`); `task-00073-colonization.sql` запущено на `aetheris_dev` 14.11.2026: ефектів `planet_limit` для `tech_17` було 0, стало 25 (1, 1, 2, … 11, 11, 12).
 
 ### 9.2 Тести
 
