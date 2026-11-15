@@ -31,24 +31,38 @@ public sealed record BattleShipModuleDto(
     short? SlotPriority);
 
 /// <summary>
+/// One resource the assembly of a ship paid (task 00066): what a destroyed ship leaves as debris is made of this.
+/// </summary>
+/// <param name="ResourceTypeId">The resource.</param>
+/// <param name="Amount">How much of it the assembly paid.</param>
+public sealed record BattleShipCostDto(int ResourceTypeId, long Amount);
+
+/// <summary>
 /// A ship as a battle reads it.
 /// </summary>
 /// <param name="ShipId">The ship.</param>
 /// <param name="DesignId">The project the ship was built from.</param>
 /// <param name="Cost">The sum of the resources the assembly paid.</param>
 /// <param name="Modules">The stacks, hull included.</param>
+/// <param name="HullPoints">The hull the ship has left after an earlier battle, or <see langword="null"/> for a whole hull.</param>
+/// <param name="ArmorPoints">The armor the ship has left after an earlier battle, or <see langword="null"/> for a whole armor.</param>
+/// <param name="Costs">The resources the assembly paid, by resource.</param>
 public sealed record BattleShipDto(
     long ShipId,
     long DesignId,
     decimal Cost,
-    IReadOnlyList<BattleShipModuleDto> Modules);
+    IReadOnlyList<BattleShipModuleDto> Modules,
+    double? HullPoints = null,
+    double? ArmorPoints = null,
+    IReadOnlyList<BattleShipCostDto>? Costs = null);
 
 /// <summary>
 /// The room of the hold of one ship of a fleet as a battle splits the common stock (task 00065).
 /// </summary>
 /// <param name="ShipId">The ship.</param>
 /// <param name="Capacity">How much the hold of the ship takes, in tonnes.</param>
-public sealed record BattleHoldShipDto(long ShipId, long Capacity);
+/// <param name="Free">The room that is left in the hold before the battle, in tonnes (task 00066: what a collector can still take).</param>
+public sealed record BattleHoldShipDto(long ShipId, long Capacity, long Free = 0);
 
 /// <summary>
 /// One stack of parts in the holds of a fleet: the drones and the rounds a battle splits (task 00065).

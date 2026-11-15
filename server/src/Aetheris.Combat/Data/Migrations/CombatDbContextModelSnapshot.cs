@@ -322,6 +322,95 @@ namespace Aetheris.Combat.Data.Migrations
                     b.ToTable("combat_order", (string)null);
                 });
 
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.CombatScenarioEntity", b =>
+                {
+                    b.Property<long>("FleetId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fleet_id");
+
+                    b.Property<DateTimeOffset?>("LastCheckAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_check_at");
+
+                    b.Property<string>("TemplateCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("template_code");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("FleetId")
+                        .HasName("pk_combat_scenario");
+
+                    b.ToTable("combat_scenario", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.CombatScenarioRuleEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action_code");
+
+                    b.Property<string>("ActionParamsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("action_params_json");
+
+                    b.Property<string>("ConditionCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("condition_code");
+
+                    b.Property<long>("FleetId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fleet_id");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("operator");
+
+                    b.Property<short>("Position")
+                        .HasColumnType("smallint")
+                        .HasColumnName("position");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_combat_scenario_rule");
+
+                    b.HasIndex("FleetId")
+                        .HasDatabaseName("ix_combat_scenario_rule_fleet_id");
+
+                    b.HasIndex("FleetId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_combat_scenario_rule_fleet_id_position");
+
+                    b.ToTable("combat_scenario_rule", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_combat_scenario_rule_operator", "operator IN ('<','<=','>','>=','=')");
+                        });
+                });
+
             modelBuilder.Entity("Aetheris.Combat.Data.Entities.CombatSegmentEntity", b =>
                 {
                     b.Property<long>("BattleId")
@@ -451,6 +540,10 @@ namespace Aetheris.Combat.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("fleet_id");
 
+                    b.Property<long?>("FormationSquadronId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("formation_squadron_id");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -501,6 +594,265 @@ namespace Aetheris.Combat.Data.Migrations
                         .HasName("pk_combat_state");
 
                     b.ToTable("combat_state", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.ScenarioActionEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("DescriptionKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("description_key");
+
+                    b.Property<string>("ImageKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("image_key");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("LogicCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("logic_code");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("name_key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_scenario_action");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_action_code");
+
+                    b.HasIndex("LogicCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_action_logic_code");
+
+                    b.ToTable("scenario_action", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.ScenarioConditionEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("DescriptionKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("description_key");
+
+                    b.Property<string>("ImageKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("image_key");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("LogicCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("logic_code");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("name_key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_scenario_condition");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_condition_code");
+
+                    b.HasIndex("LogicCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_condition_logic_code");
+
+                    b.ToTable("scenario_condition", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.ScenarioTemplateEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("DescriptionKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("description_key");
+
+                    b.Property<string>("ImageKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("image_key");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_archived");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("LogicCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("logic_code");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("name_key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_scenario_template");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_template_code");
+
+                    b.HasIndex("LogicCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_template_logic_code");
+
+                    b.ToTable("scenario_template", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.ScenarioTemplateRuleEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action_code");
+
+                    b.Property<string>("ActionParamsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("action_params_json");
+
+                    b.Property<string>("ConditionCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("condition_code");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("operator");
+
+                    b.Property<short>("Position")
+                        .HasColumnType("smallint")
+                        .HasColumnName("position");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("template_id");
+
+                    b.Property<double>("Value")
+                        .HasColumnType("double precision")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_scenario_template_rule");
+
+                    b.HasIndex("TemplateId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scenario_template_rule_template_id_position");
+
+                    b.ToTable("scenario_template_rule", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_scenario_template_rule_operator", "operator IN ('<','<=','>','>=','=')");
+                        });
                 });
 
             modelBuilder.Entity("Aetheris.Combat.Data.Entities.TargetRuleEntity", b =>
@@ -567,6 +919,26 @@ namespace Aetheris.Combat.Data.Migrations
                         .HasDatabaseName("ix_target_rule_logic_code");
 
                     b.ToTable("target_rule", (string)null);
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.CombatScenarioRuleEntity", b =>
+                {
+                    b.HasOne("Aetheris.Combat.Data.Entities.CombatScenarioEntity", null)
+                        .WithMany()
+                        .HasForeignKey("FleetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_combat_scenario_rule_combat_scenario_fleet_id");
+                });
+
+            modelBuilder.Entity("Aetheris.Combat.Data.Entities.ScenarioTemplateRuleEntity", b =>
+                {
+                    b.HasOne("Aetheris.Combat.Data.Entities.ScenarioTemplateEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_scenario_template_rule_scenario_template_template_id");
                 });
 #pragma warning restore 612, 618
         }

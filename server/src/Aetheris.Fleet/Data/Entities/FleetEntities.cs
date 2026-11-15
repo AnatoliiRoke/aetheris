@@ -157,11 +157,29 @@ public sealed class ShipyardOrderEntity
     /// <summary>Gets or sets the moment the assembly finishes, or <see langword="null"/> when it waits.</summary>
     public DateTimeOffset? FinishesAt { get; set; }
 
+    /// <summary>Gets or sets the kind of the record, one of <see cref="ShipyardOrderKinds"/> (task 00066).</summary>
+    public string Kind { get; set; } = ShipyardOrderKinds.Build;
+
+    /// <summary>Gets or sets the ship a repair record repairs, or <see langword="null"/> for an assembly (task 00066).</summary>
+    public long? RepairShipId { get; set; }
+
     /// <summary>Gets or sets the resources the record paid for.</summary>
     public List<ShipyardOrderCostEntity> CostIds { get; set; } = [];
 
     /// <summary>Gets or sets the parts the record paid for.</summary>
     public List<ShipyardOrderPartEntity> PartIds { get; set; } = [];
+}
+
+/// <summary>
+/// The kinds of the records of the shipyard queue. They are logical codes, not numbers of the balance (task 00066).
+/// </summary>
+public static class ShipyardOrderKinds
+{
+    /// <summary>The record assembles ships.</summary>
+    public const string Build = "build";
+
+    /// <summary>The record repairs one ship that a battle damaged.</summary>
+    public const string Repair = "repair";
 }
 
 /// <summary>
@@ -250,6 +268,16 @@ public sealed class ShipEntity
 
     /// <summary>Gets or sets the moment of game time the ship was finished at.</summary>
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets the hull the ship has left after a battle, or <see langword="null"/> for a whole hull (task 00066).
+    /// </summary>
+    public double? HullPoints { get; set; }
+
+    /// <summary>
+    /// Gets or sets the armor the ship has left after a battle, or <see langword="null"/> for a whole armor (task 00066).
+    /// </summary>
+    public double? ArmorPoints { get; set; }
 
     /// <summary>Gets or sets the parts of the ship.</summary>
     public List<ShipModuleEntity> ModuleIds { get; set; } = [];

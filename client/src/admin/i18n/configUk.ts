@@ -307,6 +307,16 @@ export const configDescriptionsUk: Record<string, string> = {
     'Частка ресурсів, витрачених на модулі проєкту, яку складання бере матеріалами планети.',
   'config.fleet.shipyard.upkeep_share.description':
     'Частка кредитної ціни модулів проєкту, яку готовий корабель бере кредитами за годину. Корпус не входить.',
+  'config.fleet.shipyard.repair_base.description':
+    'Базова частка вартості складання, яку коштує вихід на ремонт.',
+  'config.fleet.shipyard.repair_hull_weight.description':
+    'Вага втраченого корпусу й броні у вартості ремонту.',
+  'config.fleet.shipyard.repair_module_weight.description':
+    'Вага замінених модулів у вартості ремонту.',
+  'config.fleet.shipyard.repair_time_base.description':
+    'Базова частка часу складання, яку займає ремонт.',
+  'config.fleet.shipyard.repair_time_weight.description':
+    'Вага втрат у часі ремонту.',
   'config.fleet.shipyard.hull_return_share.description':
     'Не застосовується. Розбір повертає всі компоненти проєкту й екіпаж і не повертає ресурси на склад.',
   'config.fleet.hyper.speed_multiplier.description':
@@ -356,6 +366,14 @@ export const configDescriptionsUk: Record<string, string> = {
     'Формацій у флоті.',
   'config.combat.debris_share.description':
     'Частка ресурсів знищеного корабля в уламках.',
+  'config.combat.scenario_check_interval_seconds.description':
+    'Мінімум між двома перевірками сценарію одного флоту, ігрові секунди.',
+  'config.combat.scenario_check_weaker_share.description':
+    'Частка кораблів флоту, яку має слабший супротивник перевірки сценарію.',
+  'config.combat.scenario_check_stronger_share.description':
+    'Частка кораблів флоту, яку має сильніший супротивник перевірки сценарію.',
+  'config.combat.debris_collect_radius.description':
+    'Відстань до уламків, з якої збирач їх підбирає, одиниці поля.',
   'config.combat.commander_xp_per_battle.description':
     'Досвід командира за бій.',
   'config.combat.order_interval_seconds.description':

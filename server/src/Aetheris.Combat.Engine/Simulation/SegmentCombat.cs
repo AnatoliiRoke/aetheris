@@ -642,7 +642,10 @@ internal sealed partial class SegmentRun
             ship.ArmorShare,
             ship.Cost,
             ship.IsCarrier,
-            _patterns[shipIndex]);
+            _patterns[shipIndex],
+            ship.HoldFree,
+            ship.DebrisMassPerUnit,
+            SalvageOf(shipIndex));
     }
 
     private ModuleState BuildModule(int moduleIndex)
@@ -669,7 +672,8 @@ internal sealed partial class SegmentRun
             module.AntiMissileChance,
             module.Missiles,
             module.LauncherSize,
-            module.Magazine);
+            module.Magazine,
+            module.CollectSpeed);
 
         return new ModuleState(
             module.ModuleId,
@@ -889,8 +893,126 @@ internal sealed partial class SegmentRun
                 new Vec3(ship.X, ship.Y, ship.Z),
                 quantity,
                 false,
-                ship.ShipId));
+                ship.ShipId,
+                ship.DebrisMassPerUnit));
         }
+    }
+
+    /// <summary>
+    /// Lets every working collector pick up the debris that lies inside the collect radius: as much as its rate allows in
+    /// one tick and its free hold takes. Ships and debris go in the order of their identifiers, so two runs agree.
+    /// </summary>
+    private void CollectDebris()
+    {
+        if (_debris.Count == 0)
+        {
+            return;
+        }
+
+        double radiusSquared = _settings.DebrisCollectRadius * _settings.DebrisCollectRadius;
+
+        for (int shipIndex = 0; shipIndex < _shipCount; shipIndex++)
+        {
+            ref SimShip ship = ref _ships[shipIndex];
+
+            if (!ship.IsCollector || ship.Destroyed || ship.Left || ship.Hull <= 0)
+            {
+                continue;
+            }
+
+            double budget = CollectRateOf(shipIndex) * _dt;
+
+            for (int pieceIndex = 0; pieceIndex < _debris.Count && budget > 0; pieceIndex++)
+            {
+                DebrisState piece = _debris[pieceIndex];
+
+                if (piece.Collected || piece.Quantity <= 0)
+                {
+                    continue;
+                }
+
+                double dx = ship.X - piece.Position.X;
+                double dy = ship.Y - piece.Position.Y;
+                double dz = ship.Z - piece.Position.Z;
+
+                if (((dx * dx) + (dy * dy) + (dz * dz)) > radiusSquared)
+                {
+                    continue;
+                }
+
+                double room = piece.MassPerUnit > 0 ? ship.HoldFree / piece.MassPerUnit : double.PositiveInfinity;
+                double take = Math.Min(Math.Min(budget, piece.Quantity), room);
+
+                if (!(take > 0))
+                {
+                    continue;
+                }
+
+                double left = piece.Quantity - take;
+                budget -= take;
+                ship.HoldFree -= piece.MassPerUnit > 0 ? take * piece.MassPerUnit : 0;
+                AddSalvage(shipIndex, piece.SourceShipId, take);
+                _debris[pieceIndex] = piece with { Quantity = left, Collected = left <= 0 };
+
+                if (left <= 0)
+                {
+                    Log(LogTypes.DebrisCollected, SquadronIdOf(ship.SquadronIndex), 0, ship.ShipId, 0, 0, piece.DebrisId);
+                }
+            }
+        }
+    }
+
+    private double CollectRateOf(int shipIndex)
+    {
+        ref SimShip ship = ref _ships[shipIndex];
+        double rate = 0;
+
+        for (int offset = 0; offset < ship.ModuleCount; offset++)
+        {
+            ref SimModule module = ref _modules[ship.ModuleStart + offset];
+
+            if (module.On && module.Integrity > 0 && module.CollectSpeed > 0)
+            {
+                rate += module.CollectSpeed;
+            }
+        }
+
+        return rate;
+    }
+
+    private void AddSalvage(int shipIndex, long sourceShipId, double quantity)
+    {
+        for (int i = 0; i < _salvage.Count; i++)
+        {
+            if (_salvage[i].ShipIndex == shipIndex && _salvage[i].SourceShipId == sourceShipId)
+            {
+                SalvageRow row = _salvage[i];
+                row.Quantity += quantity;
+                _salvage[i] = row;
+
+                return;
+            }
+        }
+
+        _salvage.Add(new SalvageRow { ShipIndex = shipIndex, SourceShipId = sourceShipId, Quantity = quantity });
+    }
+
+    private IReadOnlyList<SalvageEntry>? SalvageOf(int shipIndex)
+    {
+        List<SalvageEntry>? entries = null;
+
+        for (int i = 0; i < _salvage.Count; i++)
+        {
+            if (_salvage[i].ShipIndex == shipIndex && _salvage[i].Quantity > 0)
+            {
+                entries ??= [];
+                entries.Add(new SalvageEntry(_salvage[i].SourceShipId, _salvage[i].Quantity));
+            }
+        }
+
+        entries?.Sort(static (left, right) => left.SourceShipId.CompareTo(right.SourceShipId));
+
+        return entries;
     }
 
     private void DestroyDrone(int droneIndex)

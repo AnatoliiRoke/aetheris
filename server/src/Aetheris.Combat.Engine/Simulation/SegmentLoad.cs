@@ -232,6 +232,8 @@ internal sealed partial class SegmentRun
                 Destroyed = ship.Destroyed || ship.Hull <= 0,
                 Left = ship.Left,
                 IsCarrier = ship.IsCarrier,
+                HoldFree = ship.HoldFree > 0 ? ship.HoldFree : 0,
+                DebrisMassPerUnit = ship.DebrisMassPerUnit > 0 ? ship.DebrisMassPerUnit : 0,
                 OffsetX = ship.FormationOffset.X,
                 OffsetY = ship.FormationOffset.Y,
                 OffsetZ = ship.FormationOffset.Z,
@@ -286,6 +288,7 @@ internal sealed partial class SegmentRun
                     Repair = facts.Repair,
                     Missiles = facts.Missiles,
                     Magazine = facts.Magazine,
+                    CollectSpeed = facts.CollectSpeed > 0 ? facts.CollectSpeed : 0,
                     KindName = module.Kind ?? "",
                     DamageKindName = facts.DamageKind ?? "",
                     AccuracyStart = accuracyCursor,
@@ -293,6 +296,16 @@ internal sealed partial class SegmentRun
                 };
                 CopyAccuracy(module.Accuracy, ref accuracyCursor);
                 _modules[moduleCursor++] = simModule;
+
+                if (simModule.CollectSpeed > 0)
+                {
+                    sim.IsCollector = true;
+                }
+            }
+
+            foreach (SalvageEntry entry in ship.Salvage ?? [])
+            {
+                _salvage.Add(new SalvageRow { ShipIndex = i, SourceShipId = entry.SourceShipId, Quantity = entry.Quantity });
             }
 
             CopyStacks(ship.Ammo, _ammo, ref ammoCursor);

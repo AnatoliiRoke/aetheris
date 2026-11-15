@@ -51,6 +51,7 @@ public sealed class CombatCycleService : ICombatCycleService
     private readonly IEngagementPause _pause;
     private readonly ICombatResultSink _results;
     private readonly ICombatNotifier _notifier;
+    private readonly ScenarioDriver _scenarios;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CombatCycleService"/> class.
@@ -63,6 +64,7 @@ public sealed class CombatCycleService : ICombatCycleService
     /// <param name="pause">Brings the fleets out of the battle when it ends.</param>
     /// <param name="results">What happens when a battle ends.</param>
     /// <param name="notifier">Tells the players that something changed.</param>
+    /// <param name="scenarios">Acts for the sides that are not there.</param>
     public CombatCycleService(
         CombatDbContext dbContext,
         IEventScheduler scheduler,
@@ -71,7 +73,8 @@ public sealed class CombatCycleService : ICombatCycleService
         BattleStateStore states,
         IEngagementPause pause,
         ICombatResultSink results,
-        ICombatNotifier notifier)
+        ICombatNotifier notifier,
+        ScenarioDriver scenarios)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(scheduler);
@@ -81,6 +84,7 @@ public sealed class CombatCycleService : ICombatCycleService
         ArgumentNullException.ThrowIfNull(pause);
         ArgumentNullException.ThrowIfNull(results);
         ArgumentNullException.ThrowIfNull(notifier);
+        ArgumentNullException.ThrowIfNull(scenarios);
 
         _dbContext = dbContext;
         _scheduler = scheduler;
@@ -90,6 +94,7 @@ public sealed class CombatCycleService : ICombatCycleService
         _pause = pause;
         _results = results;
         _notifier = notifier;
+        _scenarios = scenarios;
     }
 
     /// <summary>
@@ -177,12 +182,22 @@ public sealed class CombatCycleService : ICombatCycleService
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The moment the current phase began: its planned end less its length.
+    /// </summary>
+    private static DateTimeOffset PhaseStart(CombatBattleEntity battle, int phaseSeconds)
+    {
+        return battle.PhaseEndsAt - TimeSpan.FromSeconds(phaseSeconds);
+    }
+
     private async Task EndPhaseAsync(CombatBattleEntity battle, CancellationToken cancellationToken)
     {
         CombatSettings settings = _setup.Settings();
 
         if (battle.Phase == BattlePhases.Deploy)
         {
+            // A side that did not answer in the deployment gets the formation its scenario names.
+            await _scenarios.ActInDeploymentAsync(battle, PhaseStart(battle, settings.DeploySeconds), cancellationToken).ConfigureAwait(false);
             await FinishDeploymentAsync(battle, settings, cancellationToken).ConfigureAwait(false);
             await BeginPhaseAsync(battle, BattlePhases.Orders, settings.PauseSeconds, cancellationToken).ConfigureAwait(false);
 
@@ -191,6 +206,8 @@ public sealed class CombatCycleService : ICombatCycleService
 
         if (battle.Phase == BattlePhases.Orders)
         {
+            // A side that did not answer in the orders gets the orders its scenario asks for.
+            await _scenarios.ActInOrdersAsync(battle, PhaseStart(battle, settings.PauseSeconds), cancellationToken).ConfigureAwait(false);
             await ResolveAsync(battle, settings, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -287,6 +304,22 @@ public sealed class CombatCycleService : ICombatCycleService
             }
         }
 
+        return ApplyDocuments(state, byId, logic);
+    }
+
+    /// <summary>
+    /// Puts the orders of the squadrons into the state. A squadron without a document keeps the order it has.
+    /// </summary>
+    /// <param name="state">The state.</param>
+    /// <param name="byId">The documents, by the squadron.</param>
+    /// <param name="logic">The logic codes of the behaviors and of the rules of the targets.</param>
+    /// <returns>The state with the orders.</returns>
+    public static BattleState ApplyDocuments(BattleState state, IReadOnlyDictionary<long, CombatOrderDocument> byId, BattleLogic logic)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(byId);
+        ArgumentNullException.ThrowIfNull(logic);
+
         List<SquadronState> squadrons =
         [
             .. state.Squadrons.Select(squadron =>
@@ -352,10 +385,10 @@ public sealed class CombatCycleService : ICombatCycleService
             AppliedFormation applied = await _setup.ApplyFormationAsync(battle, fleet, null, cancellationToken).ConfigureAwait(false);
             IReadOnlyList<CombatSquadronEntity> made = applied.Squadrons;
             IReadOnlyList<ShipState> built = await _setup.BuildShipsAsync(made, cancellationToken).ConfigureAwait(false);
-            IReadOnlyList<CombatShipHoldEntity> holds = await _setup.SplitHoldAsync(battle, fleet.FleetId, built, applied.Plan, cancellationToken).ConfigureAwait(false);
+            SplitHoldResult split = await _setup.SplitHoldAsync(battle, fleet.FleetId, built, applied.Plan, cancellationToken).ConfigureAwait(false);
 
             squadrons.AddRange(made);
-            ships.AddRange(BattleSetupService.WithHolds(built, holds));
+            ships.AddRange(BattleSetupService.WithHolds(built, split.Holds).Select(ship => ship with { HoldFree = split.Free.GetValueOrDefault(ship.ShipId) }));
         }
 
         Dictionary<long, DeploymentZone> zones = await _setup.ReadZonesAsync(battle.Id, cancellationToken).ConfigureAwait(false);
@@ -469,8 +502,9 @@ public sealed class CombatCycleService : ICombatCycleService
             fleet.LeftCycle = battle.Cycle;
         }
 
-        await _results.ApplyAsync(battle.Id, finalState, outcome, cancellationToken).ConfigureAwait(false);
+        // The sides and the fleets are saved first: the consequences read who won and who stood on which side.
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _results.ApplyAsync(battle.Id, finalState, outcome, cancellationToken).ConfigureAwait(false);
 
         foreach (CombatFleetEntity fleet in fleets)
         {

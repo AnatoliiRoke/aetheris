@@ -139,6 +139,66 @@ public static class Visibility
         return seen;
     }
 
+    /// <summary>
+    /// Finds the enemy drones a side sees in a state. A drone that sits on the armor of its carrier is not a separate object
+    /// of the field, so it is seen with its carrier and not listed here.
+    /// </summary>
+    /// <param name="state">The state.</param>
+    /// <param name="sideId">The side that looks.</param>
+    /// <param name="settings">The settings of the engine.</param>
+    /// <returns>The identifiers of the enemy drones the side sees.</returns>
+    public static HashSet<long> EnemyDronesSeenBy(BattleState state, int sideId, CombatSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        List<(ShipState Ship, double Detection)> watchers = [];
+
+        foreach (ShipState ship in state.Ships)
+        {
+            if (ship.SideId != sideId || ship.Destroyed || ship.Left)
+            {
+                continue;
+            }
+
+            double detection = DetectionOf(ship);
+
+            if (detection > 0)
+            {
+                watchers.Add((ship, detection));
+            }
+        }
+
+        HashSet<long> seen = [];
+
+        foreach (DroneState drone in state.Drones)
+        {
+            if (drone.SideId == sideId || drone.Destroyed || drone.OnArmor)
+            {
+                continue;
+            }
+
+            bool insideAsteroids = InsideAsteroids(state.Field, drone.Position);
+
+            foreach ((ShipState watcher, double detection) in watchers)
+            {
+                double reach = Reach(detection, drone.Signature, 0, insideAsteroids, settings.AsteroidDetectionMultiplier);
+                double dx = watcher.Position.X - drone.Position.X;
+                double dy = watcher.Position.Y - drone.Position.Y;
+                double dz = watcher.Position.Z - drone.Position.Z;
+
+                if (((dx * dx) + (dy * dy) + (dz * dz)) <= reach * reach && !PlanetBlocks(state.Field, watcher.Position, drone.Position))
+                {
+                    seen.Add(drone.DroneId);
+
+                    break;
+                }
+            }
+        }
+
+        return seen;
+    }
+
     private static bool PlanetBlocks(FieldState field, Vec3 from, Vec3 to)
     {
         foreach (FieldObject body in field.Objects)

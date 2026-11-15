@@ -1,0 +1,417 @@
+/* AETHERIS — Battle screen. Exported from the design canvas.
+   Tokens in :root; .mN classes are generated from the design. */
+:root{
+  --bg-0: #070B16;
+  --bg-1: #0B1020;
+  --bg-2: #141B33;
+  --bg-3: #1C2544;
+  --border: rgba(160,190,255,0.16);
+  --border-strong: rgba(160,190,255,0.28);
+  --text-1: #E8EEFF;
+  --text-2: #9AA7C7;
+  --text-soft: #C3CCE4;
+  --accent: #2EC4C4;
+  --accent-hover: #4FDADA;
+  --danger-text: #FF8A66;
+  --warning: #F2C14E;
+  --success: #4CD08A;
+  --nebula-label: #C9B8FF;
+  --research: #7FE0EE;
+  --group-metal: #A7B1C2;
+  --energy: #FFD84D;
+  --trade: #B79CFF;
+  --bg-card-in: #0F1529;
+  --danger: #FF6B3D;
+  --on-accent: #070B16;
+  --font: Inter, Roboto, system-ui, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#070B16}
+[data-btn]:hover{filter:brightness(1.18)}
+[data-btn]:active{filter:brightness(0.88)}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #4FDADA;outline-offset:2px}
+input::placeholder{color:#8E9BBB}
+[data-pulse]{animation:mapPulse 1.6s ease-in-out infinite}
+[data-spin]{animation:mapSpin 0.9s linear infinite}
+[data-twinkle]{animation:mapTwinkle 4s ease-in-out infinite}
+[data-sweep]{animation:mapSpin 9s linear infinite}
+[data-sweep-slow]{animation:mapSpin 60s linear infinite}
+@keyframes mapTwinkle{0%,100%{opacity:.55}50%{opacity:1}}
+[data-nebula]{background-image:url(/_blob/3dc44f2e3c616dab38e160f6eddb7b6f)}
+@keyframes mapPulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes mapSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+
+/* generated */
+.m1{font-family: Inter, Roboto, system-ui, Arial, sans-serif; color: var(--text-1); font-size: 16px; line-height: 1.5; background-color: var(--bg-0); min-height: 100vh; display: flex; flex-direction: column}
+.m2{position: sticky; top: 0; z-index: 50; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: rgba(7,11,22,0.92); border-bottom: 1px solid var(--border); backdrop-filter: blur(10px)}
+.m3{display: flex; align-items: center; gap: 10px; flex: 0 0 auto}
+.m4{width: 28px; height: 28px; border-radius: 6px; background: var(--accent); color: var(--bg-0); display: flex; align-items: center; justify-content: center}
+.m5{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.m6{font-weight: 700; font-size: 18px; letter-spacing: 0.04em; line-height: 1.2}
+.m7{display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 5px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border); flex: 0 0 auto}
+.m8{width: 26px; height: 26px; border-radius: 50%; background: rgba(108,141,184,0.18); color: #6C8DB8; display: flex; align-items: center; justify-content: center}
+.m9{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.m10{font-size: 14px; font-weight: 600; white-space: nowrap}
+.m11{padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-strong); color: var(--text-soft); font-size: 13px; font-weight: 600; flex: 0 0 auto}
+.m12{display: flex; justify-content: center; gap: 8px; flex: 1 1 auto; min-width: 0; overflow: hidden}
+.m13{display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--border); flex: 0 0 auto}
+.m14{color: var(--success); display: flex}
+.m15{position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap}
+.m16{font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums}
+.m17{color: var(--trade); display: flex}
+.m18{color: var(--energy); display: flex}
+.m19{display: flex; align-items: center; gap: 8px; flex: 0 0 auto}
+.m20{display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,107,61,0.45); background: rgba(255,107,61,0.10); color: var(--danger-text); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m21{font-variant-numeric: tabular-nums}
+.m22{display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(242,193,78,0.45); background: rgba(242,193,78,0.10); color: var(--warning); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m23{width: 1px; height: 28px; background: var(--border); margin: 0 4px}
+.m24{position: relative; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: var(--text-soft); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m25{position: absolute; top: 3px; right: 1px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--bg-0); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums}
+.m26{width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: var(--text-soft); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m27{flex: 1 1 auto; display: flex; align-items: stretch}
+.m28{flex: 0 0 220px; padding: 12px; background: rgba(11,16,32,0.6); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px}
+.m29{position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px 0 16px; border-radius: 10px; background: transparent; color: var(--text-soft); font-size: 15px; font-weight: 500; text-decoration: none}
+.m30{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.m31{flex: 1 1 auto}
+.m32{position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px 0 16px; border-radius: 10px; background: rgba(46,196,196,0.12); color: var(--accent-hover); font-size: 15px; font-weight: 600; text-decoration: none}
+.m33{position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent)}
+.m34{display: flex; align-items: center; gap: 4px; padding: 0 6px; height: 20px; border-radius: 999px; background: rgba(255,107,61,0.14); color: var(--danger-text); font-size: 13px; font-weight: 700}
+.m35{flex: 1 1 auto; min-width: 0; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 12px}
+.m36{padding: 12px 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.4)}
+.m37{display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px}
+.m38{display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; flex: 0 0 auto}
+.m39{display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: rgba(46,196,196,0.16); border: 1px solid var(--accent); color: var(--accent-hover); font-size: 13px; font-weight: 600; white-space: nowrap}
+.m40{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.m41{display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: transparent; border: 1px solid var(--border); color: var(--text-soft); font-size: 13px; font-weight: 600; white-space: nowrap}
+.m42{display: flex; flex-direction: row; align-items: baseline; gap: 10px; flex: 1 1 auto; min-width: 0}
+.m43{margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2; white-space: nowrap}
+.m44{font-size: 14px; color: var(--text-soft); font-variant-numeric: tabular-nums; white-space: nowrap}
+.m45{display: flex; align-items: center; gap: 12px; flex: 0 0 auto}
+.m46{display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 96px}
+.m47{display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-1)}
+.m48{width: 96px; height: 3px; border-radius: 999px; background: var(--border); overflow: hidden}
+.m49{display: block; height: 100%; width: 69%; background: var(--text-1)}
+.m50{display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: var(--bg-card-in); border: 1px solid var(--border); font-size: 13px; color: var(--text-soft); white-space: nowrap}
+.m51{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--danger-text)}
+.m52{display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: var(--text-soft); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m53{display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: var(--bg-0); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: 0 8px 24px rgba(46,196,196,0.25)}
+.m54{display: grid; grid-template-columns: 256px minmax(0, 1fr) 256px; gap: 16px; align-items: start}
+.m55{display: flex; flex-direction: column; gap: 8px; min-width: 0}
+.m56{margin: 0; display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 600; line-height: 1.2}
+.m57{font-size: 13px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums}
+.m58{display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); background: rgba(46,196,196,0.08); box-shadow: 0 8px 24px rgba(46,196,196,0.25); color: var(--text-1); font-family: inherit; text-align: left; cursor: pointer}
+.m59{display: flex; align-items: center; gap: 10px; width: 100%}
+.m60{position: relative; width: 36px; height: 36px; border-radius: 50%; background: rgba(46,196,196,0.14); border: 1.5px solid var(--accent); color: var(--accent-hover); display: flex; align-items: center; justify-content: center; flex: 0 0 auto}
+.m61{position: absolute; left: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--warning); color: var(--bg-0); display: flex; align-items: center; justify-content: center}
+.m62{fill:currentColor;stroke:none}
+.m63{flex: 1 1 auto; min-width: 0}
+.m64{display: block; font-size: 15px; font-weight: 600; line-height: 1.3}
+.m65{display: block; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums}
+.m66{display: grid; grid-template-columns: 64px minmax(0, 1fr) 38px; gap: 4px 8px; align-items: center; width: 100%; font-size: 13px}
+.m67{color: var(--text-soft)}
+.m68{height: 4px; border-radius: 999px; background: var(--border); overflow: hidden}
+.m69{display: block; height: 100%; width: 72%; background: var(--research)}
+.m70{text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-1)}
+.m71{display: block; height: 100%; width: 88%; background: var(--group-metal)}
+.m72{display: block; height: 100%; width: 95%; background: var(--success)}
+.m73{display: flex; flex-wrap: wrap; gap: 6px}
+.m74{display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; background: var(--bg-card-in); border: 1px solid var(--border); color: var(--text-soft); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m75{display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; background: rgba(46,196,196,0.10); border: 1px solid rgba(46,196,196,0.4); color: var(--accent-hover); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m76{display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); box-shadow: none; color: var(--text-1); font-family: inherit; text-align: left; cursor: pointer}
+.m77{display: block; height: 100%; width: 40%; background: var(--research)}
+.m78{display: block; height: 100%; width: 70%; background: var(--group-metal)}
+.m79{display: block; height: 100%; width: 46%; background: var(--warning)}
+.m80{text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--warning)}
+.m81{display: block; height: 100%; width: 90%; background: var(--research)}
+.m82{display: block; height: 100%; width: 80%; background: var(--group-metal)}
+.m83{display: block; height: 100%; width: 100%; background: var(--success)}
+.m84{display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; background: var(--bg-card-in); border: 1px solid rgba(127,224,238,0.4); color: var(--research); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m85{display: block; height: 100%; width: 0%; background: var(--research)}
+.m86{text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--danger-text)}
+.m87{display: block; height: 100%; width: 52%; background: var(--group-metal)}
+.m88{display: block; height: 100%; width: 21%; background: #FF6B3D}
+.m89{display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; background: var(--bg-card-in); border: 1px solid rgba(242,193,78,0.5); color: var(--warning); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m90{display: flex; flex-direction: column; gap: 12px; min-width: 0}
+.m91{position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; max-height: 640px; background-color: var(--bg-0); background-image: radial-gradient(ellipse 60% 55% at 30% 40%, rgba(46,196,196,0.06), rgba(46,196,196,0) 70%), radial-gradient(ellipse 50% 45% at 80% 60%, rgba(255,107,61,0.05), rgba(255,107,61,0) 70%), radial-gradient(ellipse 85% 75% at 50% 50%, var(--bg-1) 0%, var(--bg-0) 80%)}
+.m92{position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 9% 21%, rgba(232,238,255,0.55) 50%, transparent 51%), radial-gradient(1px 1px at 27% 74%, rgba(232,238,255,0.4) 50%, transparent 51%), radial-gradient(1px 1px at 46% 38%, rgba(232,238,255,0.45) 50%, transparent 51%), radial-gradient(1px 1px at 64% 91%, rgba(232,238,255,0.4) 50%, transparent 51%), radial-gradient(1px 1px at 79% 52%, rgba(232,238,255,0.5) 50%, transparent 51%), radial-gradient(1px 1px at 93% 13%, rgba(232,238,255,0.45) 50%, transparent 51%); background-size: 211px 167px}
+.m93{position: absolute; inset: 0; transform: scale(1); transform-origin: 50% 50%}
+.m94{position: absolute; left: 0; top: 0; width: 14%; height: 100%; background: rgba(46,196,196,0.10); border-right: 1px dashed rgba(46,196,196,0.75)}
+.m95{position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; background: rgba(7,11,22,0.8); color: var(--accent-hover); font-size: 13px; font-weight: 600; white-space: nowrap}
+.m96{position: absolute; right: 0; top: 0; width: 14%; height: 100%; border-left: 1.5px solid rgba(255,107,61,0.75)}
+.m97{position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; background: rgba(7,11,22,0.8); color: var(--danger-text); font-size: 13px; font-weight: 600; white-space: nowrap}
+.m98{position: absolute; left: 47%; top: 6%; width: 26%; height: 26%; border-radius: 50%; border: 2px dotted var(--border-strong); background-image: radial-gradient(1.5px 1.5px at 20% 30%, var(--text-2) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 60% 25%, var(--text-2) 50%, transparent 51%), radial-gradient(2px 2px at 40% 60%, var(--text-2) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 75% 55%, var(--text-2) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 30% 75%, var(--text-2) 50%, transparent 51%), radial-gradient(2px 2px at 55% 85%, var(--text-2) 50%, transparent 51%); background-size: 40px 32px; opacity: 0.85}
+.m99{position: absolute; left: 60%; top: 32%; transform: translate(-50%, 4px); padding: 1px 8px; border-radius: 6px; background: rgba(7,11,22,0.8); color: var(--text-soft); font-size: 13px; white-space: nowrap}
+.m100{position: absolute; left: 44%; top: 86.4%; width: 8%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2A3558, var(--bg-3) 55%, var(--bg-card-in) 100%); border: 2px solid var(--border-strong); box-shadow: inset -10px -8px 18px rgba(7,11,22,0.6)}
+.m101{position: absolute; left: 44%; top: 94.08%; transform: translateX(-50%); padding: 1px 8px; border-radius: 6px; background: rgba(7,11,22,0.8); color: var(--text-soft); font-size: 13px; white-space: nowrap}
+.m102{position: absolute; left: 84%; top: 57.6%; width: 5.6%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2A3558, var(--bg-3) 55%, var(--bg-card-in) 100%); border: 2px solid var(--border-strong); box-shadow: inset -10px -8px 18px rgba(7,11,22,0.6)}
+.m103{position: absolute; left: 84%; top: 63.36%; transform: translateX(-50%); padding: 1px 8px; border-radius: 6px; background: rgba(7,11,22,0.8); color: var(--text-soft); font-size: 13px; white-space: nowrap}
+.m104{position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
+.m105{stop-color: #000000}
+.m106{stop-color: #FFFFFF}
+.m107{fill: var(--bg-0); fill-opacity: 0.62}
+.m108{fill: none; stroke: var(--border-strong); stroke-width: 1}
+.m109{fill: none; stroke: #FF6B3D; stroke-width: 2; stroke-dasharray: 7 6; opacity: 0.9}
+.m110{fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 7 6; opacity: 0.9}
+.m111{fill: none; stroke: rgba(46,196,196,0.55); stroke-width: 1.5}
+.m112{fill: rgba(46,196,196,0.55); stroke: none}
+.m113{fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round}
+.m114{fill: var(--accent); stroke: none}
+.m115{fill: none; stroke: var(--accent-hover); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round}
+.m116{fill: none; stroke: var(--warning); stroke-width: 2; stroke-dasharray: 4 4}
+.m117{position: absolute; left: 7%; top: 14.4%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m118{position: absolute; inset: 6px; opacity: 1; border-radius: 50%; background: rgba(46,196,196,0.18); border: 1.5px solid var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,0.4); color: var(--accent-hover); display: flex; align-items: center; justify-content: center}
+.m119{position: absolute; right: -6px; top: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--bg-0); border: 1px solid var(--bg-0); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums}
+.m120{position: absolute; left: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--warning); color: var(--bg-0); display: flex; align-items: center; justify-content: center; border: 1px solid var(--bg-0)}
+.m121{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: 40px; display: flex; flex-direction: column; gap: 2px; margin-top: 1px}
+.m122{display: block; height: 3px; border-radius: 999px; background: rgba(160,190,255,0.2); overflow: hidden}
+.m123{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 16px; padding: 0 6px; border-radius: 6px; background: rgba(7,11,22,0.82); color: var(--text-1); font-family: Inter, Roboto, system-ui, Arial, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m124{position: absolute; left: 10%; top: 33.6%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m125{position: absolute; left: 6%; top: 52.8%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m126{position: absolute; left: 10%; top: 72%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m127{position: absolute; left: 19%; top: 37%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; border: 1.5px dashed var(--warning); background: rgba(242,193,78,0.08); color: var(--warning); display: flex; align-items: center; justify-content: center}
+.m128{position: absolute; left: 23%; top: 44%; display: flex; align-items: center; gap: 6px; max-width: 46%; padding: 6px 10px; border-radius: 10px; background: var(--bg-2); border: 1px solid rgba(242,193,78,0.6); box-shadow: 0 1px 2px rgba(0,0,0,0.4); color: var(--text-1); font-size: 13px}
+.m129{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--warning);flex:0 0 auto}
+.m130{position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 30}
+.m131{width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); background: rgba(20,27,51,0.95); color: var(--text-1); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m132{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.m133{position: absolute; left: 10px; bottom: 10px; z-index: 30; display: flex; flex-direction: column; align-items: flex-start; gap: 6px}
+.m134{display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: rgba(20,27,51,0.95); color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m135{padding: 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border)}
+.m136{display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px}
+.m137{margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2}
+.m138{display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m139{overflow-x: auto}
+.m140{min-width: 500px}
+.m141{display: grid; grid-template-columns: minmax(130px, 1.3fr) repeat(4, minmax(84px, 1fr)); gap: 8px; padding: 0 0 6px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--text-soft)}
+.m142{display: flex; align-items: center; gap: 4px}
+.m143{display: grid; grid-template-columns: minmax(130px, 1.3fr) repeat(4, minmax(84px, 1fr)); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(160,190,255,0.08); background: transparent}
+.m144{font-size: 14px; font-weight: 600}
+.m145{display: block; font-size: 13px; font-weight: 400; color: var(--text-soft); font-variant-numeric: tabular-nums}
+.m146{display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; max-width: 120px}
+.m147{order: 2; width: 36px; height: 32px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-3); color: var(--text-1); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m148{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.m149{order: 1; flex: 1 0 100%; box-sizing: border-box; white-space: nowrap; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-1); padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-card-in)}
+.m150{order: 3; width: 36px; height: 32px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-3); color: var(--text-1); display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.45}
+.m151{order: 3; width: 36px; height: 32px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-3); color: var(--text-1); display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 1}
+.m152{display: grid; grid-template-columns: minmax(130px, 1.3fr) repeat(4, minmax(84px, 1fr)); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(160,190,255,0.08); background: rgba(255,107,61,0.05)}
+.m153{order: 1; flex: 1 0 100%; box-sizing: border-box; white-space: nowrap; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--danger-text); padding: 4px 6px; border-radius: 6px; border: 1px solid #FF6B3D; background: rgba(255,107,61,0.10)}
+.m154{display: grid; grid-template-columns: minmax(130px, 1.3fr) repeat(4, minmax(84px, 1fr)); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(160,190,255,0.08); background: rgba(46,196,196,0.05)}
+.m155{font-size: 14px; font-weight: 700}
+.m156{order: 1; flex: 1 0 100%; box-sizing: border-box; white-space: nowrap; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-1); padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: transparent}
+.m157{margin-top: 10px; display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(255,107,61,0.10); border: 1px solid rgba(255,107,61,0.5); color: var(--text-1); font-size: 14px}
+.m158{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--danger-text);flex:0 0 auto;margin-top:1px}
+.m159{padding: 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border)}
+.m160{font-size: 14px; font-weight: 600; margin-bottom: 8px}
+.m161{display: flex; flex-direction: column; gap: 6px}
+.m162{display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--accent); background: rgba(46,196,196,0.12); color: var(--accent-hover); font-family: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer}
+.m163{display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--warning)}
+.m164{display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer}
+.m165{margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m166{position: sticky; bottom: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 8px 16px; background: rgba(7,11,22,0.92); border-top: 1px solid var(--border); backdrop-filter: blur(10px)}
+.m167{display: flex; gap: 8px; overflow-x: auto; flex: 1 1 320px; min-width: 0; padding: 2px}
+.m168{flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(46,196,196,0.12); color: var(--text-1); font-family: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer}
+.m169{width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #C4F2D8 0%, #3FA37A 36%, #1F5F6B 70%, #0B2433 100%)}
+.m170{flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--border); background: rgba(20,27,51,0.8); color: var(--text-1); font-family: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer}
+.m171{width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #A9DDF2 36%, #4F8DB0 70%, #1A3550 100%)}
+.m172{width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFC48A 0%, #E0592E 36%, #7A1F14 70%, #2A0A08 100%)}
+.m173{display: flex; align-items: center; gap: 8px; flex: 0 1 440px; min-width: 240px}
+.m174{flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-3); color: var(--text-1); font-family: inherit; font-size: 15px}
+.m175{flex: 0 0 auto; width: 44px; height: 44px; border-radius: 10px; border: 0; background: var(--accent); color: var(--bg-0); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m176{display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; background: transparent; border: 1px solid var(--border); color: var(--success); font-size: 13px; font-weight: 600; white-space: nowrap}
+.m177{display: block; height: 100%; width: 53%; background: var(--text-1)}
+.m178{position: absolute; left: 0; top: 0; width: 14%; height: 100%; background: rgba(46,196,196,0.04); border-right: 1px dashed rgba(46,196,196,0.75)}
+.m179{position: absolute; left: 42%; top: 40%; width: 38.4%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px dashed var(--research); background: rgba(127,224,238,0.04)}
+.m180{position: absolute; left: 42%; top: 40%; width: 25.6%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid var(--accent); background: rgba(46,196,196,0.06)}
+.m181{position: absolute; left: 42%; top: 9.28%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 6px; background: rgba(7,11,22,0.9); border: 1px dashed var(--research); color: var(--research); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m182{position: absolute; left: 29.2%; top: 40%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 6px; background: rgba(7,11,22,0.9); border: 1px solid var(--accent); color: var(--accent-hover); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m183{position: absolute; left: 49.2%; top: 32%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: var(--bg-0); border: 2px solid var(--accent); color: var(--accent-hover); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums}
+.m184{position: absolute; left: 54.5%; top: 26.88%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: var(--bg-0); border: 2px solid var(--accent); color: var(--accent-hover); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums}
+.m185{position: absolute; left: 60.5%; top: 25.28%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: var(--bg-0); border: 2px solid var(--accent); color: var(--accent-hover); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums}
+.m186{position: absolute; left: 66%; top: 29.12%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: var(--bg-0); border: 2px solid var(--accent); color: var(--accent-hover); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums}
+.m187{position: absolute; left: 42%; top: 40%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 6}
+.m188{position: absolute; inset: 6px; opacity: 1; border-radius: 50%; background: rgba(46,196,196,0.18); border: 2.5px solid var(--accent-hover); box-shadow: 0 0 0 4px rgba(46,196,196,0.25), 0 8px 24px rgba(46,196,196,0.25); color: var(--accent-hover); display: flex; align-items: center; justify-content: center}
+.m189{position: absolute; right: -2px; bottom: 6px; width: 5px; height: 22px; border-radius: 3px; background: rgba(160,190,255,0.2); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end}
+.m190{display: block; width: 100%; height: 62%; background: var(--text-soft)}
+.m191{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 38px; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--accent); color: var(--accent-hover); font-family: Inter, Roboto, system-ui, Arial, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap}
+.m192{position: absolute; left: 33%; top: 67.2%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m193{display: block; width: 100%; height: 48%; background: var(--text-soft)}
+.m194{position: absolute; left: 20%; top: 52.8%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m195{display: block; width: 100%; height: 80%; background: var(--text-soft)}
+.m196{position: absolute; left: 26%; top: 27.2%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m197{display: block; width: 100%; height: 35%; background: var(--text-soft)}
+.m198{position: absolute; left: 54%; top: 46.4%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m199{position: absolute; inset: 6px; opacity: 1; border-radius: 50%; background: rgba(255,107,61,0.18); border: 2.5px solid var(--danger-text); box-shadow: 0 0 0 4px rgba(255,107,61,0.25); color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m200{position: absolute; right: -6px; top: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #FF6B3D; color: var(--bg-0); border: 1px solid var(--bg-0); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums}
+.m201{display: block; height: 100%; width: 60%; background: var(--research)}
+.m202{display: block; height: 100%; width: 50%; background: var(--group-metal)}
+.m203{display: block; height: 100%; width: 58%; background: var(--success)}
+.m204{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 38px; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--bg-2); border: 1px solid #FF6B3D; color: var(--danger-text); font-family: Inter, Roboto, system-ui, Arial, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap}
+.m205{position: absolute; left: 50.5%; top: 75.2%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m206{position: absolute; inset: 6px; opacity: 1; border-radius: 50%; background: rgba(255,107,61,0.18); border: 1.5px solid #FF6B3D; box-shadow: none; color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m207{display: block; height: 100%; width: 80%; background: var(--success)}
+.m208{position: absolute; left: 80%; top: 16.8%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m209{position: absolute; inset: 6px; opacity: 0.45; border-radius: 50%; background: rgba(255,107,61,0.08); border: 1.5px dashed #FF6B3D; box-shadow: none; color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m210{position: absolute; left: -6px; bottom: -2px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-0); border: 1px dashed rgba(255,107,61,0.8); color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m211{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px; padding: 0 6px; border-radius: 6px; background: rgba(7,11,22,0.82); color: var(--danger-text); font-family: Inter, Roboto, system-ui, Arial, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m212{position: absolute; left: 72%; top: 89.6%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m213{position: absolute; left: 30%; top: 87.2%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m214{position: absolute; inset: 6px; opacity: 1; border-radius: 50%; background: rgba(76,208,138,0.16); border: 1.5px solid var(--success); box-shadow: none; color: var(--success); display: flex; align-items: center; justify-content: center}
+.m215{position: absolute; right: -6px; top: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--success); color: var(--bg-0); border: 1px solid var(--bg-0); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums}
+.m216{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px; padding: 0 6px; border-radius: 6px; background: rgba(7,11,22,0.82); color: var(--success); font-family: Inter, Roboto, system-ui, Arial, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m217{position: absolute; left: 88%; top: 38.4%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m218{position: absolute; inset: 6px; opacity: 1; border-radius: 50%; background: rgba(242,193,78,0.14); border: 1.5px solid var(--warning); box-shadow: none; color: var(--warning); display: flex; align-items: center; justify-content: center}
+.m219{position: absolute; right: -6px; top: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: var(--warning); color: var(--bg-0); border: 1px solid var(--bg-0); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums}
+.m220{position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px; padding: 0 6px; border-radius: 6px; background: rgba(7,11,22,0.82); color: var(--warning); font-family: Inter, Roboto, system-ui, Arial, sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m221{display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px}
+.m222{margin: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; line-height: 1.2}
+.m223{color: var(--accent-hover); display: flex}
+.m224{display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text-soft); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer}
+.m225{display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px}
+.m226{font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 6px}
+.m227{display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg-card-in); border: 1px solid var(--border)}
+.m228{flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: var(--accent); color: var(--bg-0); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m229{flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m230{display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-soft)}
+.m231{position: relative}
+.m232{width: 100%; height: 44px; padding: 0 40px 0 12px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-3); color: var(--text-1); font-family: inherit; font-size: 15px; appearance: none; -webkit-appearance: none}
+.m233{position: absolute; right: 12px; top: 13px; color: var(--text-soft); display: flex; pointer-events: none}
+.m234{display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 4px 10px; border-radius: 10px; background: rgba(255,107,61,0.08); border: 1px solid rgba(255,107,61,0.5)}
+.m235{color: var(--danger-text); display: flex}
+.m236{flex: 1 1 auto; min-width: 0; font-size: 14px}
+.m237{display: block; font-size: 13px; color: var(--text-soft)}
+.m238{width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; color: var(--text-soft); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m239{font-size: 13px; font-weight: 600; color: var(--text-soft); margin: 12px 0 6px}
+.m240{display: flex; gap: 8px}
+.m241{flex: 1 1 0; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; opacity: 0.45; cursor: not-allowed}
+.m242{font-size: 13px; color: var(--text-soft); margin-top: 4px}
+.m243{display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(160,190,255,0.12)}
+.m244{display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(242,193,78,0.5); background: transparent; color: var(--warning); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m245{display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer}
+.m246{display: flex; align-items: center; gap: 6px; flex: 1 1 220px; font-size: 13px; color: var(--text-soft)}
+.m247{padding: 12px 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border)}
+.m248{display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--text-1); font-family: inherit; text-align: left; cursor: pointer}
+.m249{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-hover)}
+.m250{margin: 0; font-size: 18px; font-weight: 600; line-height: 1.2}
+.m251{flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.m252{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transform: rotate(0deg)}
+.m253{display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 10px; border-radius: 12px; border: 1px solid #FF6B3D; background: rgba(255,107,61,0.08); color: var(--text-1); font-family: inherit; text-align: left; cursor: pointer; opacity: 1}
+.m254{width: 36px; height: 36px; border-radius: 50%; background: rgba(255,107,61,0.16); border: 1.5px solid #FF6B3D; color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m255{min-width: 0}
+.m256{display: block; font-size: 14px; font-weight: 600; line-height: 1.3}
+.m257{display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--danger-text); font-weight: 600}
+.m258{display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text-1); font-family: inherit; text-align: left; cursor: pointer; opacity: 1}
+.m259{display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text-1); font-family: inherit; text-align: left; cursor: pointer; opacity: 0.75}
+.m260{width: 36px; height: 36px; border-radius: 50%; background: rgba(255,107,61,0.06); border: 1.5px dashed #FF6B3D; color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m261{display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-soft); font-weight: 600}
+.m262{padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--border-strong); font-size: 13px; color: var(--text-soft)}
+.m263{position: absolute; left: 52.5%; top: 41.92%; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: rgba(7,11,22,0.85); border: 1px solid rgba(255,107,61,0.6); color: #FF6B3D; display: flex; align-items: center; justify-content: center}
+.m264{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.m265{position: absolute; left: 56.5%; top: 46.72%; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: rgba(7,11,22,0.85); border: 1px solid rgba(255,107,61,0.6); color: #FF6B3D; display: flex; align-items: center; justify-content: center}
+.m266{position: absolute; left: 32.5%; top: 24%; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: rgba(7,11,22,0.85); border: 1px solid rgba(255,107,61,0.6); color: #FF6B3D; display: flex; align-items: center; justify-content: center}
+.m267{position: absolute; left: 50%; top: 32.8%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m268{position: absolute; left: 38%; top: 66.4%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m269{position: absolute; left: 20.5%; top: 52.8%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m270{position: absolute; left: 30%; top: 31.2%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 4}
+.m271{position: absolute; left: 61%; top: 54.4%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m272{display: block; height: 100%; width: 34%; background: var(--warning)}
+.m273{position: absolute; left: 45.5%; top: 70.4%; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; z-index: 3}
+.m274{min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: rgba(46,196,196,0.16); color: var(--accent-hover); font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums}
+.m275{display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border)}
+.m276{width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m277{width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.45}
+.m278{display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); flex: 1 1 200px}
+.m279{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transform: rotate(180deg)}
+.m280{margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px}
+.m281{display: grid; grid-template-columns: 22px 54px minmax(0, 1fr); gap: 8px; align-items: start; padding: 5px 0; border-top: 1px solid rgba(160,190,255,0.08); font-size: 14px}
+.m282{color: var(--success); display: flex; margin-top: 2px}
+.m283{color: var(--text-soft); font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 1px}
+.m284{color: var(--text-1); font-variant-numeric: tabular-nums}
+.m285{color: var(--danger-text); display: flex; margin-top: 2px}
+.m286{color: var(--text-soft); display: flex; margin-top: 2px}
+.m287{color: var(--accent-hover); display: flex; margin-top: 2px}
+.m288{position: absolute; inset: 0; z-index: 40; background: rgba(7,11,22,0.7); display: flex; align-items: center; justify-content: center; padding: 16px}
+.m289{position: relative; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; padding: 24px; border-radius: 14px; background: var(--bg-2); border: 1px solid rgba(76,208,138,0.5); box-shadow: 0 24px 64px rgba(0,0,0,0.5)}
+.m290{position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: var(--text-soft); display: flex; align-items: center; justify-content: center; cursor: pointer}
+.m291{display: flex; align-items: center; gap: 12px}
+.m292{width: 48px; height: 48px; border-radius: 12px; background: rgba(76,208,138,0.14); color: var(--success); display: flex; align-items: center; justify-content: center}
+.m293{margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--success)}
+.m294{font-size: 14px; color: var(--text-soft); font-variant-numeric: tabular-nums}
+.m295{margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px}
+.m296{padding: 12px; border-radius: 12px; background: var(--bg-card-in); border: 1px solid rgba(46,196,196,0.4)}
+.m297{display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent-hover)}
+.m298{display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 14px}
+.m299{font-weight: 600; font-variant-numeric: tabular-nums}
+.m300{margin-top: 6px; font-size: 13px; color: var(--text-2)}
+.m301{padding: 12px; border-radius: 12px; background: var(--bg-card-in); border: 1px solid rgba(255,107,61,0.4)}
+.m302{display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--danger-text)}
+.m303{margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg-card-in); border: 1px solid var(--border)}
+.m304{display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 6px; border-radius: 6px; background: var(--bg-3); font-size: 14px}
+.m305{color: var(--group-metal); display: flex}
+.m306{margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px}
+.m307{display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: var(--accent); color: var(--bg-0); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(46,196,196,0.25)}
+.m308{display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer}
+.m309{margin-top: 10px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft)}
+.m310{display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 0px; border-radius: 10px; border: 1px solid rgba(255,107,61,0.45); background: rgba(255,107,61,0.10); color: var(--danger-text); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m311{display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 0px; border-radius: 10px; border: 1px solid rgba(242,193,78,0.45); background: rgba(242,193,78,0.10); color: var(--warning); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m312{display: flex; flex-direction: column; gap: 12px}
+.m313{display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); align-self: flex-start}
+.m314{display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text-soft); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m315{font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums}
+.m316{display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(46,196,196,0.16); color: var(--accent-hover); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap}
+.m317{display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px}
+.m318{font-family: Inter, Roboto, system-ui, Arial, sans-serif; color: var(--text-1); font-size: 16px; line-height: 1.5; background-color: var(--bg-0); width: 100%; max-width: 430px; height: 100vh; height: 100dvh; margin: 0 auto; position: relative; overflow: hidden; display: flex; flex-direction: column}
+.m319{position: relative; z-index: 50; height: 56px; flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; background: rgba(7,11,22,0.92); border-bottom: 1px solid var(--border)}
+.m320{width: 26px; height: 26px; border-radius: 6px; background: var(--accent); color: var(--bg-0); display: flex; align-items: center; justify-content: center}
+.m321{font-weight: 700; font-size: 16px; letter-spacing: 0.04em; margin-left: 6px; flex: 1 1 auto}
+.m322{width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(255,107,61,0.45); background: rgba(255,107,61,0.10); color: var(--danger-text); display: flex; align-items: center; justify-content: center}
+.m323{width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(242,193,78,0.45); background: rgba(242,193,78,0.10); color: var(--warning); display: flex; align-items: center; justify-content: center}
+.m324{position: relative; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: var(--text-soft); display: flex; align-items: center; justify-content: center}
+.m325{position: absolute; top: 3px; right: 1px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--bg-0); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center}
+.m326{position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column}
+.m327{position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; padding: 8px 12px 0; display: flex; flex-direction: column; gap: 8px}
+.m328{padding: 8px 10px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border)}
+.m329{display: none; gap: 4px; margin: 0; padding: 0; list-style: none; flex: 0 0 auto}
+.m330{display: flex; flex-direction: column; align-items: baseline; gap: 0; flex: 1 1 auto; min-width: 0}
+.m331{margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; white-space: nowrap}
+.m332{flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column}
+.m333{position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0}
+.m334{position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; margin: 0 -12px; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; background-color: var(--bg-0); background-image: radial-gradient(ellipse 60% 55% at 30% 40%, rgba(46,196,196,0.06), rgba(46,196,196,0) 70%), radial-gradient(ellipse 50% 45% at 80% 60%, rgba(255,107,61,0.05), rgba(255,107,61,0) 70%), radial-gradient(ellipse 85% 75% at 50% 50%, var(--bg-1) 0%, var(--bg-0) 80%)}
+.m335{position: absolute; left: 0; top: 0; width: 680px; height: 425px; transform: translate(-91px, 22px) scale(1)}
+.m336{position: absolute; right: 10px; bottom: 310px; display: flex; flex-direction: column; gap: 6px; z-index: 30}
+.m337{position: absolute; left: 10px; bottom: 310px; z-index: 30; display: flex; flex-direction: column; align-items: flex-start; gap: 6px}
+.m338{position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--bg-2); border: 1px solid rgba(46,196,196,0.6); color: var(--text-1); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums}
+.m339{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--accent-hover)}
+.m340{position: absolute; left: 0; right: 0; bottom: 0; height: 300px; z-index: 45; display: flex; flex-direction: column; border-radius: 14px 14px 0 0; background: var(--bg-2); border: 1px solid var(--border-strong); border-bottom: 0; box-shadow: 0 -8px 24px rgba(0,0,0,0.4); overflow: hidden}
+.m341{align-self: center; width: 40px; height: 4px; border-radius: 999px; background: rgba(160,190,255,0.4); margin: 8px 0 4px}
+.m342{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--border)}
+.m343{position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: transparent; color: var(--accent-hover); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer}
+.m344{position: absolute; left: 20%; right: 20%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent)}
+.m345{position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: transparent; color: var(--text-soft); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer}
+.m346{flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px}
+.m347{display: flex; align-items: center; gap: 8px; margin-bottom: 10px}
+.m348{width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--accent); background: rgba(46,196,196,0.14); color: var(--accent-hover); display: flex; align-items: center; justify-content: center}
+.m349{font-size: 16px; font-weight: 600; flex: 1 1 auto}
+.m350{display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 12px; background: var(--bg-card-in); border: 1px solid var(--border)}
+.m351{display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 10px; background: var(--accent); color: var(--bg-0); font-family: inherit; font-size: 14px; font-weight: 600}
+.m352{display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text-1); font-family: inherit; font-size: 14px; font-weight: 600}
+.m353{display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; padding: 4px 4px 4px 10px; border-radius: 10px; background: rgba(255,107,61,0.08); border: 1px solid rgba(255,107,61,0.5)}
+.m354{flex: 1 1 auto; font-size: 14px}
+.m355{width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text-soft); display: flex; align-items: center; justify-content: center}
+.m356{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px}
+.m357{display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 10px; border: 1px solid rgba(242,193,78,0.5); background: transparent; color: var(--warning); font-family: inherit; font-size: 13px; font-weight: 600}
+.m358{display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); font-family: inherit; font-size: 13px; font-weight: 600}
+.m359{margin-top: 8px; font-size: 13px; color: var(--text-soft)}
+.m360{position: relative; z-index: 60; flex: 0 0 auto; height: 60px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: rgba(7,11,22,0.96); border-top: 1px solid var(--border)}
+.m361{position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-soft); font-size: 13px; font-weight: 500; text-decoration: none}
+.m362{position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--accent-hover); font-size: 13px; font-weight: 600; text-decoration: none}
+.m363{position: absolute; top: 0; left: 24%; right: 24%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent)}
+.m364{position: absolute; left: 0; top: 0; width: 680px; height: 425px; transform: translate(-145px, -5px) scale(1)}
+.m365{display: flex; align-items: center; gap: 8px; margin-bottom: 8px}
+.m366{width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); display: flex; align-items: center; justify-content: center}
+.m367{flex: 1 1 auto; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums}
+.m368{display: block; font-size: 13px; font-weight: 400; color: var(--text-soft)}
+.m369{width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-1); display: flex; align-items: center; justify-content: center; opacity: 0.45}
+.m370{margin: 0; padding: 0; list-style: none}
+.m371{display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid rgba(160,190,255,0.08); font-size: 14px; line-height: 1.4}
+.m372{color: var(--text-soft); font-size: 13px}

@@ -65,6 +65,21 @@ public static class FleetConfigKeys
     /// </summary>
     public const string UpkeepShare = "fleet.shipyard.upkeep_share";
 
+    /// <summary>The share of the cost of the assembly a repair costs at least (task 00066).</summary>
+    public const string RepairBase = "fleet.shipyard.repair_base";
+
+    /// <summary>The weight of the lost hull and armor in the cost of a repair (task 00066).</summary>
+    public const string RepairHullWeight = "fleet.shipyard.repair_hull_weight";
+
+    /// <summary>The weight of the replaced parts in the cost of a repair (task 00066).</summary>
+    public const string RepairModuleWeight = "fleet.shipyard.repair_module_weight";
+
+    /// <summary>The share of the assembly time a repair takes at least (task 00066).</summary>
+    public const string RepairTimeBase = "fleet.shipyard.repair_time_base";
+
+    /// <summary>The weight of the losses in the time of a repair (task 00066).</summary>
+    public const string RepairTimeWeight = "fleet.shipyard.repair_time_weight";
+
     /// <summary>
     /// Kept in the catalog. A dismantling does not read it: the project returns every component
     /// and the crew, and the resources stay.
@@ -146,6 +161,11 @@ public static class FleetConfigKeys
         new(CreditShare, "0.5", "0", "1", "Частка кредитів, витрачених на модулі проєкту, яку складання бере кредитами."),
         new(MaterialShare, "0.1", "0", "1", "Частка ресурсів, витрачених на модулі проєкту, яку складання бере матеріалами планети."),
         new(UpkeepShare, "0.1", "0", "1", "Частка кредитної ціни модулів проєкту, яку готовий корабель бере кредитами за годину. Корпус не входить."),
+        new(RepairBase, "0.05", "0", "1", "Базова частка вартості складання, яку коштує вихід на ремонт."),
+        new(RepairHullWeight, "0.35", "0", "2", "Вага втраченого корпусу й броні у вартості ремонту."),
+        new(RepairModuleWeight, "0.6", "0", "2", "Вага замінених модулів у вартості ремонту."),
+        new(RepairTimeBase, "0.05", "0", "1", "Базова частка часу складання, яку займає ремонт."),
+        new(RepairTimeWeight, "0.4", "0", "2", "Вага втрат у часі ремонту."),
         new(FleetNameMaxLength, "64", "1", "128", "Найбільша кількість символів у назві флоту."),
         new(FlightPlanMaxOrders, "32", "1", "256", "Найбільша кількість наказів у політному листі флоту."),
         new(ExtractionCycleSeconds, "900", "1", "86400", "Тривалість одного циклу видобування, у секундах ігрового часу: раз на цикл видобуток потрапляє в трюми флоту. Орієнтир — 15 хвилин."),

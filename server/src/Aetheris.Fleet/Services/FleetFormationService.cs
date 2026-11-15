@@ -543,6 +543,12 @@ public sealed class FleetFormationService
         {
             throw new GameException(FleetErrorCodes.ShipInFleet, "A ship is in a fleet already.");
         }
+
+        // A ship that waits in a repair record of the shipyard queue does not join a fleet (task 00066).
+        if (await _dbContext.ShipyardOrders.AsNoTracking().AnyAsync(order => order.RepairShipId != null && shipIds.Contains(order.RepairShipId.Value), cancellationToken).ConfigureAwait(false))
+        {
+            throw new GameException(FleetErrorCodes.ShipUnderRepair, "A ship is being repaired.");
+        }
     }
 
     private async Task<int> LimitAsync(string playerId, CancellationToken cancellationToken)

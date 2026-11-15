@@ -425,3 +425,198 @@ public sealed class SaveCombatFormationCommand : Command<SaveCombatFormationComm
         [property: JsonPropertyName("formation_id")] long? FormationId);
 }
 
+/// <summary>
+/// Saves the rules of the scenario of a fleet (task 00067).
+/// </summary>
+public sealed class SaveCombatScenarioCommand : Command<SaveCombatScenarioCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/combat/scenarios/save";
+
+    /// <summary>The action code of the command.</summary>
+    public const string Code = "combat.scenario_save";
+
+    private readonly ScenarioService _scenarios;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SaveCombatScenarioCommand"/> class.
+    /// </summary>
+    /// <param name="scenarios">The scenarios of the fleets.</param>
+    public SaveCombatScenarioCommand(ScenarioService scenarios)
+    {
+        ArgumentNullException.ThrowIfNull(scenarios);
+
+        _scenarios = scenarios;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.FleetId).NotNull().GreaterThan(0);
+        rules.RuleFor(request => request.ExpectedVersion).NotNull();
+        rules.RuleFor(request => request.Rules).NotNull();
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ScenarioDto scenario = await _scenarios
+            .SaveAsync(context.PlayerId, request.FleetId!.Value, request.Rules!, request.ExpectedVersion!.Value, cancellationToken)
+            .ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(scenario, CombatJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the fleet, the version the player read and the rules.
+    /// </summary>
+    /// <param name="FleetId">The fleet.</param>
+    /// <param name="ExpectedVersion">The version the player read.</param>
+    /// <param name="Rules">The rules, in order.</param>
+    public sealed record Request(
+        [property: JsonPropertyName("fleet_id")] long? FleetId,
+        [property: JsonPropertyName("expected_version")] int? ExpectedVersion,
+        [property: JsonPropertyName("rules")] IReadOnlyList<ScenarioRuleDto>? Rules);
+}
+
+/// <summary>
+/// Copies the rules of a template into the scenario of a fleet (task 00067).
+/// </summary>
+public sealed class ApplyCombatScenarioTemplateCommand : Command<ApplyCombatScenarioTemplateCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/combat/scenarios/template";
+
+    /// <summary>The action code of the command.</summary>
+    public const string Code = "combat.scenario_template";
+
+    private readonly ScenarioService _scenarios;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ApplyCombatScenarioTemplateCommand"/> class.
+    /// </summary>
+    /// <param name="scenarios">The scenarios of the fleets.</param>
+    public ApplyCombatScenarioTemplateCommand(ScenarioService scenarios)
+    {
+        ArgumentNullException.ThrowIfNull(scenarios);
+
+        _scenarios = scenarios;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.FleetId).NotNull().GreaterThan(0);
+        rules.RuleFor(request => request.TemplateCode).NotEmpty();
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ScenarioDto scenario = await _scenarios
+            .ApplyTemplateAsync(context.PlayerId, request.FleetId!.Value, request.TemplateCode!, cancellationToken)
+            .ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(scenario, CombatJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the fleet and the template.
+    /// </summary>
+    /// <param name="FleetId">The fleet.</param>
+    /// <param name="TemplateCode">The neutral code of the template.</param>
+    public sealed record Request(
+        [property: JsonPropertyName("fleet_id")] long? FleetId,
+        [property: JsonPropertyName("template_code")] string? TemplateCode);
+}
+
+/// <summary>
+/// Runs the scenario of a fleet against a test opponent in the simulator (task 00067). It writes nothing to the tables of the battles.
+/// </summary>
+public sealed class CheckCombatScenarioCommand : Command<CheckCombatScenarioCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/combat/scenarios/check";
+
+    /// <summary>The action code of the command.</summary>
+    public const string Code = "combat.scenario_check";
+
+    private readonly ScenarioCheckService _checks;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CheckCombatScenarioCommand"/> class.
+    /// </summary>
+    /// <param name="checks">The check of the scenarios.</param>
+    public CheckCombatScenarioCommand(ScenarioCheckService checks)
+    {
+        ArgumentNullException.ThrowIfNull(checks);
+
+        _checks = checks;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.FleetId).NotNull().GreaterThan(0);
+        rules.RuleFor(request => request.Opponent).NotEmpty();
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ScenarioCheckDto outcome = await _checks
+            .CheckAsync(context.PlayerId, request.FleetId!.Value, request.Opponent!, cancellationToken)
+            .ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(outcome, CombatJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the fleet and the test opponent.
+    /// </summary>
+    /// <param name="FleetId">The fleet.</param>
+    /// <param name="Opponent">One of <see cref="ScenarioOpponents"/>.</param>
+    public sealed record Request(
+        [property: JsonPropertyName("fleet_id")] long? FleetId,
+        [property: JsonPropertyName("opponent")] string? Opponent);
+}
+

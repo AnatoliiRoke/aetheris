@@ -325,6 +325,7 @@ internal static class CatalogReader
             squadronMax: JsonReads.RequireInt(settings, "squadronMax"),
             formationMax: JsonReads.RequireInt(settings, "formationMax"),
             debrisShare: JsonReads.RequireDouble(settings, "debrisShare"),
+            debrisCollectRadius: JsonReads.RequireDouble(settings, "debrisCollectRadius"),
             commanderExperience: JsonReads.RequireInt(settings, "commanderExperience"),
             orderIntervalSeconds: JsonReads.RequireInt(settings, "orderIntervalSeconds"),
             scenarioRuleMax: JsonReads.RequireInt(settings, "scenarioRuleMax"),

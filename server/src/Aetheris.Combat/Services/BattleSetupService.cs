@@ -86,6 +86,13 @@ public sealed record DeploymentZone(string Edge, double MinX, double MinY, doubl
 }
 
 /// <summary>
+/// What the split of the hold of a fleet wrote (task 00066).
+/// </summary>
+/// <param name="Holds">The holds of the ships that carry rounds or drones, staged.</param>
+/// <param name="Free">The room left in the hold of every ship before the battle, in tonnes.</param>
+public sealed record SplitHoldResult(IReadOnlyList<CombatShipHoldEntity> Holds, IReadOnlyDictionary<long, double> Free);
+
+/// <summary>
 /// A formation as it was applied to a battle (task 00065): the squadron rows that were written and the squadrons of the
 /// formation, which hold the wanted shares of the common hold.
 /// </summary>
@@ -185,6 +192,7 @@ public sealed class BattleSetupService
                 TargetRuleCode = squadron.TargetRuleCode,
                 DeployX = squadron.DeployX,
                 DeployY = squadron.DeployY,
+                FormationSquadronId = squadron.Id,
                 ShipIds = [.. squadron.ShipIds],
             });
         }
@@ -205,8 +213,8 @@ public sealed class BattleSetupService
     /// <param name="ships">The states of the ships of the fleet.</param>
     /// <param name="plan">The squadrons of the applied formation: their wanted shares of the hold replace the automatic split for the parts they name.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
-    /// <returns>The holds of the ships that carry rounds or drones, staged.</returns>
-    public async Task<IReadOnlyList<CombatShipHoldEntity>> SplitHoldAsync(
+    /// <returns>The holds of the ships that carry rounds or drones, staged, and the room left in every hold.</returns>
+    public async Task<SplitHoldResult> SplitHoldAsync(
         CombatBattleEntity battle,
         long fleetId,
         IReadOnlyList<ShipState> ships,
@@ -219,35 +227,9 @@ public sealed class BattleSetupService
 
         BattleHoldDto hold = await _fleets.GetBattleHoldAsync(fleetId, cancellationToken).ConfigureAwait(false);
         ShipCatalogDto catalog = await _production.GetShipCatalogAsync(cancellationToken).ConfigureAwait(false);
-        HashSet<int> rounds = [.. catalog.Modules.Where(module => module.IsAmmunition).Select(module => module.Id)];
-
-        List<HoldStack> stacks =
-        [
-            .. hold.Parts
-                .Where(part => rounds.Contains(part.PartTypeId))
-                .Select(part => new HoldStack(part.PartTypeId, (int)Math.Min(int.MaxValue, part.Quantity), 0d, HoldKinds.Ammo)),
-        ];
-        Dictionary<int, ShipHullDto> droneHulls = catalog.Hulls.Where(hull => hull.Drone is not null).ToDictionary(hull => hull.Id);
-        List<HoldStack> droneStacks =
-        [
-            .. hold.Parts
-                .Where(part => droneHulls.ContainsKey(part.PartTypeId))
-                .Select(part => new HoldStack(part.PartTypeId, (int)Math.Min(int.MaxValue, part.Quantity), (double)droneHulls[part.PartTypeId].Weight, HoldKinds.Drone)),
-        ];
-
+        (List<HoldStack> stacks, List<HoldStack> droneStacks) = StocksOf(hold, catalog);
         Dictionary<long, long> capacity = hold.Ships.ToDictionary(entry => entry.ShipId, entry => entry.Capacity);
-        List<ShipHoldSpec> specs =
-        [
-            .. ships.Select(ship => new ShipHoldSpec(
-                ship.ShipId,
-                capacity.GetValueOrDefault(ship.ShipId),
-                [
-                    .. ship.Modules
-                        .Where(module => module.Facts.AmmoPartTypeId > 0 && module.Facts.Magazine > 0)
-                        .GroupBy(module => module.Facts.AmmoPartTypeId)
-                        .Select(group => new HoldNeed(group.Key, (int)group.Sum(module => module.Facts.Magazine), HoldKinds.Ammo)),
-                ])),
-        ];
+        List<ShipHoldSpec> specs = SpecsOf(ships, capacity);
 
         // The drones are only carried by the ships that can launch them: the carriers.
         HashSet<long> carrierIds = [.. ships.Where(ship => ship.IsCarrier).Select(ship => ship.ShipId)];
@@ -284,7 +266,59 @@ public sealed class BattleSetupService
         _dbContext.ShipHolds.AddRange(written);
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return written;
+        return new SplitHoldResult(written, hold.Ships.ToDictionary(entry => entry.ShipId, entry => (double)entry.Free));
+    }
+
+    /// <summary>
+    /// Takes the stock of a fleet that a battle splits over its ships: the rounds of the weapons and the drones.
+    /// </summary>
+    /// <param name="hold">The hold of the fleet.</param>
+    /// <param name="catalog">The production catalog.</param>
+    /// <returns>The stacks of the rounds and the stacks of the drones.</returns>
+    public static (List<HoldStack> Rounds, List<HoldStack> Drones) StocksOf(BattleHoldDto hold, ShipCatalogDto catalog)
+    {
+        ArgumentNullException.ThrowIfNull(hold);
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        HashSet<int> rounds = [.. catalog.Modules.Where(module => module.IsAmmunition).Select(module => module.Id)];
+        Dictionary<int, ShipHullDto> droneHulls = catalog.Hulls.Where(hull => hull.Drone is not null).ToDictionary(hull => hull.Id);
+
+        return (
+            [
+                .. hold.Parts
+                    .Where(part => rounds.Contains(part.PartTypeId))
+                    .Select(part => new HoldStack(part.PartTypeId, (int)Math.Min(int.MaxValue, part.Quantity), 0d, HoldKinds.Ammo)),
+            ],
+            [
+                .. hold.Parts
+                    .Where(part => droneHulls.ContainsKey(part.PartTypeId))
+                    .Select(part => new HoldStack(part.PartTypeId, (int)Math.Min(int.MaxValue, part.Quantity), (double)droneHulls[part.PartTypeId].Weight, HoldKinds.Drone)),
+            ]);
+    }
+
+    /// <summary>
+    /// Builds what every ship asks of the common stock: the room of its hold and the magazines of its weapons.
+    /// </summary>
+    /// <param name="ships">The ships.</param>
+    /// <param name="capacity">The room of the hold of every ship, in tonnes.</param>
+    /// <returns>The specifications of the holds.</returns>
+    public static List<ShipHoldSpec> SpecsOf(IReadOnlyList<ShipState> ships, IReadOnlyDictionary<long, long> capacity)
+    {
+        ArgumentNullException.ThrowIfNull(ships);
+        ArgumentNullException.ThrowIfNull(capacity);
+
+        return
+        [
+            .. ships.Select(ship => new ShipHoldSpec(
+                ship.ShipId,
+                capacity.GetValueOrDefault(ship.ShipId),
+                [
+                    .. ship.Modules
+                        .Where(module => module.Facts.AmmoPartTypeId > 0 && module.Facts.Magazine > 0)
+                        .GroupBy(module => module.Facts.AmmoPartTypeId)
+                        .Select(group => new HoldNeed(group.Key, (int)group.Sum(module => module.Facts.Magazine), HoldKinds.Ammo)),
+                ])),
+        ];
     }
 
     /// <summary>

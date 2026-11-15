@@ -643,4 +643,55 @@ describe('the shipyard screen (task 00038)', () => {
     expect(screen.getByText('6/год')).toBeInTheDocument();
     expect(screen.getByText('1/год')).toBeInTheDocument();
   });
+
+  it('lists the damaged ships with what their repair takes and queues the repair of one of them (task 00066)', async () => {
+    const user = userEvent.setup();
+    const repairShip = vi.fn().mockResolvedValue(emptyShipyard(10));
+    const damaged = {
+      id: 4,
+      planetId: 10,
+      designId: 7,
+      name: 'Барракуда',
+      hullNameKey: 'production.part.part_h_2.name',
+      classNameKey: 'production.part_group.pg_2.name',
+      stateCode: 'ready',
+      crew: 4,
+      upkeepPerHour: 3,
+      modules: [],
+      damaged: true,
+      hullPoints: 120,
+      repairEstimate: {
+        costs: [{ resourceTypeId: 1, amount: 40, nameKey: 'resource_1.name', available: 500 }],
+        parts: [{ partTypeId: 5, nameKey: 'production.part.part_m_1.name', markLevel: 1, hasRaceBonus: false, quantity: 1, available: 3, isHull: false }],
+        durationSeconds: 900,
+        canRepair: true,
+        reasonCode: null,
+      },
+    };
+    const whole = { ...damaged, id: 5, damaged: false, hullPoints: null, repairEstimate: null };
+    const underRepair = { ...damaged, id: 6, name: 'Жук', underRepair: true, repairEstimate: null };
+    const yard = { ...emptyShipyard(10), planetBuildingId: 51, level: 1, ships: [damaged, whole, underRepair] };
+    const fleet = fakeFleetApi({
+      shipCatalog: vi.fn().mockResolvedValue(catalog()),
+      designs: vi.fn().mockResolvedValue([]),
+      shipyard: vi.fn().mockResolvedValue(yard),
+      repairShip,
+    });
+
+    renderPage('/shipyard', { auth: signedIn(), fleet });
+
+    await user.click(await screen.findByRole('tab', { name: 'Збірка' }));
+
+    const panel = await screen.findByRole('region', { name: 'Пошкоджені кораблі' });
+
+    // A whole ship is not in the list; a ship under repair says so and has no button.
+    expect(within(panel).getByText('Барракуда')).toBeInTheDocument();
+    expect(within(panel).getByText('Жук')).toBeInTheDocument();
+    expect(within(panel).getByText('Ремонтується')).toBeInTheDocument();
+    expect(within(panel).getAllByRole('button', { name: /Відремонтувати корабель/ })).toHaveLength(1);
+
+    await user.click(within(panel).getByRole('button', { name: 'Відремонтувати корабель «Барракуда»' }));
+
+    expect(repairShip).toHaveBeenCalledWith(4, 51);
+  });
 });

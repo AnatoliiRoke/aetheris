@@ -45,7 +45,7 @@ public sealed class FleetBattleReadService
             .ConfigureAwait(false);
         List<BattleHoldPartDto> parts = [.. stacks.OrderBy(stack => stack.PartTypeId).Select(stack => new BattleHoldPartDto(stack.PartTypeId, stack.Quantity))];
 
-        return new BattleHoldDto(fleetId, [.. holds.Select(hold => new BattleHoldShipDto(hold.ShipId, hold.Capacity))], parts);
+        return new BattleHoldDto(fleetId, [.. holds.Select(hold => new BattleHoldShipDto(hold.ShipId, hold.Capacity, hold.Free))], parts);
     }
 
     /// <summary>
@@ -111,6 +111,8 @@ public sealed class FleetBattleReadService
             {
                 ship.Id,
                 ship.ShipDesignId,
+                ship.HullPoints,
+                ship.ArmorPoints,
                 Cost = _dbContext.ShipCosts.Where(cost => cost.ShipId == ship.Id).Sum(cost => (decimal)cost.Amount),
             })
             .ToListAsync(cancellationToken)
@@ -143,7 +145,25 @@ public sealed class FleetBattleReadService
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         ILookup<long, BattleShipModuleDto> stacksOfShip = modules.ToLookup(entry => entry.ShipId, entry => entry.Stack);
+        var costs = await _dbContext.ShipCosts.AsNoTracking()
+            .Where(cost => ids.Contains(cost.ShipId) && cost.Amount > 0)
+            .OrderBy(cost => cost.ShipId)
+            .ThenBy(cost => cost.ResourceTypeId)
+            .Select(cost => new { cost.ShipId, Line = new BattleShipCostDto(cost.ResourceTypeId, cost.Amount) })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        ILookup<long, BattleShipCostDto> costsOfShip = costs.ToLookup(entry => entry.ShipId, entry => entry.Line);
 
-        return [.. ships.Select(ship => new BattleShipDto(ship.Id, ship.ShipDesignId, ship.Cost, [.. stacksOfShip[ship.Id]]))];
+        return
+        [
+            .. ships.Select(ship => new BattleShipDto(
+                ship.Id,
+                ship.ShipDesignId,
+                ship.Cost,
+                [.. stacksOfShip[ship.Id]],
+                ship.HullPoints,
+                ship.ArmorPoints,
+                [.. costsOfShip[ship.Id]])),
+        ];
     }
 }

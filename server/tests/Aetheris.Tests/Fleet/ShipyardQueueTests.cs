@@ -6,6 +6,7 @@ using Aetheris.Economy;
 using Aetheris.Economy.Configuration;
 using Aetheris.Economy.Data;
 using Aetheris.Fleet;
+using Aetheris.Fleet.Api;
 using Aetheris.Fleet.Configuration;
 using Aetheris.Fleet.Data;
 using Aetheris.Fleet.Data.Entities;
@@ -41,6 +42,8 @@ public sealed class ShipyardQueueTests
     private const string Enqueue = "/api/v1/fleet/shipyard/enqueue";
     private const string Cancel = "/api/v1/fleet/shipyard/cancel";
     private const string Disassemble = "/api/v1/fleet/ship/disassemble";
+    private const string Repair = "/api/v1/fleet/ship/repair";
+    private const int DamagedDriveCondition = 40;
     private const string Designs = "/api/v1/fleet/designs";
     private const string Catalog = "/api/v1/fleet/ship-catalog";
     private const string Ships = "/api/v1/fleet/ships";
@@ -360,6 +363,248 @@ public sealed class ShipyardQueueTests
             Assert.All(afterDisassembly.Credits.Values, amount => Assert.True(amount >= 0));
             Assert.True(afterDisassembly.Population >= 0);
         }
+    }
+
+    /// <summary>
+    /// A damaged ship is repaired through the shipyard queue: the repair takes a share of the cost of the assembly and the
+    /// whole parts that replace the damaged ones, a ship that is being repaired is neither repaired again nor taken apart,
+    /// and when the record ends the ship is whole, the damaged part it gave up is in the storage with its own condition,
+    /// and the destroyed part is not.
+    /// </summary>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
+    [Fact]
+    public async Task A_damaged_ship_is_repaired_through_the_queue_with_whole_parts_and_a_share_of_the_assembly_cost()
+    {
+        await ResetAsync();
+        await using PreparedYard yard = await PrepareAsync(OpenHull, shipyardLevel: 1);
+        long planetId = yard.Player.PlanetId;
+
+        await FundAsync(yard);
+        await AssemblyOfAsync(yard);
+
+        long shipId = await DamageTheShipAsync(yard);
+        Ledger before = await ReadLedgerInScopeAsync(yard.Player);
+
+        using (HttpResponseMessage shown = await yard.Player.Client.GetAsync($"{Ships}?planet_id={planetId}", Token))
+        {
+            using JsonDocument body = JsonDocument.Parse(await shown.Content.ReadAsStringAsync(Token));
+            JsonElement ship = body.RootElement.EnumerateArray().Single();
+            JsonElement estimate = ship.GetProperty("repair_estimate");
+
+            Assert.True(ship.GetProperty("damaged").GetBoolean());
+            Assert.Equal(1d, ship.GetProperty("hull_points").GetDouble());
+            Assert.True(estimate.GetProperty("can_repair").GetBoolean());
+            Assert.Equal(2, estimate.GetProperty("parts").GetArrayLength());
+            Assert.True(estimate.GetProperty("duration_seconds").GetInt64() >= 1);
+        }
+
+        using (HttpResponseMessage repaired = await SendAsync(yard.Player, Repair, new { ship_id = shipId }))
+        {
+            Assert.Equal(HttpStatusCode.OK, repaired.StatusCode);
+        }
+
+        ShipyardOrderEntity order;
+        List<ShipCostEntity> assemblyCosts;
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            FleetDbContext fleet = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
+            order = await fleet.ShipyardOrders.AsNoTracking()
+                .Include(entry => entry.CostIds)
+                .Include(entry => entry.PartIds)
+                .SingleAsync(entry => entry.PlanetId == planetId, Token);
+            assemblyCosts = await fleet.ShipCosts.AsNoTracking().Where(cost => cost.ShipId == shipId).ToListAsync(Token);
+        }
+
+        Assert.Equal(ShipyardOrderKinds.Repair, order.Kind);
+        Assert.Equal(shipId, order.RepairShipId);
+        Assert.Equal(2, order.PartIds.Sum(part => part.Quantity));
+        Assert.NotNull(order.FinishesAt);
+
+        FleetSettings settings;
+        ResourceKinds kinds;
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            settings = FleetSettings.From(scope.ServiceProvider.GetRequiredService<IGameConfig>());
+            kinds = await KindsAsync(scope.ServiceProvider);
+        }
+
+        Assert.NotEmpty(order.CostIds);
+
+        foreach (ShipyardOrderCostEntity cost in order.CostIds)
+        {
+            long assembled = assemblyCosts.Single(entry => entry.ResourceTypeId == cost.ResourceTypeId).Amount;
+
+            Assert.True(cost.Amount <= assembled);
+            Assert.True(cost.Amount >= ShipyardAssembly.Share(assembled, settings.RepairBase));
+        }
+
+        Ledger paid = await ReadLedgerInScopeAsync(yard.Player);
+
+        Assert.Equal(before.Population, paid.Population);
+        Assert.Equal(before.Parts[yard.DriveKey] - 1, paid.Parts[yard.DriveKey]);
+        Assert.Equal(before.Parts[yard.ReactorKey] - 1, paid.Parts[yard.ReactorKey]);
+
+        foreach (ShipyardOrderCostEntity cost in order.CostIds)
+        {
+            long taken = kinds.CurrencyIds.Contains(cost.ResourceTypeId)
+                ? before.Credits[cost.ResourceTypeId] - paid.Credits[cost.ResourceTypeId]
+                : before.Planet[cost.ResourceTypeId] - paid.Planet[cost.ResourceTypeId];
+
+            Assert.Equal(cost.Amount, taken);
+        }
+
+        using (HttpResponseMessage again = await SendAsync(yard.Player, Repair, new { ship_id = shipId }))
+        {
+            Assert.Equal("fleet_ship_under_repair", await TestAccounts.ReadErrorAsync(again));
+        }
+
+        using (HttpResponseMessage dismantled = await SendAsync(yard.Player, Disassemble, new { ship_id = shipId }))
+        {
+            Assert.Equal("fleet_ship_under_repair", await TestAccounts.ReadErrorAsync(dismantled));
+        }
+
+        await FinishAsync(planetId);
+
+        using IServiceScope after = _factory.Services.CreateScope();
+        ShipEntity whole = await after.ServiceProvider.GetRequiredService<FleetDbContext>().Ships.AsNoTracking()
+            .Include(entry => entry.ModuleIds)
+            .SingleAsync(entry => entry.Id == shipId, Token);
+        Dictionary<PartKey, long> stock = await ReadPartsAsync(after.ServiceProvider, planetId);
+
+        Assert.Null(whole.HullPoints);
+        Assert.Null(whole.ArmorPoints);
+        Assert.All(whole.ModuleIds, row => Assert.Equal(PartCondition.Full, row.ConditionPercent));
+        Assert.All(whole.ModuleIds, row => Assert.Equal(ShipModuleConditions.Intact, row.ConditionCode));
+        Assert.Equal(1, whole.ModuleIds.Count(row => row.PartTypeId == yard.DriveId));
+        Assert.Equal(1, stock[new PartKey(yard.DriveId, 1, false, DamagedDriveCondition)]);
+        Assert.DoesNotContain(stock.Keys, key => key.PartTypeId == yard.ReactorId && key.ConditionPercent < PartCondition.Full);
+        Assert.Equal(0, await after.ServiceProvider.GetRequiredService<FleetDbContext>().ShipyardOrders.CountAsync(entry => entry.PlanetId == planetId, Token));
+    }
+
+    /// <summary>
+    /// A cancelled repair returns everything it took, and the ship stays damaged. A ship that is not damaged is not
+    /// repaired, and a repair that lacks a whole part is refused before anything is taken.
+    /// </summary>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
+    [Fact]
+    public async Task A_cancelled_repair_returns_what_it_took_and_a_repair_without_parts_is_refused()
+    {
+        await ResetAsync();
+        await using PreparedYard yard = await PrepareAsync(OpenHull, shipyardLevel: 1);
+        long planetId = yard.Player.PlanetId;
+
+        await FundAsync(yard);
+        await AssemblyOfAsync(yard);
+
+        long wholeShipId;
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            wholeShipId = (await scope.ServiceProvider.GetRequiredService<FleetDbContext>().Ships.AsNoTracking().SingleAsync(entry => entry.PlanetId == planetId, Token)).Id;
+        }
+
+        using (HttpResponseMessage whole = await SendAsync(yard.Player, Repair, new { ship_id = wholeShipId }))
+        {
+            Assert.Equal("fleet_ship_not_damaged", await TestAccounts.ReadErrorAsync(whole));
+        }
+
+        long shipId = await DamageTheShipAsync(yard);
+        Ledger before = await ReadLedgerInScopeAsync(yard.Player);
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ProductionDbContext>().PartStocks
+                .Where(entry => entry.PlanetId == planetId && entry.PartTypeId == yard.DriveId && entry.ConditionPercent == PartCondition.Full)
+                .ExecuteDeleteAsync(Token);
+        }
+
+        using (HttpResponseMessage lacking = await SendAsync(yard.Player, Repair, new { ship_id = shipId }))
+        {
+            Assert.Equal("fleet_repair_part_missing", await TestAccounts.ReadErrorAsync(lacking));
+        }
+
+        Ledger untouched = await ReadLedgerInScopeAsync(yard.Player);
+
+        Assert.Equal(before.Population, untouched.Population);
+        EqualAmounts(before.Planet, untouched.Planet);
+        EqualAmounts(before.Credits, untouched.Credits);
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<PartStockService>().AddAsync(
+                planetId,
+                [new PartStackAdded(yard.DriveKey.PartTypeId, yard.DriveKey.MarkLevel, false, PartCondition.Full, StockQuantity)],
+                Token);
+        }
+
+        Ledger ready = await ReadLedgerInScopeAsync(yard.Player);
+
+        using (HttpResponseMessage repaired = await SendAsync(yard.Player, Repair, new { ship_id = shipId }))
+        {
+            Assert.Equal(HttpStatusCode.OK, repaired.StatusCode);
+        }
+
+        long orderId;
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            orderId = (await scope.ServiceProvider.GetRequiredService<FleetDbContext>().ShipyardOrders.AsNoTracking().SingleAsync(entry => entry.PlanetId == planetId, Token)).Id;
+        }
+
+        using (HttpResponseMessage cancelled = await SendAsync(yard.Player, Cancel, new { order_id = orderId }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        }
+
+        Ledger back = await ReadLedgerInScopeAsync(yard.Player);
+
+        Assert.Equal(ready.Population, back.Population);
+        EqualAmounts(ready.Planet, back.Planet);
+        EqualAmounts(ready.Credits, back.Credits);
+        EqualAmounts(ready.Parts, back.Parts);
+
+        using IServiceScope after = _factory.Services.CreateScope();
+        ShipEntity still = await after.ServiceProvider.GetRequiredService<FleetDbContext>().Ships.AsNoTracking().SingleAsync(entry => entry.Id == shipId, Token);
+
+        Assert.Equal(1d, still.HullPoints);
+    }
+
+    /// <summary>
+    /// Assembles one ship of the prepared project and waits for it.
+    /// </summary>
+    private async Task AssemblyOfAsync(PreparedYard yard)
+    {
+        using HttpResponseMessage queued = await SendAsync(yard.Player, Enqueue, new { planet_id = yard.Player.PlanetId, design_id = yard.DesignId });
+
+        Assert.Equal(HttpStatusCode.OK, queued.StatusCode);
+        await FinishAsync(yard.Player.PlanetId);
+    }
+
+    /// <summary>
+    /// Damages the only ship of the body the way a battle does: a hull of one point, a drive at forty per cent and a
+    /// destroyed reactor.
+    /// </summary>
+    /// <returns>The ship.</returns>
+    private async Task<long> DamageTheShipAsync(PreparedYard yard)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        FleetDbContext fleet = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
+        ShipEntity ship = await fleet.Ships
+            .Include(entry => entry.ModuleIds)
+            .SingleAsync(entry => entry.PlanetId == yard.Player.PlanetId, Token);
+        ShipModuleEntity drive = ship.ModuleIds.Single(row => row.PartTypeId == yard.DriveId);
+        ShipModuleEntity reactor = ship.ModuleIds.Single(row => row.PartTypeId == yard.ReactorId);
+
+        ship.HullPoints = 1;
+        drive.ConditionPercent = DamagedDriveCondition;
+        drive.ConditionCode = ShipModuleConditions.Damaged;
+        reactor.ConditionPercent = 0;
+        reactor.ConditionCode = ShipModuleConditions.Destroyed;
+        await fleet.SaveChangesAsync(Token);
+
+        return ship.Id;
     }
 
     /// <summary>

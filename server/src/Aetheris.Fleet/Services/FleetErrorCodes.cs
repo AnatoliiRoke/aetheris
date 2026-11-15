@@ -78,6 +78,15 @@ public static class FleetErrorCodes
     /// <summary>The body lacks the parts of the exact stacks the project names.</summary>
     public const string PartMissing = "fleet_part_missing";
 
+    /// <summary>The body lacks the whole parts a repair replaces the damaged ones with (task 00066).</summary>
+    public const string RepairPartMissing = "fleet_repair_part_missing";
+
+    /// <summary>The ship is not damaged, so there is nothing to repair (task 00066).</summary>
+    public const string ShipNotDamaged = "fleet_ship_not_damaged";
+
+    /// <summary>The ship is being repaired: it neither joins a fleet nor is taken apart until the repair ends (task 00066).</summary>
+    public const string ShipUnderRepair = "fleet_ship_under_repair";
+
     /// <summary>The body has fewer inhabitants than the crew of the ship.</summary>
     public const string CrewShort = "fleet_crew_short";
 

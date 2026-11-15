@@ -51,6 +51,13 @@ public static class CombatEndpoints
             CancellationToken cancellationToken) =>
             Results.Json(await play.SegmentAsync(PlayerId(user), battleId, cycle, cancellationToken).ConfigureAwait(false), CombatJson.Options));
 
+        combat.MapGet("/scenarios/{fleetId:long}", async (
+            long fleetId,
+            ClaimsPrincipal user,
+            ScenarioService scenarios,
+            CancellationToken cancellationToken) =>
+            Results.Json(await scenarios.GetAsync(PlayerId(user), fleetId, cancellationToken).ConfigureAwait(false), CombatJson.Options));
+
         return endpoints;
     }
 

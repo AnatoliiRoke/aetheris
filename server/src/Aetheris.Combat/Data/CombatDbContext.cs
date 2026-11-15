@@ -19,6 +19,8 @@ public sealed class CombatDbContext : DbContext
     /// <summary>The length of a state, a phase or a role.</summary>
     private const int StateLength = 32;
 
+    private const int OperatorLength = 2;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="CombatDbContext"/> class.
     /// </summary>
@@ -61,6 +63,24 @@ public sealed class CombatDbContext : DbContext
     /// <summary>Gets what the ships carry into the battles (task 00065).</summary>
     public DbSet<CombatShipHoldEntity> ShipHolds => Set<CombatShipHoldEntity>();
 
+    /// <summary>Gets the conditions of the rules of the scenarios (task 00067).</summary>
+    public DbSet<ScenarioConditionEntity> ScenarioConditions => Set<ScenarioConditionEntity>();
+
+    /// <summary>Gets the actions of the rules of the scenarios (task 00067).</summary>
+    public DbSet<ScenarioActionEntity> ScenarioActions => Set<ScenarioActionEntity>();
+
+    /// <summary>Gets the templates of the scenarios (task 00067).</summary>
+    public DbSet<ScenarioTemplateEntity> ScenarioTemplates => Set<ScenarioTemplateEntity>();
+
+    /// <summary>Gets the rules of the templates (task 00067).</summary>
+    public DbSet<ScenarioTemplateRuleEntity> ScenarioTemplateRules => Set<ScenarioTemplateRuleEntity>();
+
+    /// <summary>Gets the scenarios of the fleets (task 00067).</summary>
+    public DbSet<CombatScenarioEntity> Scenarios => Set<CombatScenarioEntity>();
+
+    /// <summary>Gets the rules of the scenarios of the fleets (task 00067).</summary>
+    public DbSet<CombatScenarioRuleEntity> ScenarioRules => Set<CombatScenarioRuleEntity>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,8 +88,48 @@ public sealed class CombatDbContext : DbContext
 
         Configure(modelBuilder.Entity<TargetRuleEntity>(), "target_rule");
         Configure(modelBuilder.Entity<BehaviorEntity>(), "behavior");
+        Configure(modelBuilder.Entity<ScenarioConditionEntity>(), "scenario_condition");
+        Configure(modelBuilder.Entity<ScenarioActionEntity>(), "scenario_action");
+        Configure(modelBuilder.Entity<ScenarioTemplateEntity>(), "scenario_template");
+        ConfigureScenarios(modelBuilder);
         ConfigureBattles(modelBuilder);
         SnakeCaseNames.Apply(modelBuilder);
+    }
+
+    private static void ConfigureScenarios(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ScenarioTemplateRuleEntity>(entity =>
+        {
+            entity.ToTable("scenario_template_rule");
+            entity.Property(row => row.ConditionCode).HasMaxLength(CodeLength);
+            entity.Property(row => row.ActionCode).HasMaxLength(CodeLength);
+            entity.Property(row => row.Operator).HasMaxLength(OperatorLength);
+            entity.Property(row => row.ActionParamsJson).HasColumnType("jsonb");
+            entity.HasIndex(row => new { row.TemplateId, row.Position }).IsUnique();
+            entity.HasOne<ScenarioTemplateEntity>().WithMany().HasForeignKey(row => row.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint("ck_scenario_template_rule_operator", "operator IN ('<','<=','>','>=','=')"));
+        });
+
+        modelBuilder.Entity<CombatScenarioEntity>(entity =>
+        {
+            entity.ToTable("combat_scenario");
+            entity.HasKey(row => row.FleetId);
+            entity.Property(row => row.FleetId).ValueGeneratedNever();
+            entity.Property(row => row.TemplateCode).HasMaxLength(CodeLength);
+        });
+
+        modelBuilder.Entity<CombatScenarioRuleEntity>(entity =>
+        {
+            entity.ToTable("combat_scenario_rule");
+            entity.Property(row => row.ConditionCode).HasMaxLength(CodeLength);
+            entity.Property(row => row.ActionCode).HasMaxLength(CodeLength);
+            entity.Property(row => row.Operator).HasMaxLength(OperatorLength);
+            entity.Property(row => row.ActionParamsJson).HasColumnType("jsonb");
+            entity.HasIndex(row => new { row.FleetId, row.Position }).IsUnique();
+            entity.HasIndex(row => row.FleetId);
+            entity.HasOne<CombatScenarioEntity>().WithMany().HasForeignKey(row => row.FleetId).OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint("ck_combat_scenario_rule_operator", "operator IN ('<','<=','>','>=','=')"));
+        });
     }
 
     private static void ConfigureBattles(ModelBuilder modelBuilder)

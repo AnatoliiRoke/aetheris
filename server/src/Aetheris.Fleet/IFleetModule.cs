@@ -45,6 +45,16 @@ public interface IFleetModule
     Task<FleetFacts> GetFleetFactsAsync(string playerId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Writes the end of a battle into the fleets (task 00066): the destroyed ships are gone with their crews, the
+    /// survivors keep what is left of their hull, armor and parts, the holds and the debris are written, and a fleet
+    /// without ships is gone. It joins the transaction of the caller.
+    /// </summary>
+    /// <param name="result">What is left of the ships, the holds and the salvage.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>What the battle did to every player.</returns>
+    Task<BattleConsequences> ApplyBattleResultAsync(BattleResult result, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads fleets with their ships for a battle (task 00064): the owner, the name and the ships
     /// in two queries, whatever the number of the fleets. A fleet that does not exist is skipped.
     /// </summary>

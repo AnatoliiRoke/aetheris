@@ -676,6 +676,7 @@ export function fakeFleetApi(overrides: Partial<FleetApi> = {}): FleetApi {
     cancelShipyard: vi.fn(async () => emptyShipyard()),
     ships: vi.fn(async () => [] as FinishedShip[]),
     disassembleShip: vi.fn(async () => emptyShipyard()),
+    repairShip: vi.fn(async () => emptyShipyard()),
     fleets: vi.fn(async () => sampleFleetsView()),
     createFleet: vi.fn(async () => sampleFleetsView()),
     addFleetShips: vi.fn(async () => sampleFleetsView()),

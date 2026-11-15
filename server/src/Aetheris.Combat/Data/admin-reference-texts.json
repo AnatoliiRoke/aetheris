@@ -7,6 +7,18 @@
     "uk": "Поведінки",
     "en": "Behaviors"
   },
+  "admin.reference.scenario_condition.title": {
+    "uk": "Умови сценаріїв",
+    "en": "Scenario conditions"
+  },
+  "admin.reference.scenario_action.title": {
+    "uk": "Дії сценаріїв",
+    "en": "Scenario actions"
+  },
+  "admin.reference.scenario_template.title": {
+    "uk": "Шаблони сценаріїв",
+    "en": "Scenario templates"
+  },
   "admin.reference.field.name": {
     "uk": "Назва",
     "en": "Name"

@@ -478,7 +478,7 @@ public sealed partial class BattleStartTests : IAsyncLifetime
         Assert.Equal(1, drive.Quantity);
         Assert.NotNull(drive.SlotPriority);
 
-        ShipStateBuilder builder = new(fleets, services.GetRequiredService<IProductionModule>());
+        ShipStateBuilder builder = new(fleets, services.GetRequiredService<IProductionModule>(), services.GetRequiredService<Aetheris.World.IWorldModule>());
         IReadOnlyList<Aetheris.Combat.Engine.ShipState> states = await builder.BuildAsync([ship.ShipId, long.MaxValue], Token);
 
         Aetheris.Combat.Engine.ShipState state = Assert.Single(states);

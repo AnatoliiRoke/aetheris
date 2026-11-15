@@ -13,6 +13,7 @@ import type { QueueEntry } from '../QueueItem';
 import { deadlineFor, formatDuration, formatNumber, reasonText, requirementText } from '../planetText';
 import { noticeFromError, type Notice } from '../screenNotice';
 import { AssemblyCosts } from './AssemblyCosts';
+import { ShipyardRepair } from './ShipyardRepair';
 import { groupShipsByClass } from './shipyardGroups';
 import { needsNormalDrive } from './shipyardParts';
 
@@ -84,7 +85,7 @@ export function ShipyardWork({
   const hasYard = yard.planetBuildingId !== null && yard.level > 0;
   const entries: QueueEntry[] = yard.orders.map((order) => ({
     id: order.id,
-    title: order.title,
+    title: order.kind === 'repair' ? t('shipyard.repairOrderTitle', { name: order.title }) : order.title,
     underWay: order.underWay,
     deadline: deadlineFor(yard.gameNow, yard.timeMultiplier, order.finishesAt, receivedAt ?? Date.now()),
     durationSeconds: order.durationSeconds / multiplier,
@@ -137,6 +138,14 @@ export function ShipyardWork({
           </div>
         )
       ) : null}
+
+      <ShipyardRepair
+        busy={busy}
+        hasYard={hasYard}
+        multiplier={multiplier}
+        onRepair={(shipId) => void run(() => fleet.repairShip(shipId, yard.planetBuildingId), t('shipyard.repairQueued'))}
+        ships={yard.ships}
+      />
 
       <section aria-labelledby="shipyard-ships" className="panel">
         <div className="panel__head">

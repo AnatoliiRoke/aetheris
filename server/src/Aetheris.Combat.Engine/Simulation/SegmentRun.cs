@@ -84,11 +84,19 @@ internal sealed partial class SegmentRun
         public double Repair;
         public double Missiles;
         public double Magazine;
+        public double CollectSpeed;
         public string KindName;
         public string DamageKindName;
         public int AccuracyStart;
         public int AccuracyCount;
         public bool DestructionLogged;
+    }
+
+    private struct SalvageRow
+    {
+        public int ShipIndex;
+        public long SourceShipId;
+        public double Quantity;
     }
 
     private struct SimShip
@@ -124,6 +132,9 @@ internal sealed partial class SegmentRun
         public bool Destroyed;
         public bool Left;
         public bool IsCarrier;
+        public bool IsCollector;
+        public double HoldFree;
+        public double DebrisMassPerUnit;
         public double OffsetX;
         public double OffsetY;
         public double OffsetZ;
@@ -299,6 +310,7 @@ internal sealed partial class SegmentRun
     private int _accuracyCount;
     private int _pendingFromSquadron;
     private readonly List<DebrisState> _debris = [];
+    private readonly List<SalvageRow> _salvage = [];
 
     private SegmentRun(BattleState state, SegmentInput input, CombatSettings settings)
     {
@@ -356,6 +368,7 @@ internal sealed partial class SegmentRun
         ResolveInstants(_droneInstants, _droneInstantCount);
         BalancePower();
         Retreat();
+        CollectDebris();
         WriteTrack(tick);
         CompactShots();
     }

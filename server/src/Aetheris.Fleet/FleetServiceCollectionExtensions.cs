@@ -40,6 +40,7 @@ public static class FleetServiceCollectionExtensions
         services.AddScoped<FleetFormationService>();
         services.AddScoped<FleetBattleReadService>();
         services.AddScoped<BattleFormationService>();
+        services.AddScoped<BattleResultService>();
         services.AddScoped<FlightPlanService>();
         services.AddScoped<FleetBootstrapService>();
         services.AddScoped<FleetExtractionService>();
@@ -85,6 +86,7 @@ public static class FleetServiceCollectionExtensions
         services.AddCommand<EnqueueShipyardCommand>();
         services.AddCommand<CancelShipyardCommand>();
         services.AddCommand<DisassembleShipCommand>();
+        services.AddCommand<RepairShipCommand>();
         services.AddCommand<CreateFleetCommand>();
         services.AddCommand<AddFleetShipsCommand>();
         services.AddCommand<RemoveFleetShipsCommand>();

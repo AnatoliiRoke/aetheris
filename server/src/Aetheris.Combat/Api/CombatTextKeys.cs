@@ -17,6 +17,24 @@ public static class CombatTextKeys
     /// <summary>The prefix of the localisation keys of a behavior.</summary>
     public const string Behavior = "combat.behavior";
 
+    /// <summary>The group of the counter of the codes of the conditions of the scenarios (task 00067).</summary>
+    public const string ScenarioConditionGroup = "scenario_condition";
+
+    /// <summary>The group of the counter of the codes of the actions of the scenarios (task 00067).</summary>
+    public const string ScenarioActionGroup = "scenario_action";
+
+    /// <summary>The group of the counter of the codes of the templates of the scenarios (task 00067).</summary>
+    public const string ScenarioTemplateGroup = "scenario_template";
+
+    /// <summary>The prefix of the text keys of the conditions (task 00067).</summary>
+    public const string ScenarioCondition = "combat.scenario_condition";
+
+    /// <summary>The prefix of the text keys of the actions (task 00067).</summary>
+    public const string ScenarioAction = "combat.scenario_action";
+
+    /// <summary>The prefix of the text keys of the templates (task 00067).</summary>
+    public const string ScenarioTemplate = "combat.scenario_template";
+
     /// <summary>
     /// Builds the key of the name of a row.
     /// </summary>

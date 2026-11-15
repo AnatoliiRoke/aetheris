@@ -902,6 +902,10 @@ namespace Aetheris.Fleet.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<double?>("ArmorPoints")
+                        .HasColumnType("double precision")
+                        .HasColumnName("armor_points");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -909,6 +913,10 @@ namespace Aetheris.Fleet.Data.Migrations
                     b.Property<long>("Crew")
                         .HasColumnType("bigint")
                         .HasColumnName("crew");
+
+                    b.Property<double?>("HullPoints")
+                        .HasColumnType("double precision")
+                        .HasColumnName("hull_points");
 
                     b.Property<long>("PlanetId")
                         .HasColumnType("bigint")
@@ -948,7 +956,11 @@ namespace Aetheris.Fleet.Data.Migrations
 
                     b.ToTable("ship", null, t =>
                         {
+                            t.HasCheckConstraint("ck_ship_armor_points", "armor_points IS NULL OR armor_points >= 0");
+
                             t.HasCheckConstraint("ck_ship_crew", "crew >= 0");
+
+                            t.HasCheckConstraint("ck_ship_hull_points", "hull_points IS NULL OR hull_points >= 0");
                         });
                 });
 
@@ -1115,6 +1127,14 @@ namespace Aetheris.Fleet.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finishes_at");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("build")
+                        .HasColumnName("kind");
+
                     b.Property<long>("PlanetBuildingId")
                         .HasColumnType("bigint")
                         .HasColumnName("planet_building_id");
@@ -1141,6 +1161,10 @@ namespace Aetheris.Fleet.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("quantity");
 
+                    b.Property<long?>("RepairShipId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("repair_ship_id");
+
                     b.Property<long>("ShipDesignId")
                         .HasColumnType("bigint")
                         .HasColumnName("ship_design_id");
@@ -1159,6 +1183,11 @@ namespace Aetheris.Fleet.Data.Migrations
                     b.HasIndex("PlayerId")
                         .HasDatabaseName("ix_shipyard_order_player_id");
 
+                    b.HasIndex("RepairShipId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_shipyard_order_repair_ship_id")
+                        .HasFilter("repair_ship_id IS NOT NULL");
+
                     b.HasIndex("ShipDesignId")
                         .HasDatabaseName("ix_shipyard_order_ship_design_id");
 
@@ -1172,6 +1201,8 @@ namespace Aetheris.Fleet.Data.Migrations
 
                             t.HasCheckConstraint("ck_shipyard_order_duration", "base_duration_seconds >= 1");
 
+                            t.HasCheckConstraint("ck_shipyard_order_kind", "kind IN ('build', 'repair')");
+
                             t.HasCheckConstraint("ck_shipyard_order_position", "position >= 1");
 
                             t.HasCheckConstraint("ck_shipyard_order_produced", "produced_quantity >= 0");
@@ -1179,6 +1210,8 @@ namespace Aetheris.Fleet.Data.Migrations
                             t.HasCheckConstraint("ck_shipyard_order_produced_within", "produced_quantity <= quantity");
 
                             t.HasCheckConstraint("ck_shipyard_order_quantity", "quantity >= 1");
+
+                            t.HasCheckConstraint("ck_shipyard_order_repair_ship", "(kind = 'repair') = (repair_ship_id IS NOT NULL)");
                         });
                 });
 

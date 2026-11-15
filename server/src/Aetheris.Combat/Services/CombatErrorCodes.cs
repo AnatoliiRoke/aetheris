@@ -34,4 +34,22 @@ public static class CombatErrorCodes
 
     /// <summary>The player gives orders more often than the settings allow.</summary>
     public const string OrderTooSoon = "combat_order_too_soon";
+
+    /// <summary>A rule of a scenario names a condition, an action, a parameter or a number that cannot be used (task 00067).</summary>
+    public const string ScenarioRuleInvalid = "combat_scenario_rule_invalid";
+
+    /// <summary>The scenario has more rules than the settings allow (task 00067).</summary>
+    public const string ScenarioRuleLimit = "combat_scenario_rule_limit";
+
+    /// <summary>The scenario was saved by someone else since the player read it (task 00067).</summary>
+    public const string ScenarioConflict = "combat_scenario_conflict";
+
+    /// <summary>The template of a scenario does not exist or is archived (task 00067).</summary>
+    public const string ScenarioTemplateUnknown = "combat_scenario_template_unknown";
+
+    /// <summary>The scenario was checked a moment ago; the next check waits (task 00067).</summary>
+    public const string ScenarioCheckTooSoon = "combat_scenario_check_too_soon";
+
+    /// <summary>The fleet cannot be checked: it has no ships (task 00067).</summary>
+    public const string ScenarioFleetEmpty = "combat_scenario_fleet_empty";
 }

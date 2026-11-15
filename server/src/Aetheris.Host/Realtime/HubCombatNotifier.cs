@@ -6,12 +6,12 @@ using Microsoft.AspNetCore.SignalR;
 namespace Aetheris.Host.Realtime;
 
 /// <summary>
-/// Sends the events of a battle to the players who stand in it (task 00065), over the group every player
+/// Sends the events of a fight to the players who stand in it (task 00065), over the group every player
 /// joins when the connection opens.
 /// </summary>
 /// <remarks>
-/// The event goes out only after the transaction that changed the battle is committed, so a client that
-/// reads the battle on the event never sees the old state. The event is not put in the queue of the
+/// The event goes out only after the transaction that changed the fight is committed, so a client that
+/// reads the fight on the event never sees the old state. The event is not put in the queue of the
 /// publisher, which nobody reads: it only takes a sequence number from it.
 /// </remarks>
 public sealed class HubCombatNotifier : ICombatNotifier

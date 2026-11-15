@@ -39,6 +39,8 @@ public sealed record ShipyardViewDto(
 /// <param name="Costs">The resources the record paid for, for the whole batch.</param>
 /// <param name="Quantity">How many ships the record assembles.</param>
 /// <param name="ProducedQuantity">How many ships of the record are already finished.</param>
+/// <param name="Kind">The kind of the record: <c>build</c> or <c>repair</c> (task 00066).</param>
+/// <param name="RepairShipId">The ship a repair record repairs, or <see langword="null"/> for an assembly (task 00066).</param>
 public sealed record ShipyardOrderDto(
     long Id,
     long DesignId,
@@ -49,7 +51,9 @@ public sealed record ShipyardOrderDto(
     long DurationSeconds,
     IReadOnlyList<ShipyardCostDto> Costs,
     long Quantity,
-    long ProducedQuantity);
+    long ProducedQuantity,
+    string Kind = "build",
+    long? RepairShipId = null);
 
 /// <summary>
 /// A project as the shipyard shows it: the cost, the time and why it can or cannot be queued.
@@ -131,6 +135,11 @@ public sealed record ShipyardPartDto(
 /// <param name="UpkeepPerHour">The credits the ship costs per hour. Zero until the modelling fills the characteristic.</param>
 /// <param name="Modules">The parts of the ship.</param>
 /// <param name="FleetId">The fleet the ship is in, or <see langword="null"/> when the ship is free (task 00040).</param>
+/// <param name="HullPoints">The hull left after a battle, or <see langword="null"/> for a whole hull (task 00066).</param>
+/// <param name="ArmorPoints">The armor left after a battle, or <see langword="null"/> for a whole armor (task 00066).</param>
+/// <param name="Damaged">Whether the hull, the armor or a part is damaged (task 00066).</param>
+/// <param name="UnderRepair">Whether the ship is in a repair record of the shipyard queue (task 00066).</param>
+/// <param name="RepairEstimate">What the repair takes, for a damaged ship that is not under repair, or <see langword="null"/>.</param>
 public sealed record ShipDto(
     long Id,
     long PlanetId,
@@ -142,4 +151,24 @@ public sealed record ShipDto(
     long Crew,
     decimal UpkeepPerHour,
     IReadOnlyList<ShipyardPartDto> Modules,
-    long? FleetId = null);
+    long? FleetId = null,
+    double? HullPoints = null,
+    double? ArmorPoints = null,
+    bool Damaged = false,
+    bool UnderRepair = false,
+    ShipRepairEstimateDto? RepairEstimate = null);
+
+/// <summary>
+/// What the repair of a damaged ship takes and whether it can be queued now (task 00066).
+/// </summary>
+/// <param name="Costs">The resources and the credits the repair takes.</param>
+/// <param name="Parts">The whole parts that replace the damaged ones, with how many the body has.</param>
+/// <param name="DurationSeconds">The time the repair would take if it started now, in game seconds.</param>
+/// <param name="CanRepair">Whether the repair can be queued now.</param>
+/// <param name="ReasonCode">Why it cannot, or <see langword="null"/> when it can.</param>
+public sealed record ShipRepairEstimateDto(
+    IReadOnlyList<ShipyardCostDto> Costs,
+    IReadOnlyList<ShipyardPartDto> Parts,
+    long DurationSeconds,
+    bool CanRepair,
+    string? ReasonCode);

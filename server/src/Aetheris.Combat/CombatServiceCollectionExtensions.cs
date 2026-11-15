@@ -39,16 +39,23 @@ public static class CombatServiceCollectionExtensions
         services.AddScoped<BattleSetupService>();
         services.AddScoped<BattleStateStore>();
         services.AddScoped<ShipStateBuilder>();
-        services.TryAddScoped<ICombatResultSink, NoConsequencesSink>();
+        services.AddScoped<ICombatResultSink, CombatResultSink>();
         services.TryAddScoped<ICombatNotifier, SilentCombatNotifier>();
         services.AddScoped<CombatCycleService>();
         services.AddScoped<CombatPlayService>();
+        services.AddScoped<ScenarioService>();
+        services.AddScoped<FormationSwitcher>();
+        services.AddScoped<ScenarioDriver>();
+        services.AddScoped<ScenarioCheckService>();
         services.AddCommand<GiveCombatOrdersCommand>();
         services.AddCommand<ReadyCombatCommand>();
         services.AddCommand<SwitchCombatFormationCommand>();
         services.AddCommand<SplitCombatHoldCommand>();
         services.AddCommand<ChangeCombatSquadronsCommand>();
         services.AddCommand<SaveCombatFormationCommand>();
+        services.AddCommand<SaveCombatScenarioCommand>();
+        services.AddCommand<ApplyCombatScenarioTemplateCommand>();
+        services.AddCommand<CheckCombatScenarioCommand>();
         services.AddScoped<ICombatCycleService>(serviceProvider => serviceProvider.GetRequiredService<CombatCycleService>());
         services.AddScoped<IScheduledEventHandler, PhaseEndHandler>();
 
@@ -84,6 +91,9 @@ public static class CombatServiceCollectionExtensions
 
         return secured
             .MapAdminReference<CombatReferenceAdminService>(CombatReferenceAdminService.TargetRuleDescriptor)
-            .MapAdminReference<CombatReferenceAdminService>(CombatReferenceAdminService.BehaviorDescriptor);
+            .MapAdminReference<CombatReferenceAdminService>(CombatReferenceAdminService.BehaviorDescriptor)
+            .MapAdminReference<CombatReferenceAdminService>(CombatReferenceAdminService.ScenarioConditionDescriptor)
+            .MapAdminReference<CombatReferenceAdminService>(CombatReferenceAdminService.ScenarioActionDescriptor)
+            .MapAdminReference<CombatReferenceAdminService>(CombatReferenceAdminService.ScenarioTemplateDescriptor);
     }
 }

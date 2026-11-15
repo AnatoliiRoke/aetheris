@@ -138,7 +138,7 @@ public static class LogTypes
     /// <summary>A shield fell from above zero to zero.</summary>
     public const string ShieldDown = "shield_down";
 
-    /// <summary>Debris was picked up. The collection itself belongs to a later task, so the engine does not emit this line.</summary>
+    /// <summary>Debris was picked up in full by a collector (task 00066).</summary>
     public const string DebrisCollected = "debris_collected";
 }
 

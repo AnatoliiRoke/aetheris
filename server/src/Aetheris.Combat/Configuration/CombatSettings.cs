@@ -38,6 +38,7 @@ public sealed class CombatSettings
         int squadronMax,
         int formationMax,
         double debrisShare,
+        double debrisCollectRadius,
         int commanderExperience,
         int orderIntervalSeconds,
         int scenarioRuleMax,
@@ -47,7 +48,10 @@ public sealed class CombatSettings
         double worldToFieldScale,
         int joinRadius,
         int routePointsMax,
-        int shipSpacing)
+        int shipSpacing,
+        int scenarioCheckIntervalSeconds,
+        double scenarioCheckWeakerShare,
+        double scenarioCheckStrongerShare)
     {
         DeploySeconds = deploySeconds;
         PauseSeconds = pauseSeconds;
@@ -69,6 +73,7 @@ public sealed class CombatSettings
         SquadronMax = squadronMax;
         FormationMax = formationMax;
         DebrisShare = debrisShare;
+        DebrisCollectRadius = debrisCollectRadius;
         CommanderExperience = commanderExperience;
         OrderIntervalSeconds = orderIntervalSeconds;
         ScenarioRuleMax = scenarioRuleMax;
@@ -79,6 +84,9 @@ public sealed class CombatSettings
         JoinRadius = joinRadius;
         RoutePointsMax = routePointsMax;
         ShipSpacing = shipSpacing;
+        ScenarioCheckIntervalSeconds = scenarioCheckIntervalSeconds;
+        ScenarioCheckWeakerShare = scenarioCheckWeakerShare;
+        ScenarioCheckStrongerShare = scenarioCheckStrongerShare;
     }
 
     /// <summary>Gets how long the deployment phase lasts, in game seconds.</summary>
@@ -138,6 +146,9 @@ public sealed class CombatSettings
     /// <summary>Gets how many formations one fleet may hold.</summary>
     public int FormationMax { get; }
 
+    /// <summary>Gets how near to a piece of debris a collector must be to pick it up, in field units.</summary>
+    public double DebrisCollectRadius { get; }
+
     /// <summary>Gets the share of a destroyed hull that becomes debris.</summary>
     public double DebrisShare { get; }
 
@@ -171,6 +182,15 @@ public sealed class CombatSettings
     /// <summary>Gets how far apart the ships of a squadron stand at the deployment, in field units.</summary>
     public int ShipSpacing { get; }
 
+    /// <summary>Gets the least time between two checks of the scenario of one fleet, in game seconds.</summary>
+    public int ScenarioCheckIntervalSeconds { get; }
+
+    /// <summary>Gets the share of the ships of the fleet the weaker test opponent has.</summary>
+    public double ScenarioCheckWeakerShare { get; }
+
+    /// <summary>Gets the share of the ships of the fleet the stronger test opponent has.</summary>
+    public double ScenarioCheckStrongerShare { get; }
+
     /// <summary>
     /// Reads every combat parameter.
     /// </summary>
@@ -202,6 +222,7 @@ public sealed class CombatSettings
             Whole(config, CombatConfigKeys.SquadronMax),
             Whole(config, CombatConfigKeys.FormationMax),
             Fraction(config, CombatConfigKeys.DebrisShare),
+            Fraction(config, CombatConfigKeys.DebrisCollectRadius),
             Whole(config, CombatConfigKeys.CommanderExperience),
             Whole(config, CombatConfigKeys.OrderIntervalSeconds),
             Whole(config, CombatConfigKeys.ScenarioRuleMax),
@@ -211,7 +232,10 @@ public sealed class CombatSettings
             Fraction(config, CombatConfigKeys.WorldToFieldScale),
             Whole(config, CombatConfigKeys.JoinRadius),
             Whole(config, CombatConfigKeys.RoutePointsMax),
-            Whole(config, CombatConfigKeys.ShipSpacing));
+            Whole(config, CombatConfigKeys.ShipSpacing),
+            Whole(config, CombatConfigKeys.ScenarioCheckIntervalSeconds),
+            Fraction(config, CombatConfigKeys.ScenarioCheckWeakerShare),
+            Fraction(config, CombatConfigKeys.ScenarioCheckStrongerShare));
 
         if (settings.TickMilliseconds <= 0
             || (long)settings.SegmentSeconds * MillisecondsPerSecond % settings.TickMilliseconds != 0)
@@ -248,6 +272,7 @@ public sealed class CombatSettings
             SquadronMax,
             FormationMax,
             DebrisShare,
+            DebrisCollectRadius,
             CommanderExperience,
             OrderIntervalSeconds,
             ScenarioRuleMax,

@@ -581,6 +581,16 @@ public sealed class FleetCargoService
     }
 
     /// <summary>
+    /// Counts the cargo of a fleet again from the holds of its ships. The caller saves the context (task 00066).
+    /// </summary>
+    /// <param name="fleetId">The fleet.</param>
+    /// <param name="now">The moment of game time.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>A task that completes when the rows are staged.</returns>
+    public Task RecountFleetAsync(long fleetId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RecountAsync(fleetId, now, cancellationToken);
+
+    /// <summary>
     /// Counts the cargo of the fleet again from the holds of its ships: the fleet carries what its ships carry.
     /// </summary>
     private async Task RecountAsync(long fleetId, DateTimeOffset now, CancellationToken cancellationToken)

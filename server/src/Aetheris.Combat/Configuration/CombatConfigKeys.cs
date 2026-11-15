@@ -71,6 +71,9 @@ public static class CombatConfigKeys
     /// <summary>The share of the resources of a destroyed hull that becomes debris.</summary>
     public const string DebrisShare = "combat.debris_share";
 
+    /// <summary>How near to a piece of debris a collector must be to pick it up, in field units.</summary>
+    public const string DebrisCollectRadius = "combat.debris_collect_radius";
+
     /// <summary>The experience a commander gains for one engagement. Zero until the academy exists.</summary>
     public const string CommanderExperience = "combat.commander_xp_per_battle";
 
@@ -101,6 +104,15 @@ public static class CombatConfigKeys
     /// <summary>How far apart the ships of a squadron stand at the deployment.</summary>
     public const string ShipSpacing = "combat.ship_spacing";
 
+    /// <summary>The least time between two checks of the scenario of one fleet, in game seconds (task 00067).</summary>
+    public const string ScenarioCheckIntervalSeconds = "combat.scenario_check_interval_seconds";
+
+    /// <summary>The share of the ships of the fleet the weaker test opponent has (task 00067).</summary>
+    public const string ScenarioCheckWeakerShare = "combat.scenario_check_weaker_share";
+
+    /// <summary>The share of the ships of the fleet the stronger test opponent has, above one (task 00067).</summary>
+    public const string ScenarioCheckStrongerShare = "combat.scenario_check_stronger_share";
+
     /// <summary>
     /// The keys whose stored text is a fraction. The other keys are whole numbers.
     /// </summary>
@@ -115,9 +127,12 @@ public static class CombatConfigKeys
         DistanceFalloff,
         TargetSpeedFalloff,
         DebrisShare,
+        DebrisCollectRadius,
         ForceDamageWeight,
         ForceDefenseWeight,
         WorldToFieldScale,
+        ScenarioCheckWeakerShare,
+        ScenarioCheckStrongerShare,
     };
 
     /// <summary>
@@ -145,6 +160,7 @@ public static class CombatConfigKeys
         new(SquadronMax, "12", "1", "50", "Ескадрилей у флоті."),
         new(FormationMax, "5", "1", "20", "Формацій у флоті."),
         new(DebrisShare, "0.20", "0", "1", "Частка ресурсів знищеного корабля в уламках."),
+        new(DebrisCollectRadius, "40", "0", "5000", "Відстань до уламків, з якої збирач їх підбирає, одиниці поля."),
         new(CommanderExperience, "0", "0", "1000", "Досвід командира за бій."),
         new(OrderIntervalSeconds, "2", "0", "60", "Мінімум між наказами одного гравця, ігрові секунди."),
         new(ScenarioRuleMax, "12", "1", "50", "Правил «якщо → то» у сценарії."),
@@ -155,6 +171,9 @@ public static class CombatConfigKeys
         new(JoinRadius, "2000", "100", "100000", "Радіус пошуку бою для підкріплення"),
         new(RoutePointsMax, "32", "2", "256", "Найбільше точок маршруту ескадрильї"),
         new(ShipSpacing, "40", "1", "1000", "Відстань між кораблями ескадрильї при розстановці"),
+        new(ScenarioCheckIntervalSeconds, "10", "0", "3600", "Мінімум між двома перевірками сценарію одного флоту, ігрові секунди."),
+        new(ScenarioCheckWeakerShare, "0.6", "0.1", "1", "Частка кораблів флоту, яку має слабший супротивник перевірки сценарію."),
+        new(ScenarioCheckStrongerShare, "1.5", "1", "10", "Частка кораблів флоту, яку має сильніший супротивник перевірки сценарію."),
     ];
 
     private static readonly Dictionary<string, ConfigParameterDefinition> DefinitionsByKey =

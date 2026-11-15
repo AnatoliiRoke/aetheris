@@ -3,6 +3,8 @@ using Aetheris.Fleet;
 using Aetheris.Fleet.Api;
 using Aetheris.Production;
 using Aetheris.Production.Api;
+using Aetheris.World;
+using Aetheris.World.Api;
 
 namespace Aetheris.Combat.Services;
 
@@ -35,11 +37,17 @@ public sealed record FittedModule(
 /// <param name="DesignId">The project the ship was built from.</param>
 /// <param name="Cost">The sum of the resources the assembly paid.</param>
 /// <param name="Modules">The stacks, hull included.</param>
+/// <param name="HullPoints">The hull the ship has left after an earlier battle, or <see langword="null"/> for a whole hull.</param>
+/// <param name="ArmorPoints">The armor the ship has left after an earlier battle, or <see langword="null"/> for a whole armor.</param>
+/// <param name="DebrisMassPerUnit">The mass of one unit of what the ship leaves as debris, in tonnes; zero when it is not known.</param>
 public sealed record FittedShip(
     long ShipId,
     long DesignId,
     decimal Cost,
-    IReadOnlyList<FittedModule> Modules);
+    IReadOnlyList<FittedModule> Modules,
+    double? HullPoints = null,
+    double? ArmorPoints = null,
+    double DebrisMassPerUnit = 0);
 
 /// <summary>
 /// Builds the state of a ship from the fleet rows and the production catalog (task 00063).
@@ -53,7 +61,8 @@ public sealed record FittedShip(
 public sealed class ShipStateBuilder
 {
     private const int Percent = 100;
-    private const long CopyStride = 1_000_000_000_000L;
+    /// <summary>The step between the identifiers of the copies of one stack of parts: copy <c>n</c> of the stack <c>s</c> is <c>s + n * CopyStride</c>.</summary>
+    public const long CopyStride = 1_000_000_000_000L;
     private const int SingleCopy = 1;
     private const double FullArmorShare = 1;
     private const string DriveComponent = "drive";
@@ -61,19 +70,23 @@ public sealed class ShipStateBuilder
 
     private readonly IFleetModule _fleet;
     private readonly IProductionModule _production;
+    private readonly IWorldModule _world;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ShipStateBuilder"/> class.
     /// </summary>
     /// <param name="fleet">The fleet contract: the ships with their stacks.</param>
     /// <param name="production">The production catalog.</param>
-    public ShipStateBuilder(IFleetModule fleet, IProductionModule production)
+    /// <param name="world">The resource catalog of the world, for the mass of the debris.</param>
+    public ShipStateBuilder(IFleetModule fleet, IProductionModule production, IWorldModule world)
     {
         ArgumentNullException.ThrowIfNull(fleet);
         ArgumentNullException.ThrowIfNull(production);
+        ArgumentNullException.ThrowIfNull(world);
 
         _fleet = fleet;
         _production = production;
+        _world = world;
     }
 
     /// <summary>
@@ -99,6 +112,8 @@ public sealed class ShipStateBuilder
         IReadOnlyList<BattleShipDto> loadedShips = await _fleet.GetBattleShipsAsync(ids, cancellationToken).ConfigureAwait(false);
 
         ShipCatalogDto catalog = await _production.GetShipCatalogAsync(cancellationToken).ConfigureAwait(false);
+        ResourceCatalog resources = await _world.GetResourceCatalogAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<int, double> weights = resources.Resources.ToDictionary(resource => resource.Id, resource => (double)resource.Weight);
         FittedShip[] fitted = new FittedShip[loadedShips.Count];
 
         for (int i = 0; i < loadedShips.Count; i++)
@@ -116,10 +131,30 @@ public sealed class ShipStateBuilder
                     module.ConditionCode,
                     module.Quantity,
                     module.IsHull,
-                    module.SlotPriority))]);
+                    module.SlotPriority))],
+                loaded.HullPoints,
+                loaded.ArmorPoints,
+                DebrisMassPerUnit(loaded.Costs, weights));
         }
 
         return Map(fitted, catalog);
+    }
+
+    /// <summary>
+    /// The mass of one unit of the debris of a ship: the mass of what the assembly paid divided by the units it paid.
+    /// </summary>
+    private static double DebrisMassPerUnit(IReadOnlyList<BattleShipCostDto>? costs, IReadOnlyDictionary<int, double> weights)
+    {
+        double units = 0;
+        double mass = 0;
+
+        foreach (BattleShipCostDto cost in costs ?? [])
+        {
+            units += cost.Amount;
+            mass += cost.Amount * Math.Max(0, weights.GetValueOrDefault(cost.ResourceTypeId));
+        }
+
+        return units > 0 ? mass / units : 0;
     }
 
     /// <summary>
@@ -286,6 +321,17 @@ public sealed class ShipStateBuilder
             throw new InvalidOperationException($"The ship {fitted.ShipId} has no hull.");
         }
 
+        // What an earlier battle left of the hull and of the armor stays: a whole value is stored as none.
+        if (fitted.HullPoints is double hullLeft)
+        {
+            hull = Math.Min(Math.Max(0, hullLeft), hullMax);
+        }
+
+        if (fitted.ArmorPoints is double armorLeft)
+        {
+            armor = Math.Min(Math.Max(0, armorLeft), armor);
+        }
+
         double loadFactor = hullMass > 0 ? fullMass / hullMass : 1;
         double energyBlockOfShip = energyWeight > 0 ? energySum / energyWeight : 0;
         double kineticBlockOfShip = energyWeight > 0 ? kineticSum / energyWeight : 0;
@@ -320,7 +366,9 @@ public sealed class ShipStateBuilder
             FullArmorShare,
             (double)fitted.Cost,
             leashRadius > 0,
-            leashRadius > 0 ? DronePatternsOf(droneHulls, leashRadius) : null);
+            leashRadius > 0 ? DronePatternsOf(droneHulls, leashRadius) : null,
+            0,
+            fitted.DebrisMassPerUnit);
     }
 
     /// <summary>
@@ -456,31 +504,13 @@ public sealed class ShipStateBuilder
             return ModuleKinds.Other;
         }
 
-        if (part.Integrity > 0m && IsBarePlate(part))
+        if (ShipModuleClassification.IsArmorPlate(part))
         {
             return ModuleKinds.Armor;
         }
 
         return ModuleKinds.Other;
     }
-
-    private static bool IsBarePlate(ShipModuleDto part) =>
-        part.Component is null
-        && string.IsNullOrEmpty(part.DamageKind)
-        && part.Accuracy is not { Count: > 0 }
-        && part.Damage == 0m
-        && part.Rate == 0m
-        && part.LauncherSize == 0m
-        && part.Magazine == 0m
-        && part.ShieldCapacity == 0m
-        && part.ShieldRestore == 0m
-        && part.Power == 0m
-        && part.EnergyUse == 0m
-        && part.CargoCapacity == 0m
-        && Fact(part, CharacteristicKinds.Detection) == 0m
-        && Fact(part, CharacteristicKinds.Speed) == 0m
-        && Fact(part, CharacteristicKinds.Missiles) == 0m
-        && Fact(part, CharacteristicKinds.RepairSpeed) == 0m;
 
     private static ModuleFacts FactsOf(
         ShipModuleDto part,
@@ -546,7 +576,8 @@ public sealed class ShipStateBuilder
             0,
             (double)Fact(part, CharacteristicKinds.Missiles),
             launcherSize,
-            (double)part.Magazine);
+            (double)part.Magazine,
+            (double)Fact(part, CharacteristicKinds.CollectSpeed));
     }
 
     private static ShipAmmunitionDto? LowestRound(ShipModuleDto part, Dictionary<int, ShipAmmunitionDto> ammunition)

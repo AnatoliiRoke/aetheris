@@ -35,6 +35,7 @@ public sealed class CombatSettings
         int squadronMax,
         int formationMax,
         double debrisShare,
+        double debrisCollectRadius,
         int commanderExperience,
         int orderIntervalSeconds,
         int scenarioRuleMax,
@@ -61,6 +62,7 @@ public sealed class CombatSettings
         SquadronMax = squadronMax;
         FormationMax = formationMax;
         DebrisShare = debrisShare;
+        DebrisCollectRadius = debrisCollectRadius;
         CommanderExperience = commanderExperience;
         OrderIntervalSeconds = orderIntervalSeconds;
         ScenarioRuleMax = scenarioRuleMax;
@@ -129,6 +131,9 @@ public sealed class CombatSettings
     /// <summary>Gets the share of a destroyed hull that becomes debris.</summary>
     public double DebrisShare { get; }
 
+    /// <summary>Gets how near to a piece of debris a collector must be to pick it up, in field units.</summary>
+    public double DebrisCollectRadius { get; }
+
     /// <summary>Gets the experience a commander gains for one engagement.</summary>
     public int CommanderExperience { get; }
 
@@ -185,6 +190,7 @@ public sealed class CombatSettings
         RequireShare(DistanceFalloff, nameof(DistanceFalloff));
         RequireShare(TargetSpeedFalloff, nameof(TargetSpeedFalloff));
         RequireShare(DebrisShare, nameof(DebrisShare));
+        RequireFiniteNotNegative(DebrisCollectRadius, nameof(DebrisCollectRadius));
         RequireOpenShare(AsteroidDetectionMultiplier, nameof(AsteroidDetectionMultiplier));
         RequireOpenShare(AsteroidHitMultiplier, nameof(AsteroidHitMultiplier));
         RequireOpenShare(AsteroidSpeedMultiplier, nameof(AsteroidSpeedMultiplier));

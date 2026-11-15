@@ -187,7 +187,11 @@ public sealed class FleetDbContext : DbContext
             entity.HasIndex(e => new { e.PlanetId, e.Position }).IsUnique();
             entity.HasIndex(e => e.PlayerId);
             entity.HasIndex(e => e.ShipDesignId);
+            entity.Property(e => e.Kind).HasMaxLength(CodeLength).HasDefaultValue(ShipyardOrderKinds.Build);
+            entity.HasIndex(e => e.RepairShipId).IsUnique().HasFilter("repair_ship_id IS NOT NULL");
             entity.HasOne<ShipDesignEntity>().WithMany().HasForeignKey(e => e.ShipDesignId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint("ck_shipyard_order_kind", "kind IN ('build', 'repair')"));
+            entity.ToTable(table => table.HasCheckConstraint("ck_shipyard_order_repair_ship", "(kind = 'repair') = (repair_ship_id IS NOT NULL)"));
             entity.ToTable(table => table.HasCheckConstraint("ck_shipyard_order_position", "position >= 1"));
             entity.ToTable(table => table.HasCheckConstraint("ck_shipyard_order_duration", "base_duration_seconds >= 1"));
             entity.ToTable(table => table.HasCheckConstraint("ck_shipyard_order_crew", "crew >= 0"));
@@ -222,6 +226,8 @@ public sealed class FleetDbContext : DbContext
             entity.HasIndex(e => e.ShipDesignId);
             entity.HasOne<ShipDesignEntity>().WithMany().HasForeignKey(e => e.ShipDesignId).OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(table => table.HasCheckConstraint("ck_ship_crew", "crew >= 0"));
+            entity.ToTable(table => table.HasCheckConstraint("ck_ship_hull_points", "hull_points IS NULL OR hull_points >= 0"));
+            entity.ToTable(table => table.HasCheckConstraint("ck_ship_armor_points", "armor_points IS NULL OR armor_points >= 0"));
         });
 
         modelBuilder.Entity<ShipModuleEntity>(entity =>

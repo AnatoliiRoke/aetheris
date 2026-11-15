@@ -203,3 +203,66 @@ public sealed class DisassembleShipCommand : Command<DisassembleShipCommand.Requ
     public sealed record Request(
         [property: JsonPropertyName("ship_id")] long? ShipId);
 }
+
+/// <summary>
+/// Puts the repair of a damaged ship into the shipyard queue of the body it stands on and pays for it (task 00066).
+/// </summary>
+public sealed class RepairShipCommand : Command<RepairShipCommand.Request, JsonElement>
+{
+    /// <summary>The route of the command.</summary>
+    public const string RoutePath = "/api/v1/fleet/ship/repair";
+
+    /// <summary>The action code of the command.</summary>
+    public const string Code = "fleet.ship_repair";
+
+    private readonly ShipyardQueueService _queue;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RepairShipCommand"/> class.
+    /// </summary>
+    /// <param name="queue">The queue of the shipyard.</param>
+    public RepairShipCommand(ShipyardQueueService queue)
+    {
+        ArgumentNullException.ThrowIfNull(queue);
+
+        _queue = queue;
+    }
+
+    /// <inheritdoc />
+    public override string Route => RoutePath;
+
+    /// <inheritdoc />
+    public override string ActionCode => Code;
+
+    /// <inheritdoc />
+    public override void DefineRules(AbstractValidator<Request> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        rules.RuleFor(request => request.ShipId).NotNull();
+    }
+
+    /// <inheritdoc />
+    public override OwnedObjectReference? GetTarget(Request request) => null;
+
+    /// <inheritdoc />
+    public override async Task<JsonElement> ExecuteAsync(Request request, CommandContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ShipyardViewDto view = await _queue
+            .RepairAsync(context.PlayerId, request.ShipId!.Value, request.PlanetBuildingId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(view, FleetJson.Options);
+    }
+
+    /// <summary>
+    /// The request: the ship and the shipyard.
+    /// </summary>
+    /// <param name="ShipId">The ship.</param>
+    /// <param name="PlanetBuildingId">The shipyard, or <see langword="null"/> to take the shipyard of the body.</param>
+    public sealed record Request(
+        [property: JsonPropertyName("ship_id")] long? ShipId,
+        [property: JsonPropertyName("planet_building_id")] long? PlanetBuildingId);
+}

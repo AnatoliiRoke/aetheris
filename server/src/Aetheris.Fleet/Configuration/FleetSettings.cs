@@ -58,6 +58,21 @@ public sealed record FleetSettings
     /// <summary>Gets the share of the credit price of the fitted modules that a finished ship takes per hour.</summary>
     public decimal UpkeepShare { get; init; }
 
+    /// <summary>Gets the share of the cost of the assembly a repair costs at least.</summary>
+    public decimal RepairBase { get; init; }
+
+    /// <summary>Gets the weight of the lost hull and armor in the cost of a repair.</summary>
+    public decimal RepairHullWeight { get; init; }
+
+    /// <summary>Gets the weight of the replaced parts in the cost of a repair.</summary>
+    public decimal RepairModuleWeight { get; init; }
+
+    /// <summary>Gets the share of the assembly time a repair takes at least.</summary>
+    public decimal RepairTimeBase { get; init; }
+
+    /// <summary>Gets the weight of the losses in the time of a repair.</summary>
+    public decimal RepairTimeWeight { get; init; }
+
     /// <summary>Gets the largest number of the characters of the name of a fleet.</summary>
     public int FleetNameMaxLength { get; init; }
 
@@ -123,6 +138,11 @@ public sealed record FleetSettings
             CreditShare = ReadDecimal(config, FleetConfigKeys.CreditShare),
             MaterialShare = ReadDecimal(config, FleetConfigKeys.MaterialShare),
             UpkeepShare = ReadDecimal(config, FleetConfigKeys.UpkeepShare),
+            RepairBase = ReadDecimal(config, FleetConfigKeys.RepairBase),
+            RepairHullWeight = ReadDecimal(config, FleetConfigKeys.RepairHullWeight),
+            RepairModuleWeight = ReadDecimal(config, FleetConfigKeys.RepairModuleWeight),
+            RepairTimeBase = ReadDecimal(config, FleetConfigKeys.RepairTimeBase),
+            RepairTimeWeight = ReadDecimal(config, FleetConfigKeys.RepairTimeWeight),
             FleetNameMaxLength = ReadInt32(config, FleetConfigKeys.FleetNameMaxLength),
             FlightPlanMaxOrders = ReadInt32(config, FleetConfigKeys.FlightPlanMaxOrders),
             ExtractionCycleSeconds = ReadInt32(config, FleetConfigKeys.ExtractionCycleSeconds),

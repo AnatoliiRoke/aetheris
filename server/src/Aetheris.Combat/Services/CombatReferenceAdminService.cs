@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Aetheris.Combat.Services;
 
 /// <summary>
-/// The target rules and the behaviors in the admin panel (task 00062).
+/// The target rules, the behaviors (task 00062), and the conditions, the actions and the templates of the scenarios (task 00067) in the admin panel.
 /// </summary>
 /// <remarks>
 /// A row is never deleted. Archiving is always allowed: nothing references the rows yet.
@@ -23,6 +23,15 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
 
     /// <summary>The kind of the behaviors.</summary>
     public const string BehaviorKind = "behavior";
+
+    /// <summary>The kind of the conditions of the scenarios.</summary>
+    public const string ScenarioConditionKind = "scenario_condition";
+
+    /// <summary>The kind of the actions of the scenarios.</summary>
+    public const string ScenarioActionKind = "scenario_action";
+
+    /// <summary>The kind of the templates of the scenarios.</summary>
+    public const string ScenarioTemplateKind = "scenario_template";
 
     private const string LabelPrefix = "admin.reference.";
 
@@ -37,6 +46,12 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
     private const int TargetRuleSortOrder = 80;
 
     private const int BehaviorSortOrder = 81;
+
+    private const int ScenarioConditionSortOrder = 82;
+
+    private const int ScenarioActionSortOrder = 83;
+
+    private const int ScenarioTemplateSortOrder = 84;
 
     private readonly CombatDbContext _dbContext;
     private readonly CombatUnitOfWork _unitOfWork;
@@ -102,8 +117,54 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
             "admin.behavior_archived",
             "admin.behavior_restored"));
 
+    /// <summary>Gets the kind of the conditions of the scenarios.</summary>
+    public static AdminReferenceDescriptor ScenarioConditionDescriptor { get; } = Describe(
+        ScenarioConditionKind,
+        CombatTextKeys.ScenarioConditionGroup,
+        CombatTextKeys.ScenarioCondition,
+        ScenarioConditionSortOrder,
+        "/combat/scenario-conditions",
+        new AdminReferencePermissions(
+            "admin.scenario_conditions_read",
+            "admin.scenario_condition_read",
+            "admin.scenario_condition_added",
+            "admin.scenario_condition_updated",
+            "admin.scenario_condition_archived",
+            "admin.scenario_condition_restored"));
+
+    /// <summary>Gets the kind of the actions of the scenarios.</summary>
+    public static AdminReferenceDescriptor ScenarioActionDescriptor { get; } = Describe(
+        ScenarioActionKind,
+        CombatTextKeys.ScenarioActionGroup,
+        CombatTextKeys.ScenarioAction,
+        ScenarioActionSortOrder,
+        "/combat/scenario-actions",
+        new AdminReferencePermissions(
+            "admin.scenario_actions_read",
+            "admin.scenario_action_read",
+            "admin.scenario_action_added",
+            "admin.scenario_action_updated",
+            "admin.scenario_action_archived",
+            "admin.scenario_action_restored"));
+
+    /// <summary>Gets the kind of the templates of the scenarios.</summary>
+    public static AdminReferenceDescriptor ScenarioTemplateDescriptor { get; } = Describe(
+        ScenarioTemplateKind,
+        CombatTextKeys.ScenarioTemplateGroup,
+        CombatTextKeys.ScenarioTemplate,
+        ScenarioTemplateSortOrder,
+        "/combat/scenario-templates",
+        new AdminReferencePermissions(
+            "admin.scenario_templates_read",
+            "admin.scenario_template_read",
+            "admin.scenario_template_added",
+            "admin.scenario_template_updated",
+            "admin.scenario_template_archived",
+            "admin.scenario_template_restored"));
+
     /// <inheritdoc />
-    public IReadOnlyList<AdminReferenceDescriptor> Descriptors { get; } = [TargetRuleDescriptor, BehaviorDescriptor];
+    public IReadOnlyList<AdminReferenceDescriptor> Descriptors { get; } =
+        [TargetRuleDescriptor, BehaviorDescriptor, ScenarioConditionDescriptor, ScenarioActionDescriptor, ScenarioTemplateDescriptor];
 
     /// <inheritdoc />
     public IReadOnlyList<LocalizationTextEntry> LabelTexts { get; } =
@@ -117,24 +178,16 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
 
         IReadOnlyList<LocalizationPack> packs = await AdminReferenceRules.PacksAsync(_texts, cancellationToken).ConfigureAwait(false);
 
-        if (IsTarget(kind))
+        IReadOnlyList<ICombatRuleRow> rows = kind switch
         {
-            List<TargetRuleEntity> targets = await _dbContext.TargetRules.AsNoTracking()
-                .OrderBy(entry => entry.SortOrder)
-                .ThenBy(entry => entry.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+            TargetRuleKind => await ListAsync(_dbContext.TargetRules, cancellationToken).ConfigureAwait(false),
+            BehaviorKind => await ListAsync(_dbContext.Behaviors, cancellationToken).ConfigureAwait(false),
+            ScenarioConditionKind => await ListAsync(_dbContext.ScenarioConditions, cancellationToken).ConfigureAwait(false),
+            ScenarioActionKind => await ListAsync(_dbContext.ScenarioActions, cancellationToken).ConfigureAwait(false),
+            _ => await ListAsync(_dbContext.ScenarioTemplates, cancellationToken).ConfigureAwait(false),
+        };
 
-            return Page(targets, query, packs);
-        }
-
-        List<BehaviorEntity> behaviors = await _dbContext.Behaviors.AsNoTracking()
-            .OrderBy(entry => entry.SortOrder)
-            .ThenBy(entry => entry.Id)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return Page(behaviors, query, packs);
+        return Page(rows, query, packs);
     }
 
     /// <inheritdoc />
@@ -142,9 +195,14 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
     {
         CheckKind(kind);
 
-        ICombatRuleRow? row = IsTarget(kind)
-            ? await _dbContext.TargetRules.AsNoTracking().SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken).ConfigureAwait(false)
-            : await _dbContext.Behaviors.AsNoTracking().SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken).ConfigureAwait(false);
+        ICombatRuleRow? row = kind switch
+        {
+            TargetRuleKind => await FindAsync(_dbContext.TargetRules, id, cancellationToken).ConfigureAwait(false),
+            BehaviorKind => await FindAsync(_dbContext.Behaviors, id, cancellationToken).ConfigureAwait(false),
+            ScenarioConditionKind => await FindAsync(_dbContext.ScenarioConditions, id, cancellationToken).ConfigureAwait(false),
+            ScenarioActionKind => await FindAsync(_dbContext.ScenarioActions, id, cancellationToken).ConfigureAwait(false),
+            _ => await FindAsync(_dbContext.ScenarioTemplates, id, cancellationToken).ConfigureAwait(false),
+        };
 
         if (row is null)
         {
@@ -168,12 +226,14 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
         AdminReferenceChange change = await _unitOfWork.RunAsync(
             async () =>
             {
-                if (IsTarget(kind))
+                return kind switch
                 {
-                    return await InsertAsync(_dbContext.TargetRules, TargetRuleDescriptor, form, adminId, cancellationToken).ConfigureAwait(false);
-                }
-
-                return await InsertAsync(_dbContext.Behaviors, BehaviorDescriptor, form, adminId, cancellationToken).ConfigureAwait(false);
+                    TargetRuleKind => await InsertAsync(_dbContext.TargetRules, TargetRuleDescriptor, form, adminId, cancellationToken).ConfigureAwait(false),
+                    BehaviorKind => await InsertAsync(_dbContext.Behaviors, BehaviorDescriptor, form, adminId, cancellationToken).ConfigureAwait(false),
+                    ScenarioConditionKind => await InsertAsync(_dbContext.ScenarioConditions, ScenarioConditionDescriptor, form, adminId, cancellationToken).ConfigureAwait(false),
+                    ScenarioActionKind => await InsertAsync(_dbContext.ScenarioActions, ScenarioActionDescriptor, form, adminId, cancellationToken).ConfigureAwait(false),
+                    _ => await InsertAsync(_dbContext.ScenarioTemplates, ScenarioTemplateDescriptor, form, adminId, cancellationToken).ConfigureAwait(false),
+                };
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -194,16 +254,19 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
         AdminReferenceChange change = await _unitOfWork.RunAsync(
             async () =>
             {
-                if (IsTarget(kind))
+                switch (kind)
                 {
-                    TargetRuleEntity target = await LockTargetAsync(id, cancellationToken).ConfigureAwait(false);
-
-                    return await ApplyAsync(kind, target, _dbContext.TargetRules, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
+                    case TargetRuleKind:
+                        return await ApplyAsync(kind, await LockTargetAsync(id, cancellationToken).ConfigureAwait(false), _dbContext.TargetRules, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
+                    case BehaviorKind:
+                        return await ApplyAsync(kind, await LockBehaviorAsync(id, cancellationToken).ConfigureAwait(false), _dbContext.Behaviors, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
+                    case ScenarioConditionKind:
+                        return await ApplyAsync(kind, await LockScenarioConditionAsync(id, cancellationToken).ConfigureAwait(false), _dbContext.ScenarioConditions, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
+                    case ScenarioActionKind:
+                        return await ApplyAsync(kind, await LockScenarioActionAsync(id, cancellationToken).ConfigureAwait(false), _dbContext.ScenarioActions, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
+                    default:
+                        return await ApplyAsync(kind, await LockScenarioTemplateAsync(id, cancellationToken).ConfigureAwait(false), _dbContext.ScenarioTemplates, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
                 }
-
-                BehaviorEntity behavior = await LockBehaviorAsync(id, cancellationToken).ConfigureAwait(false);
-
-                return await ApplyAsync(kind, behavior, _dbContext.Behaviors, form, input.Version, adminId, cancellationToken).ConfigureAwait(false);
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -221,9 +284,14 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
         AdminReferenceChange change = await _unitOfWork.RunAsync(
             async () =>
             {
-                ICombatRuleRow row = IsTarget(kind)
-                    ? await LockTargetAsync(id, cancellationToken).ConfigureAwait(false)
-                    : await LockBehaviorAsync(id, cancellationToken).ConfigureAwait(false);
+                ICombatRuleRow row = kind switch
+                {
+                    TargetRuleKind => await LockTargetAsync(id, cancellationToken).ConfigureAwait(false),
+                    BehaviorKind => await LockBehaviorAsync(id, cancellationToken).ConfigureAwait(false),
+                    ScenarioConditionKind => await LockScenarioConditionAsync(id, cancellationToken).ConfigureAwait(false),
+                    ScenarioActionKind => await LockScenarioActionAsync(id, cancellationToken).ConfigureAwait(false),
+                    _ => await LockScenarioTemplateAsync(id, cancellationToken).ConfigureAwait(false),
+                };
 
                 return Archive(kind, row, isArchived, input.Version);
             },
@@ -257,15 +325,25 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
                 new(SortOrderField, AdminReferenceFieldTypes.Number, LabelPrefix + "field.sort_order", IsRequired: true, InList: true, Minimum: 0),
             ]);
 
-    private static void CheckKind(string kind)
+    private void CheckKind(string kind)
     {
-        if (!IsTarget(kind) && !string.Equals(kind, BehaviorKind, StringComparison.Ordinal))
+        if (!Descriptors.Any(descriptor => string.Equals(descriptor.Kind, kind, StringComparison.Ordinal)))
         {
             throw new ArgumentException($"The combat reference has no kind '{kind}'.", nameof(kind));
         }
     }
 
-    private static bool IsTarget(string kind) => string.Equals(kind, TargetRuleKind, StringComparison.Ordinal);
+    private static async Task<IReadOnlyList<ICombatRuleRow>> ListAsync<TRow>(DbSet<TRow> rows, CancellationToken cancellationToken)
+        where TRow : class, ICombatRuleRow =>
+        [.. await rows.AsNoTracking()
+            .OrderBy(entry => entry.SortOrder)
+            .ThenBy(entry => entry.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false)];
+
+    private static async Task<ICombatRuleRow?> FindAsync<TRow>(DbSet<TRow> rows, int id, CancellationToken cancellationToken)
+        where TRow : class, ICombatRuleRow =>
+        await rows.AsNoTracking().SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken).ConfigureAwait(false);
 
     private static PageResult<AdminReferenceRow> Page<TRow>(
         IEnumerable<TRow> rows,
@@ -462,7 +540,25 @@ public sealed class CombatReferenceAdminService : IAdminReferenceService
             .ToListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault()
         ?? throw new AdminReferenceException(GameErrorCodes.NotFound);
 
-    /// <summary>The values of the form of a target rule or a behavior.</summary>
+    private async Task<ScenarioConditionEntity> LockScenarioConditionAsync(int id, CancellationToken cancellationToken) =>
+        (await _dbContext.ScenarioConditions
+            .FromSql($"SELECT * FROM scenario_condition WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+        ?? throw new AdminReferenceException(GameErrorCodes.NotFound);
+
+    private async Task<ScenarioActionEntity> LockScenarioActionAsync(int id, CancellationToken cancellationToken) =>
+        (await _dbContext.ScenarioActions
+            .FromSql($"SELECT * FROM scenario_action WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+        ?? throw new AdminReferenceException(GameErrorCodes.NotFound);
+
+    private async Task<ScenarioTemplateEntity> LockScenarioTemplateAsync(int id, CancellationToken cancellationToken) =>
+        (await _dbContext.ScenarioTemplates
+            .FromSql($"SELECT * FROM scenario_template WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+        ?? throw new AdminReferenceException(GameErrorCodes.NotFound);
+
+    /// <summary>The values of the form of a reference row of the combat module.</summary>
     /// <param name="Name">The name by language.</param>
     /// <param name="Description">The description by language.</param>
     /// <param name="LogicCode">The logical code.</param>

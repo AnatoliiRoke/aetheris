@@ -20,17 +20,6 @@ public interface ICombatResultSink
 }
 
 /// <summary>
-/// The sink of the battles until the consequences exist: it does nothing, so a battle ends and its
-/// fleets leave it, and the task of the consequences replaces this class.
-/// </summary>
-public sealed class NoConsequencesSink : ICombatResultSink
-{
-    /// <inheritdoc />
-    public Task ApplyAsync(long battleId, BattleState finalState, BattleOutcome outcome, CancellationToken cancellationToken) =>
-        Task.CompletedTask;
-}
-
-/// <summary>
 /// Tells the players of a battle that something changed in it (task 00065): the start, a new phase, a
 /// new segment, the end. The payload holds no data about what a side does not see.
 /// </summary>

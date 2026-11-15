@@ -98,7 +98,8 @@ public readonly record struct ModuleFacts(
     double AntiMissileChance,
     double Missiles,
     double LauncherSize,
-    double Magazine);
+    double Magazine,
+    double CollectSpeed = 0);
 
 /// <summary>One row of the accuracy of a weapon against a hull group.</summary>
 /// <param name="HullGroupId">The group.</param>
@@ -176,7 +177,15 @@ public sealed record ShipState(
     double ArmorShare = 1,
     double Cost = 0,
     bool IsCarrier = false,
-    IReadOnlyList<DronePattern>? DronePatterns = null);
+    IReadOnlyList<DronePattern>? DronePatterns = null,
+    double HoldFree = 0,
+    double DebrisMassPerUnit = 0,
+    IReadOnlyList<SalvageEntry>? Salvage = null);
+
+/// <summary>What a ship has picked up from the debris of one destroyed ship (task 00066).</summary>
+/// <param name="SourceShipId">The destroyed ship the debris came from.</param>
+/// <param name="Quantity">How many units of that debris the ship holds.</param>
+public sealed record SalvageEntry(long SourceShipId, double Quantity);
 
 /// <summary>One drone, either flying or sitting on the armor of its carrier.</summary>
 public sealed record DroneState(
@@ -202,18 +211,20 @@ public sealed record DroneState(
     ModuleFacts Weapon,
     IReadOnlyList<AccuracyEntry> Accuracy);
 
-/// <summary>Debris left where a ship was destroyed. Picking it up is a later task.</summary>
+/// <summary>Debris left where a ship was destroyed. A collector of a side picks it up during the battle (task 00066).</summary>
 /// <param name="DebrisId">The debris.</param>
 /// <param name="Position">Where it lies.</param>
-/// <param name="Quantity">How much was left, from the cost of the ship and the configured share.</param>
-/// <param name="Collected">Whether it has been picked up.</param>
+/// <param name="Quantity">How much is left: from the cost of the ship and the configured share, less what was picked up.</param>
+/// <param name="Collected">Whether all of it has been picked up.</param>
 /// <param name="SourceShipId">The ship that left it.</param>
+/// <param name="MassPerUnit">The mass of one unit of it, in tonnes: what a collector's free hold must take.</param>
 public sealed record DebrisState(
     long DebrisId,
     Vec3 Position,
     double Quantity,
     bool Collected,
-    long SourceShipId);
+    long SourceShipId,
+    double MassPerUnit = 0);
 
 /// <summary>The points of one squadron, taken on the track step. The start of the segment is not a point.</summary>
 /// <param name="SquadronId">The squadron.</param>

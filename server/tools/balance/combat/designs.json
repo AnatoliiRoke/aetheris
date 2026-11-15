@@ -21,6 +21,7 @@
     "squadronMax": 12,
     "formationMax": 5,
     "debrisShare": 0.2,
+    "debrisCollectRadius": 40,
     "commanderExperience": 0,
     "orderIntervalSeconds": 2,
     "scenarioRuleMax": 12,

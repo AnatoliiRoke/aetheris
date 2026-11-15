@@ -33,6 +33,12 @@ public sealed class CombatSquadronEntity
     /// <summary>Gets or sets the place across the zone of the side, from zero to one. Zero is the own edge.</summary>
     public float DeployY { get; set; }
 
+    /// <summary>
+    /// Gets or sets the squadron of the battle formation of the fleet this squadron was made from, so a rule of a scenario
+    /// that names a squadron of the formation finds it in the battle (task 00067).
+    /// </summary>
+    public long? FormationSquadronId { get; set; }
+
     /// <summary>Gets or sets the ships of the squadron.</summary>
     public long[] ShipIds { get; set; } = [];
 }

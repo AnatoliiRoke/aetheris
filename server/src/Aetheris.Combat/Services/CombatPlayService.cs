@@ -25,6 +25,7 @@ public sealed class CombatPlayService
     private readonly BattleSetupService _setup;
     private readonly BattleStateStore _states;
     private readonly CombatCycleService _cycles;
+    private readonly FormationSwitcher _switcher;
     private readonly IFleetModule _fleets;
     private readonly IGameClock _clock;
 
@@ -36,6 +37,7 @@ public sealed class CombatPlayService
     /// <param name="setup">The builder of the state of a battle.</param>
     /// <param name="states">The kept states of the cycles.</param>
     /// <param name="cycles">The life of a battle.</param>
+    /// <param name="switcher">The switch of the formations.</param>
     /// <param name="fleets">The fleet contract.</param>
     /// <param name="clock">The game clock.</param>
     public CombatPlayService(
@@ -44,6 +46,7 @@ public sealed class CombatPlayService
         BattleSetupService setup,
         BattleStateStore states,
         CombatCycleService cycles,
+        FormationSwitcher switcher,
         IFleetModule fleets,
         IGameClock clock)
     {
@@ -52,6 +55,7 @@ public sealed class CombatPlayService
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(cycles);
+        ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(fleets);
         ArgumentNullException.ThrowIfNull(clock);
 
@@ -60,6 +64,7 @@ public sealed class CombatPlayService
         _setup = setup;
         _states = states;
         _cycles = cycles;
+        _switcher = switcher;
         _fleets = fleets;
         _clock = clock;
     }
@@ -247,19 +252,7 @@ public sealed class CombatPlayService
                     throw new GameException(CombatErrorCodes.OrderInvalid, "The fleet has no such formation.");
                 }
 
-                List<long> old = await _dbContext.Squadrons.AsNoTracking()
-                    .Where(entry => entry.BattleId == battleId && entry.FleetId == fleetId)
-                    .Select(entry => entry.Id)
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                await _dbContext.Orders.Where(entry => entry.BattleId == battleId && old.Contains(entry.SquadronId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-                AppliedFormation applied = await _setup.ApplyFormationAsync(seat.Battle, fleet, formationId, cancellationToken).ConfigureAwait(false);
-
-                // A formation that names shares of the common hold brings its own split of the rounds and the drones.
-                if (applied.Plan.Any(entry => entry.HoldShares.Count > 0))
-                {
-                    await ApplyHoldPlanAsync(seat.Battle, fleetId, applied, cancellationToken).ConfigureAwait(false);
-                }
+                await _switcher.SwitchAsync(seat.Battle, fleet, formationId, cancellationToken).ConfigureAwait(false);
 
                 return await ViewAsync(seat, cancellationToken).ConfigureAwait(false);
             },
@@ -702,25 +695,6 @@ public sealed class CombatPlayService
         }
 
         return BattleViewBuilder.Build(battle, role, checked((int)sideId), zone, state, squadrons, orders, formations, ready, _setup.Settings());
-    }
-
-    /// <summary>
-    /// Splits the hold of a fleet by the shares of the formation just applied and puts the result into the ships of the kept state.
-    /// </summary>
-    private async Task ApplyHoldPlanAsync(CombatBattleEntity battle, long fleetId, AppliedFormation applied, CancellationToken cancellationToken)
-    {
-        BattleState state = await _states.ReadAsync(battle.Id, battle.Cycle, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("The battle has no state for its cycle.");
-        HashSet<long> members = [.. applied.Squadrons.SelectMany(entry => entry.ShipIds)];
-        IReadOnlyList<ShipState> fleetShips = [.. state.Ships.Where(ship => members.Contains(ship.ShipId))];
-        IReadOnlyList<CombatShipHoldEntity> holds = await _setup.SplitHoldAsync(battle, fleetId, fleetShips, applied.Plan, cancellationToken).ConfigureAwait(false);
-        Dictionary<long, ShipState> changed = BattleSetupService.WithHolds(fleetShips, holds).ToDictionary(ship => ship.ShipId);
-
-        await _states.WriteAsync(
-            battle.Id,
-            battle.Cycle,
-            state with { Ships = [.. state.Ships.Select(ship => changed.GetValueOrDefault(ship.ShipId, ship))] },
-            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

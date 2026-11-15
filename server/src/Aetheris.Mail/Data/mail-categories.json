@@ -57,6 +57,10 @@
     {
       "key": "mail.scan_report",
       "text": { "uk": "Звіт сканування", "en": "Scan report" }
+    },
+    {
+      "key": "mail.combat_report",
+      "text": { "uk": "Звіт бою", "en": "Combat report" }
     }
   ]
 }

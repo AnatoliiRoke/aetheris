@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Aetheris.Core\Aetheris.Core.csproj" />
     <ProjectReference Include="..\Aetheris.Fleet\Aetheris.Fleet.csproj" />
+    <ProjectReference Include="..\Aetheris.Mail\Aetheris.Mail.csproj" />
     <ProjectReference Include="..\Aetheris.Production\Aetheris.Production.csproj" />
     <ProjectReference Include="..\Aetheris.World\Aetheris.World.csproj" />
     <ProjectReference Include="..\Aetheris.Combat.Engine\Aetheris.Combat.Engine.csproj" />

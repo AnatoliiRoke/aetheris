@@ -16,7 +16,8 @@ internal static class Engagement
         int maxCycles = 6,
         int fieldWidth = 20000,
         int fieldHeight = 12000,
-        double debrisShare = 0.20)
+        double debrisShare = 0.20,
+        double debrisCollectRadius = 40)
     {
         return new CombatSettings(
             300,
@@ -39,6 +40,7 @@ internal static class Engagement
             12,
             5,
             debrisShare,
+            debrisCollectRadius,
             0,
             2,
             12,
@@ -63,7 +65,8 @@ internal static class Engagement
         double launcherSize = 0,
         int ammoPartTypeId = 0,
         double repair = 0,
-        double missiles = 0)
+        double missiles = 0,
+        double collectSpeed = 0)
     {
         return new ModuleFacts(
             energyUse,
@@ -84,7 +87,8 @@ internal static class Engagement
             antiMissileChance,
             missiles,
             launcherSize,
-            0);
+            0,
+            collectSpeed);
     }
 
     public static ModuleState Module(

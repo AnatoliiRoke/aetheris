@@ -45,7 +45,8 @@ public sealed class ModuleIsolationTests
     /// it the effects of its structures and the research module gives it the bonuses of its
     /// studies, so the economy module depends on neither of them. The queues of the bodies,
     /// the research, the production and the processes read the economy module too, to pay the
-    /// costs that belong to the civilization.
+    /// costs that belong to the civilization. The combat module writes the report of a battle through the
+    /// contract of the mail (task 00066).
     /// </remarks>
     private static readonly Dictionary<string, string[]> AllowedReferences = new(StringComparer.Ordinal)
     {
@@ -57,7 +58,7 @@ public sealed class ModuleIsolationTests
         ["Aetheris.Market"] = ["Aetheris.World", "Aetheris.Planets", "Aetheris.Production", "Aetheris.Requirements", "Aetheris.Economy"],
         ["Aetheris.Fleet"] = ["Aetheris.World", "Aetheris.Planets", "Aetheris.Production", "Aetheris.Economy", "Aetheris.Research", "Aetheris.Requirements", "Aetheris.Mail"],
         ["Aetheris.Mail"] = ["Aetheris.World"],
-        ["Aetheris.Combat"] = ["Aetheris.Fleet", "Aetheris.Production", "Aetheris.World"],
+        ["Aetheris.Combat"] = ["Aetheris.Fleet", "Aetheris.Production", "Aetheris.World", "Aetheris.Mail"],
     };
 
     private readonly AetherisTestFactory _factory;

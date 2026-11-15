@@ -39,7 +39,7 @@ namespace Aetheris.Fleet.Services;
 /// then the balance of the body, and the economy last.
 /// </para>
 /// </remarks>
-public sealed class ShipyardQueueService
+public sealed partial class ShipyardQueueService
 {
     /// <summary>The event type of the end of an assembly.</summary>
     public const string CompleteEventType = "shipyard.complete";
@@ -336,6 +336,11 @@ public sealed class ShipyardQueueService
                 List<ShipyardOrderEntity> queue = await LoadQueueAsync(ship.PlanetId, cancellationToken).ConfigureAwait(false);
                 await CompleteDueAsync(playerId, facts, queue, _clock.GameNow, cancellationToken).ConfigureAwait(false);
 
+                if (queue.Any(order => order.RepairShipId == shipId))
+                {
+                    throw new GameException(FleetErrorCodes.ShipUnderRepair, "The ship is being repaired.");
+                }
+
                 Yard yard = await YardAsync(playerId, ship.PlanetId, null, required: true, cancellationToken).ConfigureAwait(false);
                 await _parts.LockAsync(ship.PlanetId, facts.SectorId, cancellationToken).ConfigureAwait(false);
 
@@ -455,8 +460,16 @@ public sealed class ShipyardQueueService
         Dictionary<int, string> partNames = await PartNamesAsync(cancellationToken).ConfigureAwait(false);
         ShipCatalogDto catalog = await _production.GetShipCatalogAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<long, ShipHullDto> hullsOfShips = HullsOfShips(ships, catalog);
+        long[] shipIds = [.. ships.Select(ship => ship.Id)];
+        HashSet<long> underRepair = [.. await _dbContext.ShipyardOrders.AsNoTracking()
+            .Where(order => order.RepairShipId != null && shipIds.Contains(order.RepairShipId.Value))
+            .Select(order => order.RepairShipId!.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false)];
+        ResourceKinds kinds = await KindsAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<long, ShipRepairEstimateDto> repairs = await RepairEstimatesAsync(playerId, ships, catalog, kinds, underRepair, cancellationToken).ConfigureAwait(false);
 
-        return [.. ships.Select(ship => ShipOf(ship, names, partNames, fleetOf, hullsOfShips.GetValueOrDefault(ship.Id)))];
+        return [.. ships.Select(ship => ShipOf(ship, names, partNames, fleetOf, hullsOfShips.GetValueOrDefault(ship.Id), repairs.GetValueOrDefault(ship.Id), underRepair.Contains(ship.Id)))];
     }
 
     /// <summary>
@@ -533,6 +546,13 @@ public sealed class ShipyardQueueService
 
     private async Task FinishAsync(ShipyardOrderEntity order, DateTimeOffset finishedAt, CancellationToken cancellationToken)
     {
+        if (string.Equals(order.Kind, ShipyardOrderKinds.Repair, StringComparison.Ordinal))
+        {
+            await FinishRepairAsync(order, cancellationToken).ConfigureAwait(false);
+
+            return;
+        }
+
         long batch = order.Quantity < 1 ? 1 : order.Quantity;
         ShipEntity ship = new()
         {
@@ -796,6 +816,8 @@ public sealed class ShipyardQueueService
         Dictionary<long, long> fleetOf = await FleetOfShipsAsync(board.Ships, cancellationToken).ConfigureAwait(false);
         Dictionary<int, string> partNames = board.Facts.ToDictionary(entry => entry.Key, entry => entry.Value.NameKey);
         Dictionary<long, ShipHullDto> hullsOfShips = HullsOfShips(board.Ships, board.Catalog);
+        HashSet<long> underRepair = [.. queue.Where(order => order.RepairShipId is not null).Select(order => order.RepairShipId!.Value)];
+        Dictionary<long, ShipRepairEstimateDto> repairs = await RepairEstimatesAsync(playerId, board.Ships, board.Catalog, board.Kinds, underRepair, cancellationToken).ConfigureAwait(false);
 
         return new ShipyardViewDto(
             planetId,
@@ -807,7 +829,7 @@ public sealed class ShipyardQueueService
             _clock.Multiplier,
             [.. queue.Select(order => OrderOf(order, names, board.Kinds, multiplier))],
             [.. designs.Select(design => DesignCard(design, board.Quotes[design.Id], yard, places, queue.Count, multiplier, board, opened, partNames))],
-            [.. board.Ships.Select(ship => ShipOf(ship, names, partNames, fleetOf, hullsOfShips.GetValueOrDefault(ship.Id)))]);
+            [.. board.Ships.Select(ship => ShipOf(ship, names, partNames, fleetOf, hullsOfShips.GetValueOrDefault(ship.Id), repairs.GetValueOrDefault(ship.Id), underRepair.Contains(ship.Id)))]);
     }
 
     private static ShipyardDesignDto DesignCard(
@@ -909,7 +931,9 @@ public sealed class ShipyardQueueService
                     .Select(cost => new ShipyardCostDto(cost.ResourceTypeId, cost.Amount, kinds.NameKeys.GetValueOrDefault(cost.ResourceTypeId))),
             ],
             order.Quantity < 1 ? 1 : order.Quantity,
-            order.ProducedQuantity);
+            order.ProducedQuantity,
+            order.Kind,
+            order.RepairShipId);
     }
 
     private static ShipDto ShipOf(
@@ -917,7 +941,9 @@ public sealed class ShipyardQueueService
         IReadOnlyDictionary<long, string> names,
         IReadOnlyDictionary<int, string> partNames,
         IReadOnlyDictionary<long, long> fleetOf,
-        ShipHullDto? hull) =>
+        ShipHullDto? hull,
+        ShipRepairEstimateDto? repair = null,
+        bool underRepair = false) =>
         new(
             ship.Id,
             ship.PlanetId,
@@ -941,7 +967,12 @@ public sealed class ShipyardQueueService
                         0,
                         module.IsHull)),
             ],
-            fleetOf.TryGetValue(ship.Id, out long fleetId) ? fleetId : null);
+            fleetOf.TryGetValue(ship.Id, out long fleetId) ? fleetId : null,
+            ship.HullPoints,
+            ship.ArmorPoints,
+            IsDamaged(ship),
+            underRepair,
+            repair);
 
     /// <summary>
     /// The hull of every ship, by the number of the ship. The hull is the part of the ship with the

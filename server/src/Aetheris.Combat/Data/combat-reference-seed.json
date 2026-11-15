@@ -4,7 +4,10 @@
       "code": "target_rule_1",
       "logic_code": "nearest",
       "sort_order": 10,
-      "name": { "uk": "Найближча", "en": "Nearest" },
+      "name": {
+        "uk": "Найближча",
+        "en": "Nearest"
+      },
       "description": {
         "uk": "Обирає найближчого супротивника.",
         "en": "Chooses the closest opponent."
@@ -14,7 +17,10 @@
       "code": "target_rule_2",
       "logic_code": "weakest",
       "sort_order": 20,
-      "name": { "uk": "Найслабша", "en": "Weakest" },
+      "name": {
+        "uk": "Найслабша",
+        "en": "Weakest"
+      },
       "description": {
         "uk": "Обирає супротивника з найменшою міцністю.",
         "en": "Chooses the opponent with the least integrity."
@@ -24,7 +30,10 @@
       "code": "target_rule_3",
       "logic_code": "carriers",
       "sort_order": 30,
-      "name": { "uk": "Носії", "en": "Carriers" },
+      "name": {
+        "uk": "Носії",
+        "en": "Carriers"
+      },
       "description": {
         "uk": "Обирає корпуси, що випускають дрони.",
         "en": "Chooses hulls that launch drones."
@@ -34,7 +43,10 @@
       "code": "target_rule_4",
       "logic_code": "drones",
       "sort_order": 40,
-      "name": { "uk": "Дрони", "en": "Drones" },
+      "name": {
+        "uk": "Дрони",
+        "en": "Drones"
+      },
       "description": {
         "uk": "Обирає дрони.",
         "en": "Chooses drones."
@@ -44,7 +56,10 @@
       "code": "target_rule_5",
       "logic_code": "strongest",
       "sort_order": 50,
-      "name": { "uk": "Найсильніша", "en": "Strongest" },
+      "name": {
+        "uk": "Найсильніша",
+        "en": "Strongest"
+      },
       "description": {
         "uk": "Обирає супротивника з найбільшою міцністю.",
         "en": "Chooses the opponent with the most integrity."
@@ -56,7 +71,10 @@
       "code": "behavior_1",
       "logic_code": "approach",
       "sort_order": 10,
-      "name": { "uk": "Зближення", "en": "Approach" },
+      "name": {
+        "uk": "Зближення",
+        "en": "Approach"
+      },
       "description": {
         "uk": "Зближується з ціллю.",
         "en": "Moves closer to the chosen opponent."
@@ -66,7 +84,10 @@
       "code": "behavior_2",
       "logic_code": "keep_distance",
       "sort_order": 20,
-      "name": { "uk": "Тримати дистанцію", "en": "Keep distance" },
+      "name": {
+        "uk": "Тримати дистанцію",
+        "en": "Keep distance"
+      },
       "description": {
         "uk": "Тримає дистанцію до цілі.",
         "en": "Stays at a distance from the chosen opponent."
@@ -76,7 +97,10 @@
       "code": "behavior_3",
       "logic_code": "stand",
       "sort_order": 30,
-      "name": { "uk": "Стояти", "en": "Stand" },
+      "name": {
+        "uk": "Стояти",
+        "en": "Stand"
+      },
       "description": {
         "uk": "Лишається на місці.",
         "en": "Stays in place."
@@ -86,11 +110,265 @@
       "code": "behavior_4",
       "logic_code": "escort",
       "sort_order": 40,
-      "name": { "uk": "Супровід", "en": "Escort" },
+      "name": {
+        "uk": "Супровід",
+        "en": "Escort"
+      },
       "description": {
         "uk": "Супроводжує союзний корпус.",
         "en": "Follows an allied hull."
       }
+    }
+  ],
+  "scenario_conditions": [
+    {
+      "code": "scenario_condition_1",
+      "logic_code": "force_ratio",
+      "sort_order": 10,
+      "name": {
+        "uk": "Співвідношення сил",
+        "en": "Force ratio"
+      },
+      "description": {
+        "uk": "Власна сила, поділена на силу ворога, якого видно.",
+        "en": "The own force divided by the force of the enemy that is seen."
+      }
+    },
+    {
+      "code": "scenario_condition_2",
+      "logic_code": "own_loss_pct",
+      "sort_order": 20,
+      "name": {
+        "uk": "Власні втрати, %",
+        "en": "Own losses, %"
+      },
+      "description": {
+        "uk": "Частка власних кораблів сторони, що втрачено, у відсотках.",
+        "en": "The share of the ships of the side that are lost, in per cent."
+      }
+    },
+    {
+      "code": "scenario_condition_3",
+      "logic_code": "cycle_number",
+      "sort_order": 30,
+      "name": {
+        "uk": "Номер циклу",
+        "en": "Cycle number"
+      },
+      "description": {
+        "uk": "Номер циклу бою.",
+        "en": "The number of the cycle of the battle."
+      }
+    },
+    {
+      "code": "scenario_condition_4",
+      "logic_code": "carriers_visible",
+      "sort_order": 40,
+      "name": {
+        "uk": "Видно носіїв",
+        "en": "Carriers visible"
+      },
+      "description": {
+        "uk": "Одиниця, коли видно носія ворога, нуль, коли ні.",
+        "en": "One when a carrier of the enemy is seen, zero when not."
+      }
+    },
+    {
+      "code": "scenario_condition_5",
+      "logic_code": "drones_visible",
+      "sort_order": 50,
+      "name": {
+        "uk": "Видно дронів",
+        "en": "Drones visible"
+      },
+      "description": {
+        "uk": "Одиниця, коли видно дрон ворога, нуль, коли ні.",
+        "en": "One when a drone of the enemy is seen, zero when not."
+      }
+    },
+    {
+      "code": "scenario_condition_6",
+      "logic_code": "squadron_shield_pct",
+      "sort_order": 60,
+      "name": {
+        "uk": "Щит ескадрильї, %",
+        "en": "Squadron shield, %"
+      },
+      "description": {
+        "uk": "Щит ескадрильї флоту у відсотках її місткості.",
+        "en": "The shield of a squadron of the fleet in per cent of its capacity."
+      }
+    }
+  ],
+  "scenario_actions": [
+    {
+      "code": "scenario_action_1",
+      "logic_code": "apply_formation",
+      "sort_order": 10,
+      "name": {
+        "uk": "Застосувати формацію",
+        "en": "Apply a formation"
+      },
+      "description": {
+        "uk": "Ставить формацію флоту. Діє лише в розстановці.",
+        "en": "Puts a formation of the fleet. It works in the deployment only."
+      }
+    },
+    {
+      "code": "scenario_action_2",
+      "logic_code": "retreat_fleet",
+      "sort_order": 20,
+      "name": {
+        "uk": "Відступ усім флотом",
+        "en": "Retreat the whole fleet"
+      },
+      "description": {
+        "uk": "Усі ескадрильї флоту відступають.",
+        "en": "Every squadron of the fleet retreats."
+      }
+    },
+    {
+      "code": "scenario_action_3",
+      "logic_code": "retreat_squadron",
+      "sort_order": 30,
+      "name": {
+        "uk": "Відступ ескадрильї",
+        "en": "Retreat a squadron"
+      },
+      "description": {
+        "uk": "Ескадрилья відступає.",
+        "en": "A squadron retreats."
+      }
+    },
+    {
+      "code": "scenario_action_4",
+      "logic_code": "set_behavior",
+      "sort_order": 40,
+      "name": {
+        "uk": "Змінити поведінку",
+        "en": "Set the behavior"
+      },
+      "description": {
+        "uk": "Ескадрилья переходить на іншу поведінку.",
+        "en": "A squadron takes another behavior."
+      }
+    },
+    {
+      "code": "scenario_action_5",
+      "logic_code": "set_target_rule",
+      "sort_order": 50,
+      "name": {
+        "uk": "Змінити правило цілей",
+        "en": "Set the target rule"
+      },
+      "description": {
+        "uk": "Ескадрилья переходить на інше правило вибору цілі.",
+        "en": "A squadron takes another rule of the targets."
+      }
+    },
+    {
+      "code": "scenario_action_6",
+      "logic_code": "launch_drones",
+      "sort_order": 60,
+      "name": {
+        "uk": "Запустити дронів",
+        "en": "Launch drones"
+      },
+      "description": {
+        "uk": "Ескадрилья запускає дронів.",
+        "en": "A squadron launches its drones."
+      }
+    },
+    {
+      "code": "scenario_action_7",
+      "logic_code": "recall_drones",
+      "sort_order": 70,
+      "name": {
+        "uk": "Відкликати дронів",
+        "en": "Recall drones"
+      },
+      "description": {
+        "uk": "Ескадрилья відкликає дронів.",
+        "en": "A squadron recalls its drones."
+      }
+    }
+  ],
+  "scenario_templates": [
+    {
+      "code": "scenario_template_1",
+      "logic_code": "aggressive",
+      "sort_order": 10,
+      "name": {
+        "uk": "Агресивний",
+        "en": "Aggressive"
+      },
+      "description": {
+        "uk": "Б'ється до кінця й відступає, коли втрати сягають 70 %.",
+        "en": "Fights to the end and retreats when the losses reach 70%."
+      },
+      "is_default": false,
+      "rules": [
+        {
+          "condition": "scenario_condition_2",
+          "operator": ">=",
+          "value": 70,
+          "action": "scenario_action_2",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "code": "scenario_template_2",
+      "logic_code": "cautious",
+      "sort_order": 20,
+      "name": {
+        "uk": "Обережний",
+        "en": "Cautious"
+      },
+      "description": {
+        "uk": "Відступає, коли ворог удвічі сильніший, а ескадрилья з розбитим щитом виходить із бою.",
+        "en": "Retreats when the enemy is stronger and pulls back a squadron whose shield is broken."
+      },
+      "is_default": true,
+      "rules": [
+        {
+          "condition": "scenario_condition_1",
+          "operator": "<",
+          "value": 0.7,
+          "action": "scenario_action_2",
+          "params": {}
+        },
+        {
+          "condition": "scenario_condition_6",
+          "operator": "<",
+          "value": 30,
+          "action": "scenario_action_3",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "code": "scenario_template_3",
+      "logic_code": "save_fleet",
+      "sort_order": 30,
+      "name": {
+        "uk": "Зберегти флот",
+        "en": "Save the fleet"
+      },
+      "description": {
+        "uk": "Відступає всім флотом з другого циклу.",
+        "en": "Retreats with the whole fleet from the second cycle."
+      },
+      "is_default": false,
+      "rules": [
+        {
+          "condition": "scenario_condition_3",
+          "operator": ">=",
+          "value": 2,
+          "action": "scenario_action_2",
+          "params": {}
+        }
+      ]
     }
   ]
 }

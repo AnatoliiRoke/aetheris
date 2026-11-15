@@ -51,6 +51,29 @@ public static class CombatReferenceSeed
         SeedCodeRules.Validate(seed.Behaviors.Select(row => row.Code), "behavior");
         CheckLogic(seed.TargetRules, "target rule");
         CheckLogic(seed.Behaviors, "behavior");
+
+        SeedCodeRules.Validate(seed.ScenarioConditions.Select(row => row.Code), "scenario condition");
+        SeedCodeRules.Validate(seed.ScenarioActions.Select(row => row.Code), "scenario action");
+        SeedCodeRules.Validate(seed.ScenarioTemplates.Select(row => row.Code), "scenario template");
+        CheckLogic([.. seed.ScenarioTemplates.Select(row => new CombatSeedRule(row.Code, row.LogicCode, row.SortOrder, row.Name, row.Description))], "scenario template");
+        CheckLogic(seed.ScenarioConditions, "scenario condition");
+        CheckLogic(seed.ScenarioActions, "scenario action");
+
+        if (seed.ScenarioTemplates.Count(row => row.IsDefault) != 1)
+        {
+            throw new InvalidOperationException("The starting data names exactly one default scenario template.");
+        }
+
+        HashSet<string> conditions = [.. seed.ScenarioConditions.Select(row => row.Code)];
+        HashSet<string> actions = [.. seed.ScenarioActions.Select(row => row.Code)];
+
+        foreach (CombatSeedTemplateRule rule in seed.ScenarioTemplates.SelectMany(template => template.Rules))
+        {
+            if (!conditions.Contains(rule.Condition) || !actions.Contains(rule.Action) || !Services.ScenarioOperators.All.Contains(rule.Operator))
+            {
+                throw new InvalidOperationException($"A rule of a scenario template names an unknown condition, action or operator ({rule.Condition}, {rule.Operator}, {rule.Action}).");
+            }
+        }
     }
 
     private static void CheckLogic(IReadOnlyList<CombatSeedRule> rows, string kind)
@@ -75,9 +98,45 @@ public static class CombatReferenceSeed
 /// <summary>The starting data of the combat module.</summary>
 /// <param name="TargetRules">The target rules.</param>
 /// <param name="Behaviors">The behaviors.</param>
+/// <param name="ScenarioConditions">The conditions of the rules of the scenarios (task 00067).</param>
+/// <param name="ScenarioActions">The actions of the rules of the scenarios (task 00067).</param>
+/// <param name="ScenarioTemplates">The templates of the scenarios (task 00067).</param>
 public sealed record CombatSeedFile(
     IReadOnlyList<CombatSeedRule> TargetRules,
-    IReadOnlyList<CombatSeedRule> Behaviors);
+    IReadOnlyList<CombatSeedRule> Behaviors,
+    IReadOnlyList<CombatSeedRule> ScenarioConditions,
+    IReadOnlyList<CombatSeedRule> ScenarioActions,
+    IReadOnlyList<CombatSeedTemplate> ScenarioTemplates);
+
+/// <summary>One template of the scenarios in the starting data (task 00067).</summary>
+/// <param name="Code">The neutral code.</param>
+/// <param name="LogicCode">The logical code: a stable name of the template.</param>
+/// <param name="SortOrder">The order in the lists.</param>
+/// <param name="IsDefault">Whether a new fleet starts with it.</param>
+/// <param name="Name">The name by language.</param>
+/// <param name="Description">The description by language.</param>
+/// <param name="Rules">The rules of the template, in order.</param>
+public sealed record CombatSeedTemplate(
+    string Code,
+    string LogicCode,
+    int SortOrder,
+    bool IsDefault,
+    IReadOnlyDictionary<string, string> Name,
+    IReadOnlyDictionary<string, string> Description,
+    IReadOnlyList<CombatSeedTemplateRule> Rules);
+
+/// <summary>One rule of a template in the starting data (task 00067).</summary>
+/// <param name="Condition">The neutral code of the condition.</param>
+/// <param name="Operator">One of the operators.</param>
+/// <param name="Value">The number the condition is compared with.</param>
+/// <param name="Action">The neutral code of the action.</param>
+/// <param name="Params">The parameters of the action.</param>
+public sealed record CombatSeedTemplateRule(
+    string Condition,
+    string Operator,
+    double Value,
+    string Action,
+    Services.ScenarioActionParams? Params);
 
 /// <summary>One reference row of the starting data.</summary>
 /// <param name="Code">The neutral code.</param>

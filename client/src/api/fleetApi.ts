@@ -323,6 +323,8 @@ export interface FleetApi {
   ships(planetId: number): Promise<FinishedShip[]>;
   /** Takes a finished ship apart on the shipyard of its body. */
   disassembleShip(shipId: number): Promise<ShipyardView>;
+  /** Puts the repair of a damaged ship into the shipyard queue of its body (task 00066). */
+  repairShip(shipId: number, planetBuildingId: number | null): Promise<ShipyardView>;
   /** The fleets of the player and the ships that are in no fleet (task 00040). */
   fleets(): Promise<FleetsView>;
   /** The fleets of the player that are under way, as the map draws them (task 00059). */
@@ -969,6 +971,10 @@ export interface ShipyardOrder {
   quantity: number;
   /** How many ships of the record are already finished. */
   producedQuantity: number;
+  /** The kind of the record: `build` or `repair` (task 00066). */
+  kind?: string;
+  /** The ship a repair record repairs, or `null`/absent for an assembly (task 00066). */
+  repairShipId?: number | null;
 }
 
 /**
@@ -1012,6 +1018,29 @@ export interface FinishedShip {
   modules: ShipyardPart[];
   /** The fleet the ship is in, or `null`/absent when it is free (task 00040). */
   fleetId?: number | null;
+  /** The hull left after a battle, or `null`/absent for a whole hull (task 00066). */
+  hullPoints?: number | null;
+  /** The armor left after a battle, or `null`/absent for a whole armor (task 00066). */
+  armorPoints?: number | null;
+  /** Whether the hull, the armor or a part is damaged (task 00066). */
+  damaged?: boolean;
+  /** Whether the ship is in a repair record of the shipyard queue (task 00066). */
+  underRepair?: boolean;
+  /** What the repair takes, for a damaged ship that is not under repair (task 00066). */
+  repairEstimate?: ShipRepairEstimate | null;
+}
+
+/**
+ * What the repair of a damaged ship takes and whether it can be queued now (task 00066).
+ */
+export interface ShipRepairEstimate {
+  costs: ShipyardCost[];
+  /** The whole parts that replace the damaged ones, with how many the body has. */
+  parts: ShipyardPart[];
+  durationSeconds: number;
+  canRepair: boolean;
+  /** Why the repair cannot be queued, or `null`/absent when it can. */
+  reasonCode?: string | null;
 }
 
 /**
@@ -1108,6 +1137,9 @@ export function createFleetApi(http: HttpClient): FleetApi {
     },
     async disassembleShip(shipId) {
       return camelize<ShipyardView>(await http.command<unknown>(`${prefix}/ship/disassemble`, { ship_id: shipId }));
+    },
+    async repairShip(shipId, planetBuildingId) {
+      return camelize<ShipyardView>(await http.command<unknown>(`${prefix}/ship/repair`, { ship_id: shipId, planet_building_id: planetBuildingId }));
     },
     async fleets() {
       return camelize<FleetsView>(await http.get<unknown>(`${prefix}/fleets`));
