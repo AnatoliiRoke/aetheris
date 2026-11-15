@@ -8,7 +8,7 @@ import type { ContentApi } from '../api/contentApi';
 import type { CurrencyBalanceFacts, EconomyApi, EconomyOverview, PopulationFacts } from '../api/economyApi';
 import type { GameApi, Race } from '../api/gameApi';
 import type { MailApi, MailDraft, MailLetter, MailLetterDetail, MailRecipient, MailView } from '../api/mailApi';
-import type { FlightEstimate, FlightFuelEstimate, Fleet, FleetApi, FleetHold, FleetShip, FleetsInFlight, FleetsView, FinishedShip, FlightPlan, ShipCatalog, ShipDesign, ShipHull, ShipModule, ShipyardView } from '../api/fleetApi';
+import type { BattleFormationsView, FlightEstimate, FlightFuelEstimate, Fleet, FleetApi, FleetHold, FleetShip, FleetsInFlight, FleetsView, FinishedShip, FlightPlan, ShipCatalog, ShipDesign, ShipHull, ShipModule, ShipyardView } from '../api/fleetApi';
 import type { MarketApi, MarketLot, MarketOverview, MyLot } from '../api/marketApi';
 import { mockContentApi } from '../api/mockContentApi';
 import type { Planet, PlanetApi } from '../api/planetApi';
@@ -692,6 +692,12 @@ export function fakeFleetApi(overrides: Partial<FleetApi> = {}): FleetApi {
     flightEstimate: vi.fn(async () => sampleFlightEstimate()),
     fuelEstimate: vi.fn(async () => sampleFlightFuelEstimate()),
     fleetHold: vi.fn(async (fleetId: number) => sampleFleetHold({ fleetId })),
+    battleFormations: vi.fn(async (fleetId: number) => sampleBattleFormations({ fleetId })),
+    saveBattleFormation: vi.fn(async (request: { fleetId: number }) => sampleBattleFormations({ fleetId: request.fleetId })),
+    createBattleFormation: vi.fn(async (request: { fleetId: number }) => sampleBattleFormations({ fleetId: request.fleetId })),
+    copyBattleFormation: vi.fn(async (request: { fleetId: number }) => sampleBattleFormations({ fleetId: request.fleetId })),
+    deleteBattleFormation: vi.fn(async (request: { fleetId: number }) => sampleBattleFormations({ fleetId: request.fleetId })),
+    setDefaultBattleFormation: vi.fn(async (request: { fleetId: number }) => sampleBattleFormations({ fleetId: request.fleetId })),
     fleetsInFlight: vi.fn(async () => sampleFleetsInFlight()),
     cargoLoad: vi.fn(async (request: { fleetId: number }) => sampleFleetHold({ fleetId: request.fleetId })),
     cargoUnload: vi.fn(async (request: { fleetId: number }) => sampleFleetHold({ fleetId: request.fleetId })),
@@ -809,6 +815,46 @@ export function sampleFleetsInFlight(overrides: Partial<FleetsInFlight> = {}): F
     stationed: [],
     gameNow: '2026-11-11T10:00:00Z',
     timeMultiplier: 1,
+    ...overrides,
+  };
+}
+
+/**
+ * The battle formations of a fleet: one default formation with one squadron that holds the ships given.
+ */
+export function sampleBattleFormations(overrides: Partial<BattleFormationsView> = {}): BattleFormationsView {
+  return {
+    fleetId: 1,
+    formationMax: 3,
+    squadronMax: 4,
+    formations: [
+      {
+        id: 10,
+        name: 'Основна',
+        isDefault: true,
+        version: 1,
+        squadrons: [
+          {
+            id: 100,
+            name: 'Ескадрилья 1',
+            behaviorCode: 'behavior_1',
+            targetRuleCode: 'target_rule_1',
+            deployX: 0.5,
+            deployY: 0.5,
+            shipIds: [1],
+            holdShares: [],
+          },
+        ],
+      },
+    ],
+    behaviors: [
+      { code: 'behavior_1', nameKey: 'combat.behavior.behavior_1.name' },
+      { code: 'behavior_2', nameKey: 'combat.behavior.behavior_2.name' },
+    ],
+    targetRules: [
+      { code: 'target_rule_1', nameKey: 'combat.target_rule.target_rule_1.name' },
+      { code: 'target_rule_2', nameKey: 'combat.target_rule.target_rule_2.name' },
+    ],
     ...overrides,
   };
 }

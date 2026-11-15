@@ -15,14 +15,20 @@ const planExistsCode = 'fleet_flight_plan_exists';
  * @param api The fleet API.
  * @param fleetId The fleet.
  * @param orders The orders of the plan.
+ * @param intercept Whether the fleet intercepts an enemy that comes into detection range (task 00064).
  * @returns The plan after the write.
  */
-export async function writeFlightPlan(api: FleetApi, fleetId: number, orders: FlightPlanOrderInput[]): Promise<FlightPlan> {
+export async function writeFlightPlan(
+  api: FleetApi,
+  fleetId: number,
+  orders: FlightPlanOrderInput[],
+  intercept = false,
+): Promise<FlightPlan> {
   try {
-    return await api.createFlightPlan({ fleetId, orders });
+    return await api.createFlightPlan({ fleetId, orders, intercept });
   } catch (error) {
     if (error instanceof ApiError && error.code === planExistsCode) {
-      return api.saveFlightPlan({ fleetId, orders });
+      return api.saveFlightPlan({ fleetId, orders, intercept });
     }
 
     throw error;
@@ -33,7 +39,7 @@ export async function writeFlightPlan(api: FleetApi, fleetId: number, orders: Fl
  * One order of a flight plan as the window holds it while the player writes it (task 00050).
  */
 export interface DraftOrder {
-  /** The type of the order: `fly`, `hyperfly`, `jump`, `mine`, `scan`, `load`, `unload`, `wait` or `return`. */
+  /** The type of the order: `fly`, `attack`, `hyperfly`, `jump`, `mine`, `scan`, `load`, `unload`, `wait` or `return`. */
   typeCode: string;
   /** The kind of the target: the coordinates of a point, a planet or an object. */
   targetKind: TargetKind;
@@ -56,6 +62,10 @@ export interface DraftOrder {
   groupKey?: string | null;
   /** The role of the command in such a group: `to_edge`, `ftl` or `from_edge`. */
   leg?: string | null;
+  /** The fleet an attack names (task 00064). */
+  targetFleetId?: string;
+  /** The owner of that fleet (task 00064). */
+  targetPlayerId?: string;
 }
 
 /**
@@ -106,6 +116,26 @@ const untargetedOrders: readonly string[] = ['mine', 'colonize', 'wait', 'scan',
  */
 export function toOrderInputs(orders: readonly DraftOrder[]): FlightPlanOrderInput[] {
   return orders.map((order) => {
+    if (order.typeCode === 'attack') {
+      const fleetNumber = Number(order.targetFleetId);
+
+      return {
+        typeCode: order.typeCode,
+        targetKind: 'none',
+        targetSectorId: 0,
+        targetSystemId: 0,
+        targetObjectId: 0,
+        targetX: 0,
+        targetY: 0,
+        targetZ: 0,
+        durationSeconds: 0,
+        parameters: JSON.stringify({
+          targetFleetId: Number.isFinite(fleetNumber) ? fleetNumber : 0,
+          targetPlayerId: order.targetPlayerId ?? '',
+        }),
+      };
+    }
+
     if (untargetedOrders.includes(order.typeCode)) {
       return {
         typeCode: order.typeCode,
@@ -179,6 +209,26 @@ export interface FlightTimeTarget {
  * @param target The target of the window.
  * @returns The place for the request, or `null`.
  */
+/**
+ * Reads the fleet an attack order names (task 00064).
+ *
+ * @param parameters The parameters of the order.
+ * @returns The fleet and its owner, or empty texts when the document is not an attack.
+ */
+export function readAttackTarget(parameters: string): { targetFleetId: string; targetPlayerId: string } {
+  try {
+    const parsed = JSON.parse(parameters) as { targetFleetId?: unknown; targetPlayerId?: unknown };
+    const fleetNumber = typeof parsed.targetFleetId === 'number' ? parsed.targetFleetId : Number.NaN;
+
+    return {
+      targetFleetId: Number.isFinite(fleetNumber) && fleetNumber > 0 ? String(fleetNumber) : '',
+      targetPlayerId: typeof parsed.targetPlayerId === 'string' ? parsed.targetPlayerId : '',
+    };
+  } catch {
+    return { targetFleetId: '', targetPlayerId: '' };
+  }
+}
+
 export function estimateTargetOf(target: FlightTimeTarget): FlightEstimateTarget | null {
   if (target.kind === 'point') {
     const axes = readAxes(target.point);

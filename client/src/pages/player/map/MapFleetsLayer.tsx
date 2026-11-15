@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import type { FleetInFlight, FleetStationed } from '../../../api/fleetApi';
 import { GameIcon } from '../../../components/GameIcon';
 import { useI18n } from '../../../i18n/useI18n';
+import { Link } from '../../../router/Router';
 import { formatDuration } from '../planetText';
 import { fleetRoute, inJumpPrep, stationedPlace, type FleetMapLevel } from './mapFleets';
 import { MapMarker } from './MapMarker';
@@ -111,7 +112,19 @@ export const MapFleetsLayer = memo(function MapFleetsLayer({
 
       // A fleet that prepares a jump stands still (task 00072): its badge says so, with the time
       // left until the jump.
-      if (secondsLeft > 0) {
+      if (fleet.battleId) {
+        out.push(
+          <Link
+            className="map-route-label map-fleet-label"
+            key={`b${fleet.fleetId}`}
+            onClick={(event) => event.stopPropagation()}
+            style={worldStyle(route.mark.x, route.mark.y)}
+            to={`/combat/${fleet.battleId}`}
+          >
+            {t('map.fleetInBattle')}
+          </Link>,
+        );
+      } else if (secondsLeft > 0) {
         out.push(
           <span
             aria-hidden="true"
@@ -149,6 +162,20 @@ export const MapFleetsLayer = memo(function MapFleetsLayer({
           <GameIcon name="fleets" size={18} />
         </MapMarker>,
       );
+
+      if (fleet.battleId) {
+        out.push(
+          <Link
+            className="map-route-label map-fleet-label"
+            key={`sb${fleet.fleetId}`}
+            onClick={(event) => event.stopPropagation()}
+            style={worldStyle(place.x, place.y)}
+            to={`/combat/${fleet.battleId}`}
+          >
+            {t('map.fleetInBattle')}
+          </Link>,
+        );
+      }
     }
 
     return out;

@@ -152,6 +152,8 @@ export interface ShipModule {
   cargoOnly?: boolean;
   /** The order of a flight plan the cargo opens, `colonize` for the colony module (task 00073). */
   cargoOrder?: string | null;
+  /** How fast the drone flies, in field units per second. Zero for a module that is not a drone (task 00071). */
+  droneSpeed?: number;
 }
 
 /**
@@ -339,10 +341,10 @@ export interface FleetApi {
   dissolveFleet(fleetId: number): Promise<FleetsView>;
   /** The flight plans of the player (task 00050). */
   flightPlans(): Promise<FlightPlan[]>;
-  /** Writes a flight plan for a fleet; the fleet has none yet. */
-  createFlightPlan(request: { fleetId: number; orders: FlightPlanOrderInput[] }): Promise<FlightPlan>;
-  /** Changes the orders of the flight plan of a fleet. */
-  saveFlightPlan(request: { fleetId: number; orders: FlightPlanOrderInput[] }): Promise<FlightPlan>;
+  /** Writes a flight plan for a fleet; the fleet has none yet. `intercept` holds the stance (task 00064). */
+  createFlightPlan(request: { fleetId: number; orders: FlightPlanOrderInput[]; intercept?: boolean }): Promise<FlightPlan>;
+  /** Changes the orders of the flight plan of a fleet. `intercept` holds the stance (task 00064). */
+  saveFlightPlan(request: { fleetId: number; orders: FlightPlanOrderInput[]; intercept?: boolean }): Promise<FlightPlan>;
   /** Deletes the flight plan of a fleet. */
   deleteFlightPlan(fleetId: number): Promise<void>;
   /** Stops the flight plan of a fleet: the fleet waits where it is. */
@@ -360,6 +362,23 @@ export interface FleetApi {
   fuelEstimate(fleetId: number): Promise<FlightFuelEstimate | null>;
   /** What the holds of the ships of a fleet carry (task 00056); read when the window of the hold opens. */
   fleetHold(fleetId: number): Promise<FleetHold>;
+  /** Reads the battle formations of a fleet with the limits and the references a squadron may name (task 00071). */
+  battleFormations(fleetId: number): Promise<BattleFormationsView>;
+  /** Writes the whole content of a battle formation; a stale version is refused (task 00071). */
+  saveBattleFormation(request: SaveBattleFormationRequest): Promise<BattleFormationsView>;
+  /** Makes a battle formation, empty or as a copy of one formation of the same fleet (task 00071). */
+  createBattleFormation(request: { fleetId: number; name: string; copyFromFormationId?: number }): Promise<BattleFormationsView>;
+  /** Copies a formation of another fleet of the player into a fleet (task 00071). */
+  copyBattleFormation(request: {
+    fleetId: number;
+    sourceFleetId: number;
+    sourceFormationId: number;
+    name: string;
+  }): Promise<BattleFormationsView>;
+  /** Deletes a battle formation that is not the default one (task 00071). */
+  deleteBattleFormation(request: { fleetId: number; formationId: number }): Promise<BattleFormationsView>;
+  /** Makes a battle formation the default one of its fleet (task 00071). */
+  setDefaultBattleFormation(request: { fleetId: number; formationId: number }): Promise<BattleFormationsView>;
   /**
    * Loads the resources and the modules of the body into the holds of the fleet (task 00073).
    */
@@ -426,6 +445,8 @@ export interface FlightPlan {
   currentPosition?: number;
   /** Why the plan stopped by itself: the code of a refusal of the server, or `null` (task 00053). */
   pauseCode?: string | null;
+  /** Whether the fleet intercepts an enemy that comes into detection range (task 00064). */
+  intercept?: boolean;
 }
 
 /**
@@ -435,7 +456,7 @@ export interface FlightPlanOrder {
   id: number;
   /** The position of the order in the plan, from one. */
   position: number;
-  /** The type of the order: `fly`, `mine`, `scan`, `load`, `unload`, `wait` or `return`. */
+  /** The type of the order: `fly`, `attack`, `mine`, `scan`, `load`, `unload`, `wait` or `return`. */
   typeCode: string;
   /** The kind of the target: `none`, `system`, `object`, `point` or `planet`. */
   targetKind: string;
@@ -652,6 +673,10 @@ export interface FleetsInFlight {
   gameNow?: string;
   /** How many game seconds pass in a real second. */
   timeMultiplier?: number;
+  /** Foreign fleets the player sees that are under way (task 00064). */
+  visibleFleets?: FleetInFlight[];
+  /** Foreign fleets the player sees that stand (task 00064). */
+  visibleStationed?: FleetStationed[];
 }
 
 /**
@@ -674,6 +699,10 @@ export interface FleetStationed {
   y: number;
   /** The third axis of the place of the fleet in the galaxy. */
   z: number;
+  /** The active battle of the fleet, or absent (task 00064). */
+  battleId?: number | null;
+  /** The owner of a foreign fleet (task 00064). */
+  ownerPlayerId?: string | null;
 }
 
 /**
@@ -690,6 +719,10 @@ export interface FleetInFlight {
   fromSector: FleetSectorPlace | null;
   /** The place of the sector the fleet flies to, in the axes of the galaxy, or `null` when the sector is gone. */
   toSector: FleetSectorPlace | null;
+  /** The active battle of the fleet, or absent (task 00064). */
+  battleId?: number | null;
+  /** The owner of a foreign fleet (task 00064). */
+  ownerPlayerId?: string | null;
 }
 
 /**
@@ -755,6 +788,76 @@ export interface FleetHold {
    * counts the room of a load in the same tonnes as the capacity and the load of the holds.
    */
   resourceWeights?: { resourceId: number; weight: number }[];
+}
+
+/**
+ * The wanted share of the common stock of the hold that goes to a squadron (task 00071).
+ */
+export interface BattleHoldShare {
+  /** `drone` or `ammo`. */
+  kind: string;
+  partTypeId: number;
+  /** From zero to one. */
+  share: number;
+}
+
+/**
+ * A squadron of a battle formation (task 00071).
+ */
+export interface BattleSquadron {
+  id: number;
+  name: string;
+  behaviorCode: string;
+  targetRuleCode: string;
+  /** The share of the width of the deployment zone, from zero to one. */
+  deployX: number;
+  /** The share of the depth of the deployment zone, from zero to one. Zero is the own edge. */
+  deployY: number;
+  shipIds: number[];
+  holdShares: BattleHoldShare[];
+}
+
+/**
+ * A battle formation of a fleet (task 00071).
+ */
+export interface BattleFormation {
+  id: number;
+  name: string;
+  isDefault: boolean;
+  /** The version a save must quote. */
+  version: number;
+  squadrons: BattleSquadron[];
+}
+
+/**
+ * A behavior or a rule of the targets a squadron may have (task 00071).
+ */
+export interface BattleReferenceItem {
+  code: string;
+  nameKey: string;
+}
+
+/**
+ * The battle formations of a fleet with the limits of the settings (task 00071).
+ */
+export interface BattleFormationsView {
+  fleetId: number;
+  formationMax: number;
+  squadronMax: number;
+  formations: BattleFormation[];
+  behaviors: BattleReferenceItem[];
+  targetRules: BattleReferenceItem[];
+}
+
+/**
+ * What a save writes into a formation (task 00071).
+ */
+export interface SaveBattleFormationRequest {
+  fleetId: number;
+  formationId: number;
+  expectedVersion: number;
+  name: string;
+  squadrons: Omit<BattleSquadron, 'id'>[];
 }
 
 /**
@@ -1050,6 +1153,7 @@ export function createFleetApi(http: HttpClient): FleetApi {
         await http.command<unknown>(`${prefix}/flight-plans`, {
           fleet_id: request.fleetId,
           orders: request.orders.map((order) => toOrderPayload(order)),
+          intercept: request.intercept === true,
         }),
       );
     },
@@ -1058,6 +1162,7 @@ export function createFleetApi(http: HttpClient): FleetApi {
         await http.command<unknown>(`${prefix}/flight-plans/save`, {
           fleet_id: request.fleetId,
           orders: request.orders.map((order) => toOrderPayload(order)),
+          intercept: request.intercept === true,
         }),
       );
     },
@@ -1094,6 +1199,67 @@ export function createFleetApi(http: HttpClient): FleetApi {
     },
     async fleetHold(fleetId) {
       return camelize<FleetHold>(await http.get<unknown>(`${prefix}/fleets/${fleetId}/hold`));
+    },
+    async battleFormations(fleetId) {
+      return camelize<BattleFormationsView>(await http.get<unknown>(`${prefix}/fleets/${fleetId}/formations`));
+    },
+    async saveBattleFormation(request) {
+      return camelize<BattleFormationsView>(
+        await http.command<unknown>(`${prefix}/battle-formations/save`, {
+          fleet_id: request.fleetId,
+          formation_id: request.formationId,
+          expected_version: request.expectedVersion,
+          name: request.name,
+          squadrons: request.squadrons.map((squadron) => ({
+            name: squadron.name,
+            behavior_code: squadron.behaviorCode,
+            target_rule_code: squadron.targetRuleCode,
+            deploy_x: squadron.deployX,
+            deploy_y: squadron.deployY,
+            ship_ids: squadron.shipIds,
+            hold_shares: squadron.holdShares.map((share) => ({
+              kind: share.kind,
+              part_type_id: share.partTypeId,
+              share: share.share,
+            })),
+          })),
+        }),
+      );
+    },
+    async createBattleFormation(request) {
+      return camelize<BattleFormationsView>(
+        await http.command<unknown>(`${prefix}/battle-formations/create`, {
+          fleet_id: request.fleetId,
+          name: request.name,
+          copy_from_formation_id: request.copyFromFormationId ?? null,
+        }),
+      );
+    },
+    async copyBattleFormation(request) {
+      return camelize<BattleFormationsView>(
+        await http.command<unknown>(`${prefix}/battle-formations/copy-from`, {
+          fleet_id: request.fleetId,
+          source_fleet_id: request.sourceFleetId,
+          source_formation_id: request.sourceFormationId,
+          name: request.name,
+        }),
+      );
+    },
+    async deleteBattleFormation(request) {
+      return camelize<BattleFormationsView>(
+        await http.command<unknown>(`${prefix}/battle-formations/delete`, {
+          fleet_id: request.fleetId,
+          formation_id: request.formationId,
+        }),
+      );
+    },
+    async setDefaultBattleFormation(request) {
+      return camelize<BattleFormationsView>(
+        await http.command<unknown>(`${prefix}/battle-formations/default`, {
+          fleet_id: request.fleetId,
+          formation_id: request.formationId,
+        }),
+      );
     },
     async cargoLoad(request) {
       return camelize<FleetHold>(

@@ -15,7 +15,7 @@ import { FlightCargoFields } from './FlightCargoFields';
 import { fleetExtracts, fleetOpenedOrders, fleetScanCapabilities } from './fleetExtraction';
 import { formatDuration } from '../planetText';
 import { cargoItemsValid, holdBefore, holdContentOf, readCargoItems, resourceWeightsOf, unloadDefaults } from './flightPlanCargo';
-import { readAxes, toOrderInputs, type DraftOrder, type FlightTimeTarget, type TargetKind } from './flightPlanParts';
+import { readAttackTarget, readAxes, toOrderInputs, type DraftOrder, type FlightTimeTarget, type TargetKind } from './flightPlanParts';
 
 /**
  * The types of an order of a flight plan, as the client sends them (task 00050). Only the type of
@@ -28,6 +28,7 @@ import { readAxes, toOrderInputs, type DraftOrder, type FlightTimeTarget, type T
  */
 const orderTypes: readonly { code: string; label: MessageKey; fields: OrderFields }[] = [
   { code: 'fly', label: 'plan.order.fly', fields: { target: true, duration: true } },
+  { code: 'attack', label: 'plan.order.attack', fields: { attack: true } },
   { code: 'hyperfly', label: 'plan.order.hyperfly', fields: { target: true, duration: true } },
   { code: 'jump', label: 'plan.order.jump', fields: { target: true, duration: true } },
   { code: 'mine', label: 'plan.order.mine', fields: { duration: true } },
@@ -54,6 +55,8 @@ interface OrderFields {
   duration?: boolean;
   /** Whether the order carries a list of what to load or to put out (task 00057). */
   cargo?: boolean;
+  /** Whether the order names a foreign fleet (task 00064). */
+  attack?: boolean;
 }
 
 /**
@@ -112,8 +115,8 @@ export function FlightPlanDialog({
   seed: FlightPlanSeed | null;
   busy: boolean;
   error: string | null;
-  onSave: (fleetId: number, orders: FlightPlanOrderInput[]) => void;
-  onExecute: (fleetId: number, orders: FlightPlanOrderInput[]) => void;
+  onSave: (fleetId: number, orders: FlightPlanOrderInput[], intercept: boolean) => void;
+  onExecute: (fleetId: number, orders: FlightPlanOrderInput[], intercept: boolean) => void;
   onClose: () => void;
 }) {
   const { t, language } = useI18n();
@@ -123,11 +126,17 @@ export function FlightPlanDialog({
   const [coordinatesBad, setCoordinatesBad] = useState(false);
   const [targetBad, setTargetBad] = useState(false);
   const [cargoBad, setCargoBad] = useState(false);
+  const [attackBad, setAttackBad] = useState(false);
+  const [intercept, setIntercept] = useState(() => plan?.intercept === true);
 
   // The sectors of the galaxy, so the player may choose the sector of the target. The list of the
   // sectors does not change, so the tab of the browser does not read it again.
   const loadGalaxy = useCallback(() => map.galaxy(), [map]);
   const galaxyRead = useRead(loadGalaxy, true, false);
+
+  // Foreign fleets the player sees on the map: an attack names one of them (task 00064).
+  const loadVisible = useCallback(() => fleetApi.fleetsInFlight(), [fleetApi]);
+  const visibleRead = useRead(loadVisible, true, false);
 
   // The fleet the plan is made for: its ships give the speed of the flight.
   const chosenFleet = useMemo(() => fleets.find((entry) => entry.id === fleetId) ?? null, [fleets, fleetId]);
@@ -211,6 +220,22 @@ export function FlightPlanDialog({
 
     return home?.name?.trim() || (entry === undefined ? null : String(entry.homePlanetId));
   }, [bodies, fleetId, fleets]);
+
+  const attackTargets = useMemo(() => {
+    const seen = visibleRead.data;
+    const foreign = [...(seen?.visibleFleets ?? []), ...(seen?.visibleStationed ?? [])];
+    const named: { fleetId: number; name: string; ownerPlayerId: string }[] = [];
+
+    for (const entry of foreign) {
+      if (!entry.ownerPlayerId || named.some((known) => known.fleetId === entry.fleetId)) {
+        continue;
+      }
+
+      named.push({ fleetId: entry.fleetId, name: entry.name, ownerPlayerId: entry.ownerPlayerId });
+    }
+
+    return named;
+  }, [visibleRead.data]);
 
   const needsFleet = fleetId === null;
   const ready = fleetId !== null && orders.length > 0;
@@ -313,7 +338,7 @@ export function FlightPlanDialog({
     });
   };
 
-  const write = (done: (fleetId: number, orders: FlightPlanOrderInput[]) => void) => {
+  const write = (done: (fleetId: number, orders: FlightPlanOrderInput[], intercept: boolean) => void) => {
     if (fleetId === null) {
       return;
     }
@@ -353,14 +378,26 @@ export function FlightPlanDialog({
     const cargoOrders = orders.filter((order) => order.typeCode === 'load' || order.typeCode === 'unload');
     const cargoWrong = cargoOrders.some((order) => !cargoItemsValid(order.items));
 
+    // An attack names a foreign fleet the player sees (task 00064).
+    const attackWrong = orders.some((order) => {
+      if (order.typeCode !== 'attack') {
+        return false;
+      }
+
+      const fleetNumber = Number(order.targetFleetId);
+
+      return !Number.isFinite(fleetNumber) || fleetNumber <= 0 || (order.targetPlayerId ?? '') === '';
+    });
+
     // A load heavier than the room left in the holds does not stop the plan: the fleet loads what the
     // stock has and the holds take (author's rule, 14.11.2026), so the fields of the order only warn.
     setCoordinatesBad(bad);
     setTargetBad(unknown);
     setCargoBad(cargoWrong);
+    setAttackBad(attackWrong);
 
-    if (!bad && !unknown && !cargoWrong) {
-      done(fleetId, toOrderInputs(orders));
+    if (!bad && !unknown && !cargoWrong && !attackWrong) {
+      done(fleetId, toOrderInputs(orders), intercept);
     }
   };
 
@@ -420,6 +457,18 @@ export function FlightPlanDialog({
             ))}
           </select>
         )}
+      </div>
+
+      <div className="fl-field fl-field--row">
+        <label className="fl-label" htmlFor="plan-intercept">
+          <input
+            checked={intercept}
+            id="plan-intercept"
+            onChange={(event) => setIntercept(event.target.checked)}
+            type="checkbox"
+          />
+          {t('plan.intercept')}
+        </label>
       </div>
 
       <div className="fl-field">
@@ -499,6 +548,41 @@ export function FlightPlanDialog({
                     />
                   ) : null}
 
+                  {fields.attack ? (
+                    <div className="fl-field">
+                      <label className="fl-label" htmlFor={`plan-order-attack-${index}`}>
+                        {t('plan.attack.target')}
+                      </label>
+                      {attackTargets.length === 0 && (order.targetFleetId ?? '') === '' ? (
+                        <p className="fl-note">{t('plan.attack.none')}</p>
+                      ) : (
+                        <select
+                          className="fl-input"
+                          id={`plan-order-attack-${index}`}
+                          onChange={(event) => {
+                            const chosen = attackTargets.find((target) => String(target.fleetId) === event.target.value);
+
+                            changeOrder(index, {
+                              targetFleetId: event.target.value,
+                              targetPlayerId: chosen?.ownerPlayerId ?? order.targetPlayerId ?? '',
+                            });
+                          }}
+                          value={order.targetFleetId ?? ''}
+                        >
+                          <option value="">{t('plan.attack.target')}</option>
+                          {(order.targetFleetId ?? '') !== '' && !attackTargets.some((target) => String(target.fleetId) === order.targetFleetId) ? (
+                            <option value={order.targetFleetId}>{order.targetFleetId}</option>
+                          ) : null}
+                          {attackTargets.map((target) => (
+                            <option key={target.fleetId} value={target.fleetId}>
+                              {`${target.name} · ${target.fleetId}`}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  ) : null}
+
                   {fields.target ? (
                     <FlightTargetFields
                       fleet={chosenFleet}
@@ -557,6 +641,7 @@ export function FlightPlanDialog({
         {coordinatesBad ? <p className="pl-error">{t('plan.coordinatesBad')}</p> : null}
         {targetBad ? <p className="pl-error">{t('plan.targetUnknown')}</p> : null}
         {cargoBad ? <p className="pl-error">{t('plan.cargo.itemsRequired')}</p> : null}
+        {attackBad ? <p className="pl-error">{t('plan.attack.required')}</p> : null}
       </div>
 
       {needsFleet ? <p className="fl-note">{t('plan.fleetRequired')}</p> : null}
@@ -579,7 +664,7 @@ function placeBefore(orders: readonly DraftOrder[], index: number): FlightTimeTa
   for (let place = index - 1; place >= 0; place -= 1) {
     const order = orders[place]!;
 
-    if (order.typeCode === 'return') {
+    if (order.typeCode === 'return' || order.typeCode === 'attack') {
       return null;
     }
 
@@ -622,6 +707,10 @@ function planetBefore(
       return fleet?.homePlanetId ?? null;
     }
 
+    if (order.typeCode === 'attack') {
+      return null;
+    }
+
     if (order.typeCode === 'fly' || order.typeCode === 'hyperfly' || order.typeCode === 'jump') {
       return order.targetKind === 'planet' && order.targetObjectId !== null && bodies.some((body) => body.planetId === order.targetObjectId)
         ? order.targetObjectId
@@ -650,6 +739,7 @@ function draftOf(plan: FlightPlan | null, seed: FlightPlanSeed | null, sectorId:
       typeCode: order.typeCode,
       groupKey: order.groupKey ?? null,
       leg: order.leg ?? null,
+      ...(order.typeCode === 'attack' ? readAttackTarget(order.parameters) : {}),
       targetKind: order.targetKind === 'point' ? 'point' : order.targetKind === 'planet' ? 'planet' : order.targetKind === 'system' ? 'system' : 'object',
       targetSectorId: order.targetSectorId > 0 ? order.targetSectorId : sectorId,
       targetSystemId: order.targetSystemId > 0 ? order.targetSystemId : null,

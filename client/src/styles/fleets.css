@@ -323,3 +323,23 @@
 .pl-propellant__amount { flex: 0 0 auto; color: var(--text-soft); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 /* Ресурс, якого в трюмі менше, ніж треба на маршрут, — з червоним написом. */
 .pl-propellant__item--short .pl-propellant__amount { color: var(--danger-text); }
+
+/* The window of the battle formations (task 00071). */
+.fl-btn--on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card-in)); }
+.fl-input--short { width: 6em; flex: 0 0 auto; }
+.fl-squadron {
+  display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; margin: 0; padding: var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--bg-card-in);
+}
+.fl-squadron legend { padding: 0 var(--space-2); font-weight: 700; color: var(--text-1); }
+
+/* The map of the deployment zone and the dragged ships (task 00071). */
+.fl-map { width: 100%; max-width: 420px; aspect-ratio: 2 / 1; touch-action: none; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--bg-art); }
+.fl-map__zone { fill: color-mix(in srgb, var(--accent) 8%, transparent); }
+.fl-map__edge { stroke: var(--accent); stroke-width: 2; }
+.fl-map__marker { cursor: grab; outline: none; }
+.fl-map__marker circle { fill: var(--bg-3); stroke: var(--accent); stroke-width: 2; }
+.fl-map__marker:focus-visible circle, .fl-map__marker:hover circle { fill: color-mix(in srgb, var(--accent) 30%, var(--bg-3)); stroke: var(--accent-hover); }
+.fl-map__marker text { fill: var(--text-1); font-size: var(--fs-small); text-anchor: middle; pointer-events: none; user-select: none; }
+.fl-hold__item[draggable='true'] { cursor: grab; }
+.fl-squadron--over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-card-in)); }

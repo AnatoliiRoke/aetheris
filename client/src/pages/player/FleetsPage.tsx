@@ -423,6 +423,7 @@ function FleetsContent({
                 onPlanExecute={() => void onPlan(() => fleetApi.executeFlightPlan(selected.id), t('plan.started'))}
                 clock={clock}
                 onArrived={onReload}
+                otherFleets={view.fleets.filter((entry) => entry.id !== selected.id)}
               />
             ) : null}
           </div>
@@ -509,15 +510,15 @@ function FleetsContent({
           fleets={view.fleets}
           initialFleetId={planDialog.fleetId}
           onClose={() => onDialog(null)}
-          onExecute={(fleetId, orders) =>
+          onExecute={(fleetId, orders, intercept) =>
             void onPlan(async () => {
               // The orders of the window are written first, and the plan that was written is carried out.
-              await writeFlightPlan(fleetApi, fleetId, orders);
+              await writeFlightPlan(fleetApi, fleetId, orders, intercept);
 
               return fleetApi.executeFlightPlan(fleetId);
             }, t('plan.started'))
           }
-          onSave={(fleetId, orders) => void onPlan(() => writeFlightPlan(fleetApi, fleetId, orders), t('plan.saved'))}
+          onSave={(fleetId, orders, intercept) => void onPlan(() => writeFlightPlan(fleetApi, fleetId, orders, intercept), t('plan.saved'))}
           plan={planOfDialog}
           seed={planDialog.seed}
           sectorId={sectorId}

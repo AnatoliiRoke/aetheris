@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../api/http';
@@ -170,5 +170,88 @@ describe('the battle formations of a fleet (task 00071)', () => {
 
     expect(await within(dialog).findByRole('button', { name: 'Видалити' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Зробити типовою' })).toBeDisabled();
+  });
+
+  it('shows the text of the language for a formation and a squadron without a name, and saves them unnamed', async () => {
+    const user = userEvent.setup();
+    const unnamed = () => {
+      const base = formations();
+
+      return { ...base, formations: base.formations.map((entry) => ({ ...entry, name: entry.id === 10 ? '' : entry.name, squadrons: entry.squadrons.map((squadron) => ({ ...squadron, name: '' })) })) };
+    };
+    const saveBattleFormation = vi.fn(async () => unnamed());
+    const options = apis({ battleFormations: vi.fn(async () => unnamed()), saveBattleFormation });
+
+    renderPage('/fleets', options);
+
+    await user.click(await screen.findByRole('button', { name: 'Формації' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Формації флоту' });
+
+    expect((await within(dialog).findAllByRole('tab')).map((tab) => tab.textContent)).toEqual(['Основна · типова', 'Оборона']);
+    expect(within(dialog).getByLabelText('Назва ескадрильї')).toHaveAttribute('placeholder', 'Ескадрилья 1');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Зберегти' }));
+
+    expect(saveBattleFormation).toHaveBeenCalledWith(expect.objectContaining({ name: '', squadrons: [expect.objectContaining({ name: '' })] }));
+  });
+
+  it('splits a squadron, drags a ship to another squadron and merges them back', async () => {
+    const user = userEvent.setup();
+    const saveBattleFormation = vi.fn(async () => formations());
+    const options = apis({ saveBattleFormation });
+
+    renderPage('/fleets', options);
+
+    await user.click(await screen.findByRole('button', { name: 'Формації' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Формації флоту' });
+
+    await user.click(await within(dialog).findByRole('button', { name: 'Розділити' }));
+
+    const shipNamesOf = (list: HTMLElement) => within(list).queryAllByRole('listitem').map((item) => item.querySelector('.fl-hold__name')?.textContent);
+    const lists = within(dialog).getAllByRole('list', { name: 'Кораблі ескадрильї' });
+
+    expect(lists.map(shipNamesOf)).toEqual([['Barracuda'], ['Piranha']]);
+
+    // The ship is dragged from the second squadron into the first one.
+    const transfer = { setData: vi.fn(), getData: vi.fn(() => ''), effectAllowed: '' };
+    const ship = within(lists[1]).getByText('Piranha').closest('li') as HTMLElement;
+    const target = within(dialog).getAllByRole('group').find((group) => group.tagName === 'FIELDSET') as HTMLElement;
+
+    fireEvent.dragStart(ship, { dataTransfer: transfer });
+    fireEvent.dragOver(target, { dataTransfer: transfer });
+    fireEvent.drop(target, { dataTransfer: transfer });
+
+    const after = within(dialog).getAllByRole('list', { name: 'Кораблі ескадрильї' });
+
+    expect(after.map(shipNamesOf)).toEqual([['Barracuda', 'Piranha'], []]);
+
+    await user.click(within(dialog).getAllByRole('button', { name: 'Об’єднати з попередньою' })[1]);
+    await user.click(within(dialog).getByRole('button', { name: 'Зберегти' }));
+
+    expect(saveBattleFormation).toHaveBeenCalledWith(expect.objectContaining({ squadrons: [expect.objectContaining({ shipIds: [1, 2] })] }));
+  });
+
+  it('moves a squadron on the map of the zone with the arrow keys', async () => {
+    const user = userEvent.setup();
+    const saveBattleFormation = vi.fn(async (_input: { squadrons: { deployX: number; deployY: number }[] }) => formations());
+    const options = apis({ saveBattleFormation });
+
+    renderPage('/fleets', options);
+
+    await user.click(await screen.findByRole('button', { name: 'Формації' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Формації флоту' });
+    const marker = await within(dialog).findByRole('slider', { name: 'Ескадрилья 1 на карті' });
+
+    marker.focus();
+    await user.keyboard('{ArrowRight}{ArrowUp}');
+    await user.click(within(dialog).getByRole('button', { name: 'Зберегти' }));
+
+    const saved = saveBattleFormation.mock.calls[0][0];
+
+    expect(saved.squadrons[0].deployX).toBeCloseTo(0.55);
+    expect(saved.squadrons[0].deployY).toBeCloseTo(0.55);
   });
 });

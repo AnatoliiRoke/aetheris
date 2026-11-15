@@ -6,6 +6,7 @@ import { GameIcon, type GameIconName } from '../../../components/GameIcon';
 import { CardArt } from '../../../components/CardArt';
 import { Glyph } from '../../../components/Glyph';
 import { useI18n } from '../../../i18n/useI18n';
+import { Link } from '../../../router/Router';
 import { useTexts } from '../../../texts/useTexts';
 import { formatAmount, formatCoefficient, formatDuration, formatNumber } from '../planetText';
 
@@ -219,7 +220,7 @@ export function MapCard({ selection, context }: { selection: MapSelection; conte
     const { fleet, secondsLeft } = selection;
 
     title = fleet.name;
-    chip = t('map.fleetInFlight');
+    chip = fleet.battleId ? t('map.fleetInBattle') : t('map.fleetInFlight');
     showFlight = false;
     targetable = false;
     rows = (
@@ -239,10 +240,17 @@ export function MapCard({ selection, context }: { selection: MapSelection; conte
       </>
     );
     actions = (
-      <button className="btn btn--primary" type="button" onClick={context.onOpenFleets}>
-        <GameIcon name="fleets" size={18} />
-        {t('map.openFleets')}
-      </button>
+      <>
+        {fleet.battleId ? (
+          <Link className="btn btn--secondary" onClick={(event) => event.stopPropagation()} to={`/combat/${fleet.battleId}`}>
+            {t('map.fleetInBattle')}
+          </Link>
+        ) : null}
+        <button className="btn btn--primary" type="button" onClick={context.onOpenFleets}>
+          <GameIcon name="fleets" size={18} />
+          {t('map.openFleets')}
+        </button>
+      </>
     );
   } else {
     const { info } = selection;

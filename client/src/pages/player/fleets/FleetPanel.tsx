@@ -12,6 +12,7 @@ import { useRead } from '../market/useRead';
 import { PlanetAvatar, StatePill } from './FleetBits';
 import { FleetFlightStatus, type FleetsClock } from './FleetFlightStatus';
 import { FleetScanStatus } from './FleetScanStatus';
+import { FleetFormationsButton } from './FleetFormations';
 import { FleetHoldButton } from './FleetHold';
 import { readCargoItems } from './flightPlanCargo';
 import { FleetPlace } from './FleetPlace';
@@ -26,6 +27,7 @@ import { useFleetsScene } from './useFleetsScene';
  */
 const orderLabels: Record<string, MessageKey> = {
   fly: 'plan.order.fly',
+  attack: 'plan.order.attack',
   hyperfly: 'plan.order.hyperfly',
   jump: 'plan.order.jump',
   mine: 'plan.order.mine',
@@ -34,6 +36,7 @@ const orderLabels: Record<string, MessageKey> = {
   unload: 'plan.order.unload',
   wait: 'plan.order.wait',
   return: 'plan.order.return',
+  colonize: 'plan.order.colonize',
 };
 
 /**
@@ -48,6 +51,7 @@ const planStates: Record<string, MessageKey> = {
   draft: 'plan.state.draft',
   active: 'plan.state.active',
   paused: 'plan.state.paused',
+  paused_by_combat: 'plan.state.paused_by_combat',
 };
 
 /**
@@ -94,6 +98,7 @@ export function FleetPanel({
   clock,
   onArrived,
   onScanDone,
+  otherFleets = [],
 }: {
   fleet: Fleet;
   plan: FlightPlan | null;
@@ -113,6 +118,8 @@ export function FleetPanel({
   clock: FleetsClock | null;
   onArrived: () => void;
   onScanDone: () => void;
+  /** The other fleets of the player, a battle formation of which may be copied into this fleet (task 00071). */
+  otherFleets?: readonly Fleet[];
 }) {
   const { t, language } = useI18n();
   const scene = useFleetsScene();
@@ -395,6 +402,7 @@ export function FleetPanel({
 
       <div className="fl-panel__buttons">
         <FleetHoldButton fleetId={fleet.id} homePlanetId={fleet.homePlanetId} planetId={fleet.planetId} />
+        <FleetFormationsButton fleet={fleet} otherFleets={otherFleets} />
         <button
           className="btn fl-btn fl-btn--block"
           disabled={busy || away}

@@ -12,14 +12,18 @@ import { Alert } from '../../../components/Alert';
 import { useI18n } from '../../../i18n/useI18n';
 import { useTexts } from '../../../texts/useTexts';
 import { useRead } from '../market/useRead';
+import { DeploymentMap } from './DeploymentMap';
 import { FleetDialog } from './FleetDialog';
 import {
   copyOfSquadrons,
   holdShareOver,
+  mergeSquadron,
   moveShip,
   newSquadron,
+  placeSquadron,
   removeSquadron,
   setHoldShare,
+  splitSquadron,
   type DraftSquadron,
 } from './formationDraft';
 
@@ -66,6 +70,7 @@ export default function FormationsDialog({
   const [view, setView] = useState<BattleFormationsView | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [draft, setDraft] = useState<{ name: string; squadrons: DraftSquadron[] } | null>(null);
+  const [dragShipId, setDragShipId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copySource, setCopySource] = useState<{ fleetId: number; formations: BattleFormation[] } | null>(null);
@@ -126,15 +131,17 @@ export default function FormationsDialog({
     }
   };
 
+  // A formation or a squadron the player has not named has an empty name: the text of the language of the player stands in for it.
+  const formationLabel = (formationName: string) => (formationName.trim() === '' ? t('fleets.formationMain') : formationName);
+  const squadronLabel = (squadronName: string, index: number) => (squadronName.trim() === '' ? t('fleets.squadronN', { number: index + 1 }) : squadronName);
+
   const over = draft === null ? false : holdShareOver(draft.squadrons);
   const ships = draft === null ? 0 : draft.squadrons.reduce((sum, squadron) => sum + squadron.shipIds.length, 0);
   const canSave =
     !busy &&
     formation !== undefined &&
     draft !== null &&
-    draft.name.trim() !== '' &&
     !over &&
-    draft.squadrons.every((squadron) => squadron.name.trim() !== '') &&
     ships === fleet.ships.length;
 
   const patch = (squadronKey: number, change: Partial<DraftSquadron>) =>
@@ -206,7 +213,7 @@ export default function FormationsDialog({
                 role="tab"
                 type="button"
               >
-                {entry.name}
+                {formationLabel(entry.name)}
                 {entry.isDefault ? ` · ${t('fleets.formationDefault')}` : ''}
               </button>
             ))}
@@ -234,7 +241,7 @@ export default function FormationsDialog({
                   () =>
                     fleetApi.createBattleFormation({
                       fleetId: fleet.id,
-                      name: t('fleets.formationCopyName', { name: formation.name }).slice(0, formationNameMax),
+                      name: t('fleets.formationCopyName', { name: formationLabel(formation.name) }).slice(0, formationNameMax),
                       copyFromFormationId: formation.id,
                     }),
                   (next) => next.formations[next.formations.length - 1]?.id ?? null,
@@ -294,14 +301,14 @@ export default function FormationsDialog({
                                 fleetId: fleet.id,
                                 sourceFleetId: copySource.fleetId,
                                 sourceFormationId: source.id,
-                                name: source.name,
+                                name: formationLabel(source.name),
                               }),
                             (next) => next.formations[next.formations.length - 1]?.id ?? null,
                           )
                         }
                         type="button"
                       >
-                        {source.name}
+                        {formationLabel(source.name)}
                       </button>
                     ))
                   : null}
@@ -319,12 +326,39 @@ export default function FormationsDialog({
               id="formation-name"
               maxLength={formationNameMax}
               onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              placeholder={t('fleets.formationMain')}
               value={draft.name}
             />
           </div>
 
+          <DeploymentMap
+            onPlace={(key, deployX, deployY) => setDraft({ ...draft, squadrons: placeSquadron(draft.squadrons, key, deployX, deployY) })}
+            squadrons={draft.squadrons}
+          />
+
+          <p className="fl-note">{t('fleets.squadronDragHint')}</p>
+
           {draft.squadrons.map((squadron, index) => (
-            <fieldset className="fl-squadron" key={squadron.key}>
+            <fieldset
+              className="fl-squadron"
+              key={squadron.key}
+              onDragOver={(event) => {
+                if (dragShipId !== null) {
+                  event.preventDefault();
+                }
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+
+                const shipId = dragShipId ?? Number(event.dataTransfer.getData('text/plain'));
+
+                if (Number.isInteger(shipId) && shipId > 0) {
+                  setDraft({ ...draft, squadrons: moveShip(draft.squadrons, shipId, squadron.key) });
+                }
+
+                setDragShipId(null);
+              }}
+            >
               <legend>{t('fleets.squadronN', { number: index + 1 })}</legend>
 
               <div className="fl-field">
@@ -337,6 +371,7 @@ export default function FormationsDialog({
                   id={`squadron-name-${squadron.key}`}
                   maxLength={formationNameMax}
                   onChange={(event) => patch(squadron.key, { name: event.target.value })}
+                  placeholder={t('fleets.squadronN', { number: index + 1 })}
                   value={squadron.name}
                 />
               </div>
@@ -408,7 +443,17 @@ export default function FormationsDialog({
 
               <ul aria-label={t('fleets.squadronShips')} className="fl-hold">
                 {squadron.shipIds.map((shipId) => (
-                  <li className="fl-hold__item" key={shipId}>
+                  <li
+                    className="fl-hold__item"
+                    draggable
+                    key={shipId}
+                    onDragEnd={() => setDragShipId(null)}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData('text/plain', String(shipId));
+                      event.dataTransfer.effectAllowed = 'move';
+                      setDragShipId(shipId);
+                    }}
+                  >
                     <span className="fl-hold__name">{shipNames.get(shipId) ?? String(shipId)}</span>
                     {draft.squadrons.length > 1 ? (
                       <select
@@ -419,7 +464,7 @@ export default function FormationsDialog({
                       >
                         {draft.squadrons.map((target, targetIndex) => (
                           <option key={target.key} value={target.key}>
-                            {target.name.trim() === '' ? t('fleets.squadronN', { number: targetIndex + 1 }) : target.name}
+                            {squadronLabel(target.name, targetIndex)}
                           </option>
                         ))}
                       </select>
@@ -456,6 +501,27 @@ export default function FormationsDialog({
                   ))}
                 </div>
               ) : null}
+
+              <div className="fl-row fl-row--wrap">
+                <button
+                  className="btn fl-btn fl-btn--small"
+                  disabled={squadron.shipIds.length < 2 || draft.squadrons.length >= current.squadronMax}
+                  onClick={() =>
+                    setDraft({ ...draft, squadrons: splitSquadron(draft.squadrons, squadron.key, t('fleets.squadronN', { number: draft.squadrons.length + 1 })) })
+                  }
+                  type="button"
+                >
+                  {t('fleets.squadronSplit')}
+                </button>
+                <button
+                  className="btn fl-btn fl-btn--small"
+                  disabled={index === 0}
+                  onClick={() => setDraft({ ...draft, squadrons: mergeSquadron(draft.squadrons, squadron.key, draft.squadrons[index - 1].key) })}
+                  type="button"
+                >
+                  {t('fleets.squadronMerge')}
+                </button>
+              </div>
 
               {draft.squadrons.length > 1 && squadron.shipIds.length === 0 ? (
                 <button

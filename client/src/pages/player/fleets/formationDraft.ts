@@ -117,3 +117,82 @@ export function holdShareOver(squadrons: readonly DraftSquadron[]): boolean {
 
   return [...totals.values()].some((total) => total > wholeStock);
 }
+
+/**
+ * Moves a squadron to a place of the deployment zone.
+ *
+ * @param squadrons The squadrons.
+ * @param key The squadron.
+ * @param deployX The share along the edge, from zero to one.
+ * @param deployY The share in depth, from zero to one; zero is the own edge.
+ * @returns The squadrons after the move.
+ */
+export function placeSquadron(squadrons: readonly DraftSquadron[], key: number, deployX: number, deployY: number): DraftSquadron[] {
+  const clamp = (share: number) => Math.min(1, Math.max(0, share));
+
+  return squadrons.map((squadron) => (squadron.key === key ? { ...squadron, deployX: clamp(deployX), deployY: clamp(deployY) } : squadron));
+}
+
+/**
+ * Splits a squadron: the second half of its ships goes to a new squadron that has the same behavior and rule.
+ *
+ * @param squadrons The squadrons.
+ * @param key The squadron to split.
+ * @param name The name of the new squadron.
+ * @returns The squadrons after the split; the same ones when the squadron has fewer than two ships.
+ */
+export function splitSquadron(squadrons: readonly DraftSquadron[], key: number, name: string): DraftSquadron[] {
+  const source = squadrons.find((squadron) => squadron.key === key);
+
+  if (source === undefined || source.shipIds.length < 2) {
+    return [...squadrons];
+  }
+
+  const keep = Math.ceil(source.shipIds.length / 2);
+  const created: DraftSquadron = {
+    ...newSquadron(squadrons, name, source.behaviorCode, source.targetRuleCode),
+    deployX: source.deployX,
+    deployY: source.deployY,
+    shipIds: source.shipIds.slice(keep),
+  };
+
+  return [...squadrons.map((squadron) => (squadron.key === key ? { ...squadron, shipIds: source.shipIds.slice(0, keep) } : squadron)), created];
+}
+
+/**
+ * Merges a squadron into another: its ships and its shares of the hold go over, and the squadron is gone.
+ *
+ * @param squadrons The squadrons.
+ * @param key The squadron that goes away.
+ * @param intoKey The squadron that takes its ships.
+ * @returns The squadrons after the merge.
+ */
+export function mergeSquadron(squadrons: readonly DraftSquadron[], key: number, intoKey: number): DraftSquadron[] {
+  const source = squadrons.find((squadron) => squadron.key === key);
+
+  if (source === undefined || key === intoKey || !squadrons.some((squadron) => squadron.key === intoKey)) {
+    return [...squadrons];
+  }
+
+  return squadrons
+    .filter((squadron) => squadron.key !== key)
+    .map((squadron) => {
+      if (squadron.key !== intoKey) {
+        return squadron;
+      }
+
+      const shares = [...squadron.holdShares];
+
+      for (const share of source.holdShares) {
+        const index = shares.findIndex((entry) => entry.kind === share.kind && entry.partTypeId === share.partTypeId);
+
+        if (index >= 0) {
+          shares[index] = { ...shares[index], share: shares[index].share + share.share };
+        } else {
+          shares.push({ ...share });
+        }
+      }
+
+      return { ...squadron, shipIds: [...squadron.shipIds, ...source.shipIds].sort((first, second) => first - second), holdShares: shares };
+    });
+}

@@ -709,7 +709,7 @@ export function MapPage() {
           {level === 'system' && systemView ? <SystemLayer context={layerContext} layers={layers} view={systemView} /> : null}
           {layers.fleets && fleetsInFlight ? (
             <MapFleetsLayer
-              fleets={fleetsInFlight.fleets}
+              fleets={[...fleetsInFlight.fleets, ...(fleetsInFlight.visibleFleets ?? [])]}
               gameNow={fleetsInFlight.gameNow ?? ''}
               level={level}
               onArrived={reloadFleetsInFlight}
@@ -719,7 +719,7 @@ export function MapPage() {
               receivedAt={fleetsReceivedAt}
               sectorId={level === 'sector' ? location.sectorId : null}
               sectorPlace={sectorOrigin}
-              stationed={fleetsInFlight.stationed ?? []}
+              stationed={[...(fleetsInFlight.stationed ?? []), ...(fleetsInFlight.visibleStationed ?? [])]}
               systemId={level === 'system' ? location.systemId : null}
               timeMultiplier={fleetsInFlight.timeMultiplier ?? 1}
             />
@@ -790,15 +790,15 @@ export function MapPage() {
             setPlanOpen(false);
             setColonizePlan(null);
           }}
-          onExecute={(fleetId, orders) =>
+          onExecute={(fleetId, orders, intercept) =>
             void writePlan(async () => {
               // The orders of the window are written first, and the plan that was written is carried out.
-              await writeFlightPlan(fleetApi, fleetId, orders);
+              await writeFlightPlan(fleetApi, fleetId, orders, intercept);
 
               return fleetApi.executeFlightPlan(fleetId);
             }, t('plan.started'))
           }
-          onSave={(fleetId, orders) => void writePlan(() => writeFlightPlan(fleetApi, fleetId, orders), t('plan.saved'))}
+          onSave={(fleetId, orders, intercept) => void writePlan(() => writeFlightPlan(fleetApi, fleetId, orders, intercept), t('plan.saved'))}
           initialFleetId={colonizePlan?.fleetId ?? null}
           plan={colonizePlan}
           seed={colonizePlan === null ? planSeed : null}

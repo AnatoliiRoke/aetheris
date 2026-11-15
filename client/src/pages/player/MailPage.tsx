@@ -72,10 +72,10 @@ export function MailPage() {
     }
   }, [fleetApi, language, t]);
 
-  const saveScanPlan = useCallback(async (fleetId: number, orders: Parameters<typeof writeFlightPlan>[2], execute: boolean) => {
+  const saveScanPlan = useCallback(async (fleetId: number, orders: Parameters<typeof writeFlightPlan>[2], execute: boolean, intercept = false) => {
     setBusy(true);
     try {
-      await writeFlightPlan(fleetApi, fleetId, orders);
+      await writeFlightPlan(fleetApi, fleetId, orders, intercept);
       if (execute) await fleetApi.executeFlightPlan(fleetId);
       setScanFleet(null);
     } catch (error) {
@@ -361,7 +361,7 @@ export function MailPage() {
         </section>
       </div>
       {scanFleet ? <FlightPlanDialog busy={busy} error={scanError} fleets={scanFleet.view.fleets} plan={null} seed={scanFleet.seed} sectorId={scanFleet.seed.targetSectorId ?? null}
-        onClose={() => setScanFleet(null)} onSave={(fleetId, orders) => void saveScanPlan(fleetId, orders, false)} onExecute={(fleetId, orders) => void saveScanPlan(fleetId, orders, true)} /> : null}
+        onClose={() => setScanFleet(null)} onSave={(fleetId, orders, intercept) => void saveScanPlan(fleetId, orders, false, intercept)} onExecute={(fleetId, orders, intercept) => void saveScanPlan(fleetId, orders, true, intercept)} /> : null}
 
       <p className="meta">
         <Link to={routes.game}>{t('mail.back')}</Link>

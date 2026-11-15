@@ -366,6 +366,16 @@ export const configDescriptionsUk: Record<string, string> = {
     'Вага шкоди в силі сторони.',
   'config.combat.force_defense_weight.description':
     'Вага захисту в силі сторони.',
+  'config.combat.newbie_protection_hours.description':
+    'Година захисту новачка від нападів',
+  'config.combat.world_to_field_scale.description':
+    'Масштаб світових координат у одиниці поля',
+  'config.combat.join_radius.description':
+    'Радіус пошуку бою для підкріплення',
+  'config.combat.route_points_max.description':
+    'Найбільше точок маршруту ескадрильї',
+  'config.combat.ship_spacing.description':
+    'Відстань між кораблями ескадрильї при розстановці',
 
   'config.mail.letter.body_max_length.description':
     'Найбільша кількість символів у тексті листа, який гравець пише іншому гравцеві.',
