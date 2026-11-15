@@ -15,6 +15,7 @@ import { useI18n } from '../../../i18n/useI18n';
  * @param onClose What to do when the player closes the window.
  * @param children The content.
  * @param actions The buttons at the bottom.
+ * @param wide Whether the window is wider than the usual narrow one, for a window with a table or a list of rows.
  */
 export function FleetDialog({
   title,
@@ -22,12 +23,14 @@ export function FleetDialog({
   onClose,
   children,
   actions,
+  wide,
 }: {
   title: string;
   lead?: string | null;
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  wide?: boolean;
 }) {
   const { t } = useI18n();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -77,7 +80,7 @@ export function FleetDialog({
 
   return createPortal(
     <div className="fl-dialog" onKeyDown={onKeyDown} role="presentation">
-      <div aria-label={title} aria-modal="true" className="fl-dialog__box" ref={boxRef} role="dialog">
+      <div aria-label={title} aria-modal="true" className={wide === true ? 'fl-dialog__box fl-dialog__box--wide' : 'fl-dialog__box'} ref={boxRef} role="dialog">
         <div className="fl-dialog__head">
           <div>
             <h2 className="fl-dialog__title">{title}</h2>

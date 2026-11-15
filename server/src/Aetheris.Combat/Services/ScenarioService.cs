@@ -29,9 +29,6 @@ namespace Aetheris.Combat.Services;
 /// </remarks>
 public sealed class ScenarioService
 {
-    private const int FullPercent = 100;
-    private const double FlagMaximum = 1d;
-    private const double RatioMaximum = 1_000_000d;
 
     private readonly CombatDbContext _dbContext;
     private readonly CombatUnitOfWork _unitOfWork;
@@ -358,6 +355,21 @@ public sealed class ScenarioService
         await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The moment the next check is allowed, or nothing when one may start now.
+    /// </summary>
+    private DateTimeOffset? CheckAvailableAt(CombatScenarioEntity scenario)
+    {
+        if (scenario.LastCheckAt is not DateTimeOffset last)
+        {
+            return null;
+        }
+
+        DateTimeOffset next = last.AddSeconds(_setup.Settings().ScenarioCheckIntervalSeconds);
+
+        return next > _clock.GameNow ? next : null;
+    }
+
     private async Task<ScenarioDto> DtoAsync(CombatScenarioEntity scenario, CancellationToken cancellationToken)
     {
         List<CombatScenarioRuleEntity> rows = await _dbContext.ScenarioRules.AsNoTracking()
@@ -379,7 +391,9 @@ public sealed class ScenarioService
                     row.Value,
                     row.ActionCode,
                     JsonSerializer.Deserialize<ScenarioActionParams>(row.ActionParamsJson))),
-            ]);
+            ],
+            scenario.UpdatedAt,
+            CheckAvailableAt(scenario));
     }
 
     /// <summary>
@@ -453,14 +467,15 @@ public sealed class ScenarioService
             return false;
         }
 
-        return conditionLogic switch
+        ScenarioValueRange? range = ScenarioValueRanges.Of(conditionLogic, maxCycles);
+
+        if (range is null || value < range.Min || value > range.Max)
         {
-            ScenarioConditionLogics.OwnLossPercent or ScenarioConditionLogics.SquadronShieldPercent => value is >= 0 and <= FullPercent,
-            ScenarioConditionLogics.CarriersVisible or ScenarioConditionLogics.DronesVisible => value is 0 or FlagMaximum,
-            ScenarioConditionLogics.CycleNumber => value >= 0 && value <= maxCycles,
-            ScenarioConditionLogics.ForceRatio => value >= 0 && value <= RatioMaximum,
-            _ => false,
-        };
+            return false;
+        }
+
+        // A flag is exactly zero or one.
+        return range.Unit != ScenarioValueRanges.FlagUnit || value is 0 or 1;
     }
 
     private static void CheckParameters(

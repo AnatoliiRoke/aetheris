@@ -1,3 +1,6 @@
+import { ukCombat } from './combatTexts';
+import { ukScenario } from './scenarioTexts';
+
 /**
  * Ukrainian texts of the public pages (task 00003).
  *
@@ -5,6 +8,8 @@
  * contains a visible string, only a key. Parameters are written as `{name}`.
  */
 export const uk = {
+  ...ukScenario,
+  ...ukCombat,
   'common.skip': 'Перейти до змісту',
   'common.mainNav': 'Головне меню',
   'common.menuOpen': 'Відкрити меню',

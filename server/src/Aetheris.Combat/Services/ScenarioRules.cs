@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Aetheris.Combat.Data.Entities;
 
 namespace Aetheris.Combat.Services;
 
@@ -81,6 +82,51 @@ public static class ScenarioConditionLogics
 }
 
 /// <summary>
+/// What a player may type for a condition of a scenario: the unit the value is shown in and the bounds the server accepts (task 00070).
+/// </summary>
+/// <param name="Unit">The unit of the value: the client has a text for each.</param>
+/// <param name="Min">The least value.</param>
+/// <param name="Max">The greatest value.</param>
+public sealed record ScenarioValueRange(string Unit, double Min, double Max);
+
+/// <summary>
+/// The units and the bounds of the values of the conditions; the save of a scenario and the references of the client read the same table.
+/// </summary>
+public static class ScenarioValueRanges
+{
+    /// <summary>The unit of a ratio of forces.</summary>
+    public const string RatioUnit = "ratio";
+
+    /// <summary>The unit of a share in per cent.</summary>
+    public const string PercentUnit = "percent";
+
+    /// <summary>The unit of a number of a cycle.</summary>
+    public const string CycleUnit = "cycle";
+
+    /// <summary>The unit of a yes or no, one or zero.</summary>
+    public const string FlagUnit = "flag";
+
+    private const double FullPercent = 100d;
+    private const double FlagMaximum = 1d;
+    private const double RatioMaximum = 1_000_000d;
+
+    /// <summary>
+    /// Gives the unit and the bounds of the value of a condition.
+    /// </summary>
+    /// <param name="conditionLogic">The logical code of the condition.</param>
+    /// <param name="maxCycles">The number of cycles a battle may last.</param>
+    /// <returns>The range, or <see langword="null"/> for a condition the engine does not know.</returns>
+    public static ScenarioValueRange? Of(string conditionLogic, int maxCycles) => conditionLogic switch
+    {
+        ScenarioConditionLogics.OwnLossPercent or ScenarioConditionLogics.SquadronShieldPercent => new ScenarioValueRange(PercentUnit, 0, FullPercent),
+        ScenarioConditionLogics.CarriersVisible or ScenarioConditionLogics.DronesVisible => new ScenarioValueRange(FlagUnit, 0, FlagMaximum),
+        ScenarioConditionLogics.CycleNumber => new ScenarioValueRange(CycleUnit, 0, maxCycles),
+        ScenarioConditionLogics.ForceRatio => new ScenarioValueRange(RatioUnit, 0, RatioMaximum),
+        _ => null,
+    };
+}
+
+/// <summary>
 /// The logical codes of the actions of a rule (task 00067).
 /// </summary>
 public static class ScenarioActionLogics
@@ -117,6 +163,39 @@ public static class ScenarioActionLogics
     /// <returns><see langword="true"/> for an action on a squadron.</returns>
     public static bool OnSquadron(string logic) =>
         logic is RetreatSquadron or SetBehavior or SetTargetRule or LaunchDrones or RecallDrones;
+
+    /// <summary>The parameter that names a formation.</summary>
+    public const string FormationParameter = "formation";
+
+    /// <summary>The parameter that names a squadron of the formation.</summary>
+    public const string SquadronParameter = "squadron";
+
+    /// <summary>The parameter that names a behavior.</summary>
+    public const string BehaviorParameter = "behavior";
+
+    /// <summary>The parameter that names a rule of the targets.</summary>
+    public const string TargetRuleParameter = "target_rule";
+
+    /// <summary>
+    /// Tells what an action needs the player to name, so the editor of a scenario asks for exactly that.
+    /// </summary>
+    /// <param name="logic">The logical code of the action.</param>
+    /// <returns>The parameters, in the order the editor shows them.</returns>
+    public static IReadOnlyList<string> ParametersOf(string logic) => logic switch
+    {
+        ApplyFormation => [FormationParameter],
+        SetBehavior => [SquadronParameter, BehaviorParameter],
+        SetTargetRule => [SquadronParameter, TargetRuleParameter],
+        RetreatSquadron or LaunchDrones or RecallDrones => [SquadronParameter],
+        _ => [],
+    };
+
+    /// <summary>
+    /// Tells the phase an action acts in: a formation in the deployment and every other action in the orders.
+    /// </summary>
+    /// <param name="logic">The logical code of the action.</param>
+    /// <returns>The phase of the battle.</returns>
+    public static string PhaseOf(string logic) => logic == ApplyFormation ? BattlePhases.Deploy : BattlePhases.Orders;
 }
 
 /// <summary>
@@ -174,12 +253,14 @@ public sealed record ScenarioContext(
 /// <param name="FormationId">The formation to apply.</param>
 /// <param name="BehaviorCode">The neutral code of the behavior to take.</param>
 /// <param name="TargetRuleCode">The neutral code of the rule of the targets to take.</param>
+/// <param name="Position">The place of the rule that gave the action, from one.</param>
 public sealed record ScenarioAction(
     string Logic,
     IReadOnlyList<long> SquadronIds,
     long? FormationId,
     string? BehaviorCode,
-    string? TargetRuleCode);
+    string? TargetRuleCode,
+    int Position = 0);
 
 /// <summary>
 /// The phases a scenario acts in (task 00067).
@@ -280,6 +361,6 @@ public static class ScenarioRuleEngine
             _ => [],
         };
 
-        return new ScenarioAction(rule.ActionLogic, squadrons, rule.Params.FormationId, rule.Params.BehaviorCode, rule.Params.TargetRuleCode);
+        return new ScenarioAction(rule.ActionLogic, squadrons, rule.Params.FormationId, rule.Params.BehaviorCode, rule.Params.TargetRuleCode, rule.Position);
     }
 }

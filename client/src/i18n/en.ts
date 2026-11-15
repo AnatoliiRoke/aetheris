@@ -1,3 +1,5 @@
+import { enCombat } from './combatTexts';
+import { enScenario } from './scenarioTexts';
 import type { Messages } from './uk';
 
 /**
@@ -7,6 +9,8 @@ import type { Messages } from './uk';
  * same texts.
  */
 export const en: Messages = {
+  ...enScenario,
+  ...enCombat,
   'common.skip': 'Skip to content',
   'common.mainNav': 'Main menu',
   'common.menuOpen': 'Open menu',

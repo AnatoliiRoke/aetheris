@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../../components/useDocumentTitle';
 import { useI18n } from '../../i18n/useI18n';
 import { routes } from '../../router/context';
 import { Link } from '../../router/Router';
+import { ActiveBattlesNotice } from './combat/ActiveBattlesNotice';
 import { useRead } from './market/useRead';
 import { ScreenHead } from './ScreenHead';
 import { noticeFromError, type Notice } from './screenNotice';
@@ -309,6 +310,8 @@ function FleetsContent({
       />
 
       {notice ? <Alert kind={notice.kind === 'error' ? 'error' : 'info'}>{notice.text}</Alert> : null}
+
+      {view.fleets.some((fleet) => fleet.stateCode === 'in_combat') ? <ActiveBattlesNotice /> : null}
 
       {noShipsAtAll ? (
         <div className="fl-empty">

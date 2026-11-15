@@ -113,6 +113,7 @@ public sealed class ScenarioCheckService
         BattleState state = bout.State;
         BattleOutcome outcome = BattleOutcome.Draw;
         int cycles = 0;
+        List<ScenarioFiredDto> fired = [];
 
         for (int cycle = 0; cycle < settings.MaxCycles; cycle++)
         {
@@ -121,6 +122,7 @@ public sealed class ScenarioCheckService
             ScenarioContext context = ScenarioContextBuilder.Build(state, MySide, bout.FormationOfSquadron, engine);
             IReadOnlyList<ScenarioAction> actions = ScenarioRuleEngine.Evaluate(rules, context, ScenarioPhase.Orders, [.. bout.FormationOfSquadron.Values]);
 
+            fired.AddRange(actions.Select(action => new ScenarioFiredDto(cycle, action.Position)));
             state = CombatCycleService.ApplyDocuments(state, ScenarioOrders.Documents(actions, state, bout.BattleOfFormation), logic);
 
             SegmentResult segment = SegmentSimulator.Run(state, new SegmentInput(settings.SegmentSeconds), engine);
@@ -138,11 +140,13 @@ public sealed class ScenarioCheckService
 
         List<ShipState> mine = [.. state.Ships.Where(ship => ship.SideId == MySide)];
         double lost = mine.Count == 0 ? 0 : (double)mine.Count(ship => ship.Destroyed) / mine.Count * Hundred;
+        List<ShipState> others = [.. state.Ships.Where(ship => ship.SideId == OpponentSide)];
+        double opponentLost = others.Count == 0 ? 0 : (double)others.Count(ship => ship.Destroyed) / others.Count * Hundred;
         string result = outcome.Kind == OutcomeKinds.SideWon
             ? outcome.SideId == MySide ? "victory" : "defeat"
             : "draw";
 
-        return new ScenarioCheckDto(result, lost, cycles);
+        return new ScenarioCheckDto(result, lost, cycles, opponentLost, fired);
     }
 
     /// <summary>

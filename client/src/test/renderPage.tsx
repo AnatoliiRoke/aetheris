@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AppProviders, Pages } from '../App';
 import type { AuthApi, Me } from '../api/authApi';
 import type { Api } from '../api/context';
+import type { CombatApi } from '../api/combatApi';
 import type { ContentApi } from '../api/contentApi';
 import type { CurrencyBalanceFacts, EconomyApi, EconomyOverview, PopulationFacts } from '../api/economyApi';
 import type { GameApi, Race } from '../api/gameApi';
@@ -17,6 +18,8 @@ import type { ProcessActiveOrder, ProcessBuilding, ProcessBuildingSummary, Proce
 import type { MapApi, MapGalaxy, MapOwner, MapResourceShare, MapSectorView, MapSystemView } from '../api/mapApi';
 import type { Characteristic, PartCharacteristics, ProductionApi, ProductionFactory, ProductionFactorySummary, ProductionPartGroup, ProductionRecipe, ProductionRecipeList, ProductionStock } from '../api/productionApi';
 import type { ResearchApi, ResearchTree } from '../api/researchApi';
+import type { ScenarioApi } from '../api/scenarioApi';
+import { fakeScenarioApi } from './scenarioFakes';
 import type { TextsApi } from '../api/textsApi';
 import type { OwnedPlanet, Reference, WorldApi, WorldReference } from '../api/worldApi';
 
@@ -40,6 +43,25 @@ export function fakeAuthApi(overrides: Partial<AuthApi> = {}): AuthApi {
     changeNickname: vi.fn().mockResolvedValue({ nickname: 'Pilot', nextChangeAt: '2026-11-25T00:00:00Z' }),
     signOutEverywhere: vi.fn().mockResolvedValue(undefined),
     deleteAccount: vi.fn().mockResolvedValue({ deletionDueAt: '2026-11-02T00:00:00Z' }),
+    ...overrides,
+  };
+}
+
+/**
+ * A battle API whose every method is a spy: no battle is active, and a listener never hears anything.
+ */
+export function fakeCombatApi(overrides: Partial<CombatApi> = {}): CombatApi {
+  return {
+    activeBattles: vi.fn().mockResolvedValue([]),
+    battle: vi.fn().mockRejectedValue(new Error('no battle')),
+    segment: vi.fn().mockRejectedValue(new Error('no segment')),
+    giveOrders: vi.fn().mockRejectedValue(new Error('no battle')),
+    setReady: vi.fn().mockRejectedValue(new Error('no battle')),
+    switchFormation: vi.fn().mockRejectedValue(new Error('no battle')),
+    saveFormation: vi.fn().mockRejectedValue(new Error('no battle')),
+    splitHold: vi.fn().mockRejectedValue(new Error('no battle')),
+    changeSquadrons: vi.fn().mockRejectedValue(new Error('no battle')),
+    subscribe: vi.fn(() => () => undefined),
     ...overrides,
   };
 }
@@ -1640,7 +1662,7 @@ export function signedInMe(overrides: Partial<Me> = {}): Me {
 /**
  * The fake server interfaces of the tests that a test may override.
  */
-type FakeApis = { auth?: AuthApi; content?: ContentApi; economy?: EconomyApi; fleet?: FleetApi; game?: GameApi; mail?: MailApi; map?: MapApi; market?: MarketApi; planets?: PlanetApi; processes?: ProcessesApi; production?: ProductionApi; research?: ResearchApi; texts?: TextsApi; world?: WorldApi };
+type FakeApis = { auth?: AuthApi; combat?: CombatApi; content?: ContentApi; economy?: EconomyApi; fleet?: FleetApi; game?: GameApi; mail?: MailApi; map?: MapApi; market?: MarketApi; planets?: PlanetApi; processes?: ProcessesApi; production?: ProductionApi; research?: ResearchApi; scenario?: ScenarioApi; texts?: TextsApi; world?: WorldApi };
 
 /**
  * The server interfaces of a test: every one is a fake unless the test gives its own.
@@ -1648,6 +1670,7 @@ type FakeApis = { auth?: AuthApi; content?: ContentApi; economy?: EconomyApi; fl
 function buildApi(options: FakeApis): Api {
   return {
     auth: options.auth ?? fakeAuthApi(),
+    combat: options.combat ?? fakeCombatApi(),
     content: options.content ?? mockContentApi,
     economy: options.economy ?? fakeEconomyApi(),
     fleet: options.fleet ?? fakeFleetApi(),
@@ -1659,6 +1682,7 @@ function buildApi(options: FakeApis): Api {
     processes: options.processes ?? fakeProcessesApi(),
     production: options.production ?? fakeProductionApi(),
     research: options.research ?? fakeResearchApi(),
+    scenario: options.scenario ?? fakeScenarioApi(),
     texts: options.texts ?? fakeTextsApi(),
     world: options.world ?? fakeWorldApi(),
   };
@@ -1692,3 +1716,5 @@ export function renderPanel(panel: ReactNode, options: FakeApis = {}): RenderRes
 
   return { ...result, api };
 }
+
+export { fakeScenarioApi };

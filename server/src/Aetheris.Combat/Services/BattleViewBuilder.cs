@@ -216,5 +216,12 @@ public static class BattleViewBuilder
             ship.ShieldNow,
             ship.Ammo,
             ship.Destroyed,
-            ship.Left);
+            ship.Left,
+            ship.ArmorMax,
+            ship.ShieldCapacity,
+            ship.HullGroupId,
+            ship.IsCarrier,
+            ship.HoldDrones,
+            Visibility.DetectionOf(ship),
+            ship.Modules.Where(module => module.On && module.Integrity > 0 && module.Facts.Damage > 0).Select(module => module.Facts.Range).DefaultIfEmpty(0d).Max());
 }

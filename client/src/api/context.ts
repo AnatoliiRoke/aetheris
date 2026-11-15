@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import type { AuthApi } from './authApi';
+import type { CombatApi } from './combatApi';
 import type { ContentApi } from './contentApi';
 import type { EconomyApi } from './economyApi';
 import type { FleetApi } from './fleetApi';
@@ -11,6 +12,7 @@ import type { PlanetApi } from './planetApi';
 import type { ProcessesApi } from './processesApi';
 import type { ProductionApi } from './productionApi';
 import type { ResearchApi } from './researchApi';
+import type { ScenarioApi } from './scenarioApi';
 import type { TextsApi } from './textsApi';
 import type { WorldApi } from './worldApi';
 
@@ -19,6 +21,7 @@ import type { WorldApi } from './worldApi';
  */
 export interface Api {
   auth: AuthApi;
+  combat: CombatApi;
   content: ContentApi;
   economy: EconomyApi;
   fleet: FleetApi;
@@ -30,6 +33,7 @@ export interface Api {
   processes: ProcessesApi;
   production: ProductionApi;
   research: ResearchApi;
+  scenario: ScenarioApi;
   texts: TextsApi;
   world: WorldApi;
 }

@@ -47,6 +47,13 @@ public sealed record BattleFieldDto(double Width, double Height, IReadOnlyList<B
 /// <param name="Ammo">The rounds the ship carries, by part.</param>
 /// <param name="Destroyed">Whether the ship is destroyed.</param>
 /// <param name="Left">Whether the ship has left the field.</param>
+/// <param name="ArmorMax">The armor the ship had.</param>
+/// <param name="ShieldMax">The shield the ship holds at most.</param>
+/// <param name="HullGroupId">The group of the hull (the class of the ship).</param>
+/// <param name="IsCarrier">Whether the ship carries drones.</param>
+/// <param name="Drones">The drones the ship carries, by part.</param>
+/// <param name="RadarRange">The detection of the best working radar of the ship; the reach on a target of the full signature.</param>
+/// <param name="WeaponRange">The range of the longest weapon that works.</param>
 public sealed record BattleShipViewDto(
     long Id,
     double X,
@@ -57,7 +64,14 @@ public sealed record BattleShipViewDto(
     double Shield,
     IReadOnlyDictionary<int, int> Ammo,
     bool Destroyed,
-    bool Left);
+    bool Left,
+    double ArmorMax,
+    double ShieldMax,
+    int HullGroupId,
+    bool IsCarrier,
+    IReadOnlyDictionary<int, int> Drones,
+    double RadarRange,
+    double WeaponRange);
 
 /// <summary>One of the player's own squadrons.</summary>
 /// <param name="Id">The squadron.</param>

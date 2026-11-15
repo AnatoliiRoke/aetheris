@@ -136,7 +136,14 @@ public sealed class BattleResultService
                 .GroupBy(cost => cost.ShipId)
                 .ToDictionary(group => group.Key, group => group.ToList());
 
-        Dictionary<string, PlayerLedger> ledgers = players.ToDictionary(playerId => playerId, _ => new PlayerLedger(), StringComparer.Ordinal);
+        long[] designIds = [.. ships.Select(ship => ship.ShipDesignId).Distinct()];
+        Dictionary<long, (string Name, int HullPartTypeId)> designs = (await _dbContext.ShipDesigns.AsNoTracking()
+            .Where(design => designIds.Contains(design.Id))
+            .Select(design => new { design.Id, design.Name, design.HullPartTypeId })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false))
+            .ToDictionary(design => design.Id, design => (design.Name, design.HullPartTypeId));
+        Dictionary<string, PlayerLedger> ledgers = players.ToDictionary(playerId => playerId, _ => new PlayerLedger(designs), StringComparer.Ordinal);
         HashSet<long> destroyed = [];
 
         foreach (BattleShipResult shipResult in result.Ships)
@@ -268,7 +275,9 @@ public sealed class BattleResultService
         {
             int hullPercent = result.HullMax > 0 ? (int)Math.Round(result.Hull / result.HullMax * FullCondition) : 0;
 
-            ledger.Damaged.Add(new BattleDamagedShip(ship.Id, ship.ShipDesignId, Math.Clamp(hullPercent, 0, FullCondition), destroyedParts));
+            (string designName, int hullPartTypeId) = ledger.DesignOf(ship.ShipDesignId);
+
+            ledger.Damaged.Add(new BattleDamagedShip(ship.Id, ship.ShipDesignId, designName, hullPartTypeId, Math.Clamp(hullPercent, 0, FullCondition), destroyedParts));
         }
     }
 
@@ -473,6 +482,14 @@ public sealed class BattleResultService
     {
         private readonly SortedDictionary<long, (int Count, long Crew)> _losses = [];
         private readonly SortedDictionary<int, long> _debris = [];
+        private readonly IReadOnlyDictionary<long, (string Name, int HullPartTypeId)> _designs;
+
+        public PlayerLedger(IReadOnlyDictionary<long, (string Name, int HullPartTypeId)> designs)
+        {
+            _designs = designs;
+        }
+
+        public (string Name, int HullPartTypeId) DesignOf(long designId) => _designs.GetValueOrDefault(designId);
 
         public List<BattleDamagedShip> Damaged { get; } = [];
 
@@ -490,7 +507,7 @@ public sealed class BattleResultService
         public BattlePlayerConsequences ToConsequences(string playerId) =>
             new(
                 playerId,
-                [.. _losses.Select(entry => new BattleLossLine(entry.Key, entry.Value.Count, entry.Value.Crew))],
+                [.. _losses.Select(entry => new BattleLossLine(entry.Key, DesignOf(entry.Key).Name ?? string.Empty, DesignOf(entry.Key).HullPartTypeId, entry.Value.Count, entry.Value.Crew))],
                 [.. Damaged.OrderBy(ship => ship.ShipId)],
                 [.. _debris.Select(entry => new BattleDebrisLine(entry.Key, entry.Value))],
                 [.. FleetsLost.Order()]);

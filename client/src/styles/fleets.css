@@ -343,3 +343,41 @@
 .fl-map__marker text { fill: var(--text-1); font-size: var(--fs-small); text-anchor: middle; pointer-events: none; user-select: none; }
 .fl-hold__item[draggable='true'] { cursor: grab; }
 .fl-squadron--over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-card-in)); }
+
+/* The scenario of a fleet (task 00070): the editor of the rules «if → then» and the check. */
+.fl-row--wrap { flex-wrap: wrap; }
+.fl-dialog__box--wide { max-width: 960px; }
+.fl-chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-3); border: 1px solid var(--border);
+  border-radius: var(--r-full); background: var(--bg-card-in); color: var(--text-soft); font-size: var(--fs-small);
+}
+.fl-chip--warn { border-color: color-mix(in srgb, var(--warning) 60%, transparent); color: var(--warning); }
+.fl-fault { color: var(--danger-text); font-size: var(--fs-small); }
+.fl-note--warn { color: var(--warning); }
+.fl-section { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card-in); }
+.fl-section__title { margin: 0; font-size: var(--fs-ui); font-weight: 700; }
+.fl-rules { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.fl-rule { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-2); }
+.fl-rule--moving { border-color: var(--accent); opacity: 0.7; }
+.fl-rule__head { display: flex; align-items: center; gap: var(--space-3); }
+.fl-rule__handle { cursor: grab; }
+.fl-rule__number {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: var(--r-full);
+  background: var(--bg-3); color: var(--text-1); font-size: var(--fs-small); font-weight: 700;
+}
+.fl-rule__title { flex: 1 1 auto; font-weight: 600; }
+.fl-rule__fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.fl-rule__fields .fl-field { min-width: 140px; }
+.fl-rule__then { align-self: center; color: var(--text-2); font-size: var(--fs-small); text-transform: uppercase; }
+.fl-rule__sentence { margin: 0; color: var(--text-soft); font-size: var(--fs-small); }
+.fl-templates { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--bg-3); }
+.fl-templates__title { margin: 0; font-size: var(--fs-ui); font-weight: 700; }
+.fl-templates__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fl-templates__item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.fl-check { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card-in); }
+.fl-check__result { display: flex; flex-direction: column; gap: var(--space-3); }
+.fl-check__outcome { margin: 0; font-size: var(--fs-title-screen); font-weight: 700; }
+.fl-check__outcome--victory { color: var(--success); }
+.fl-check__outcome--defeat { color: var(--danger-text); }
+.fl-check__outcome--draw { color: var(--warning); }
+.fl-check__fired { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; color: var(--text-soft); }

@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { isAdminPath } from './admin/adminRoutes';
 import { createAuthApi } from './api/authApi';
+import { createCombatApi } from './api/combatApi';
 import { ApiContext, type Api } from './api/context';
 import { createEconomyApi } from './api/economyApi';
 import { createGameApi } from './api/gameApi';
 import { createMailApi } from './api/mailApi';
 import { createFleetApi } from './api/fleetApi';
+import { createScenarioApi } from './api/scenarioApi';
 import { createMarketApi } from './api/marketApi';
 import { HttpClient } from './api/http';
 import { mockContentApi } from './api/mockContentApi';
@@ -56,6 +58,7 @@ const MapPage = lazy(() => import('./pages/player/map/MapPage').then((module) =>
 const ResearchPage = lazy(() => import('./pages/player/ResearchPage').then((module) => ({ default: module.ResearchPage })));
 const StoragePage = lazy(() => import('./pages/player/StoragePage').then((module) => ({ default: module.StoragePage })));
 const ShipyardPage = lazy(() => import('./pages/player/ShipyardPage').then((module) => ({ default: module.ShipyardPage })));
+const CombatPage = lazy(() => import('./pages/player/combat/CombatPage').then((module) => ({ default: module.CombatPage })));
 const FleetsPage = lazy(() => import('./pages/player/FleetsPage').then((module) => ({ default: module.FleetsPage })));
 const MailPage = lazy(() => import('./pages/player/MailPage').then((module) => ({ default: module.MailPage })));
 
@@ -83,6 +86,7 @@ const playerPages: Record<string, () => ReactNode> = {
   [routes.market]: () => <MarketPage />,
   [routes.shipyard]: () => <ShipyardPage />,
   [routes.fleets]: () => <FleetsPage />,
+  [routes.combat]: () => <CombatPage />,
   [routes.mail]: () => <MailPage />,
   [routes.civilization]: () => <CivilizationPage />,
   [routes.account]: () => <AccountPage />,
@@ -93,7 +97,7 @@ const playerPages: Record<string, () => ReactNode> = {
  * frame is one element above them, so it stays mounted when the player goes from one of them to
  * another: its data is not read again and its blocks are not drawn again.
  */
-const framedPaths: ReadonlySet<string> = new Set([routes.game, routes.planet, routes.planetBuild, routes.planetProduction, routes.planetResearch, routes.planetStorage, routes.map, routes.market, routes.shipyard, routes.fleets, routes.mail]);
+const framedPaths: ReadonlySet<string> = new Set([routes.game, routes.planet, routes.planetBuild, routes.planetProduction, routes.planetResearch, routes.planetStorage, routes.map, routes.market, routes.shipyard, routes.fleets, routes.combat, routes.mail]);
 
 /**
  * Shows the page of the current address.
@@ -225,6 +229,7 @@ export default function App() {
 
     return {
       auth: createAuthApi(http),
+      combat: createCombatApi(http),
       content: mockContentApi,
       economy: createEconomyApi(http),
       game: createGameApi(http),
@@ -236,6 +241,7 @@ export default function App() {
       processes: createProcessesApi(http),
       production: createProductionApi(http),
       research: createResearchApi(http),
+      scenario: createScenarioApi(http),
       texts: createTextsApi(http),
       world: createWorldApi(http),
     };

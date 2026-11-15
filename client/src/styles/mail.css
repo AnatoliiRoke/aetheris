@@ -268,3 +268,18 @@
   .mail-panel { min-height: 0; padding: var(--space-4); }
   .mail-folders { align-self: stretch; }
 }
+
+/* The body of the letter of the report of a battle (task 00070). */
+.mail-combat { display: flex; flex-direction: column; gap: var(--space-5); }
+.mail-combat h3 { margin: 0 0 var(--space-2); font-size: var(--fs-h3); }
+.mail-combat p { margin: 0; }
+.mail-combat__result { font-size: var(--fs-h2); font-weight: 700; }
+.mail-combat__result--victory { color: var(--success); }
+.mail-combat__result--defeat { color: var(--danger-text); }
+.mail-combat__result--draw { color: var(--warning); }
+.mail-combat__note { color: var(--text-2); font-size: var(--fs-small); }
+.mail-combat__table { width: 100%; border-collapse: collapse; }
+.mail-combat__table th, .mail-combat__table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); text-align: left; }
+.mail-combat__table tfoot th, .mail-combat__table tfoot td { font-weight: 700; }
+.mail-combat__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mail-combat__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

@@ -288,7 +288,18 @@ public sealed partial class BattleStartTests
             {
                 Assert.True(enemy.TryGetProperty("hull_group_id", out _));
                 Assert.False(enemy.TryGetProperty("design_id", out _));
+                Assert.True(enemy.GetProperty("seen").GetInt32() >= enemy.GetProperty("count").GetInt32());
+                Assert.True(enemy.TryGetProperty("class_name_key", out _));
             }
+
+            // The letter holds what it shows: the place, the other player by nickname and the fleets of the player by name.
+            Assert.True(root.GetProperty("sector_id").GetInt32() > 0);
+            Assert.DoesNotContain(letter.ReceiverPlayerId!, root.GetProperty("opponents").EnumerateArray().Select(entry => entry.GetString()));
+
+            JsonElement ownFleet = Assert.Single(root.GetProperty("fleets").EnumerateArray());
+
+            Assert.False(string.IsNullOrEmpty(ownFleet.GetProperty("name").GetString()));
+            Assert.Equal(1, ownFleet.GetProperty("ships_before").GetInt32());
         }
     }
 }

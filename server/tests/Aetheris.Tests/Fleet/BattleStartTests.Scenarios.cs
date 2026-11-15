@@ -138,6 +138,14 @@ public sealed partial class BattleStartTests
 
         Assert.False(string.IsNullOrEmpty(outcome.GetProperty("outcome").GetString()));
         Assert.True(outcome.GetProperty("cycles").GetInt32() > 0);
+        Assert.InRange(outcome.GetProperty("opponent_losses_pct").GetDouble(), 0d, 100d);
+        Assert.All(outcome.GetProperty("fired").EnumerateArray(), fired => Assert.True(fired.GetProperty("position").GetInt32() >= 1));
+
+        // The scenario now says when the next check is allowed.
+        JsonElement afterCheck = await ReadScenarioAsync(attacker.Owner, attacker.FleetId);
+
+        Assert.NotEqual(JsonValueKind.Null, afterCheck.GetProperty("check_available_at").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, afterCheck.GetProperty("updated_at").ValueKind);
         Assert.Equal((battles, states, segments), await BattleRowCountsAsync());
         Assert.Equal(1, await StateCountAsync(battleId));
 
@@ -154,6 +162,42 @@ public sealed partial class BattleStartTests
         CombatDbContext context = scope.ServiceProvider.GetRequiredService<CombatDbContext>();
 
         return (await context.Battles.CountAsync(Token), await context.States.CountAsync(Token), await context.Segments.CountAsync(Token));
+    }
+
+    /// <summary>The references of the editor name the conditions with their units and bounds and the actions with the parameters they need.</summary>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
+    [Fact]
+    public async Task The_references_name_the_conditions_the_actions_and_the_templates_with_what_the_editor_needs()
+    {
+        (_, Ship attacker, _) = await OpenBattleAsync(maxCycles: 3);
+
+        using HttpResponseMessage response = await attacker.Owner.Client.GetAsync($"{CombatRoute}/references", Token);
+        string text = await response.Content.ReadAsStringAsync(Token);
+
+        Assert.True(response.StatusCode == HttpStatusCode.OK, text);
+
+        JsonElement root = JsonDocument.Parse(text).RootElement;
+        JsonElement conditions = root.GetProperty("scenario_conditions");
+        JsonElement actions = root.GetProperty("scenario_actions");
+
+        Assert.Equal(6, conditions.GetArrayLength());
+        Assert.Equal(7, actions.GetArrayLength());
+        Assert.Equal(3, root.GetProperty("scenario_templates").GetArrayLength());
+        Assert.Single(root.GetProperty("scenario_templates").EnumerateArray(), template => template.GetProperty("is_default").GetBoolean());
+        Assert.NotEmpty(root.GetProperty("behaviors").EnumerateArray());
+        Assert.NotEmpty(root.GetProperty("target_rules").EnumerateArray());
+
+        JsonElement shield = Assert.Single(conditions.EnumerateArray(), condition => condition.GetProperty("about_squadron").GetBoolean());
+
+        Assert.Equal("percent", shield.GetProperty("unit").GetString());
+        Assert.Equal(0d, shield.GetProperty("min").GetDouble());
+        Assert.Equal(100d, shield.GetProperty("max").GetDouble());
+
+        JsonElement formation = Assert.Single(actions.EnumerateArray(), action => action.GetProperty("phase").GetString() == BattlePhases.Deploy);
+
+        Assert.Equal(["formation"], formation.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+        Assert.Contains(actions.EnumerateArray(), action => action.GetProperty("parameters").GetArrayLength() == 2);
+        Assert.Contains(actions.EnumerateArray(), action => action.GetProperty("parameters").GetArrayLength() == 0);
     }
 
     private static object ScenarioRule(int position, string condition, string op, double value, string action) => new

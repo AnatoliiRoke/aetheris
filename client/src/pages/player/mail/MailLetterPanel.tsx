@@ -5,6 +5,8 @@ import { Glyph } from '../../../components/Glyph';
 import { useI18n } from '../../../i18n/useI18n';
 import { readScanReport, type ScanReportObject } from './scanReport';
 import { loadShortKindCode, readLoadShortReport } from './loadShortReport';
+import { combatReportKindCode, readCombatReport } from './combatReport';
+import { CombatReportMail } from './CombatReportMail';
 import { formatNumber } from '../planetText';
 import { useTexts } from '../../../texts/useTexts';
 import { markKindOf } from './mailParts';
@@ -59,6 +61,7 @@ export function MailLetterPanel({
   const letter = detail.letter;
   const scan = letter.systemKindCode === 'scan_report' ? readScanReport(detail.textParameters) : null;
   const loadShort = letter.systemKindCode === loadShortKindCode ? readLoadShortReport(detail.textParameters) : null;
+  const combat = letter.systemKindCode === combatReportKindCode ? readCombatReport(detail.textParameters) : null;
   const mark = markKindOf(letter);
   const [reply, setReply] = useState('');
   const [complaining, setComplaining] = useState(false);
@@ -73,7 +76,7 @@ export function MailLetterPanel({
     <article className="mail-letter">
       <header className="mail-letter__head">
         <span className={`mail-tag mail-tag--${mark}`}>{text(letter.categoryNameKey) ?? letter.categoryNameKey}</span>
-        <h2 className="mail-letter__subject">{scan ? t('mail.scanTitle') : loadShort ? t('mail.loadShortTitle') : letter.subject || text(letter.categoryNameKey) || letter.preview}</h2>
+        <h2 className="mail-letter__subject">{scan ? t('mail.scanTitle') : loadShort ? t('mail.loadShortTitle') : combat ? t('combatReport.title') : letter.subject || text(letter.categoryNameKey) || letter.preview}</h2>
         <div className="mail-letter__meta">
           {letter.senderNickname ? (
             <span className="mail-letter__sender">
@@ -154,6 +157,8 @@ export function MailLetterPanel({
               ))}
             </ul>
           </div>
+        ) : combat ? (
+          <CombatReportMail report={combat} />
         ) : detail.textKey ? (
           <p className="mail-letter__system">{text(detail.textKey) ?? detail.textKey}</p>
         ) : (

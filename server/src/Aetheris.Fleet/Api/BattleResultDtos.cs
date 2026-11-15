@@ -64,18 +64,22 @@ public sealed record BattleResult(
 /// Ships of one project that a player lost in a battle (task 00066).
 /// </summary>
 /// <param name="DesignId">The project.</param>
+/// <param name="DesignName">The name of the project, as the player gave it.</param>
+/// <param name="HullPartTypeId">The hull of the project, which names its class.</param>
 /// <param name="Count">How many ships.</param>
 /// <param name="Crew">How many inhabitants of the crews died with them.</param>
-public sealed record BattleLossLine(long DesignId, int Count, long Crew);
+public sealed record BattleLossLine(long DesignId, string DesignName, int HullPartTypeId, int Count, long Crew);
 
 /// <summary>
 /// A ship that survived a battle with damage (task 00066).
 /// </summary>
 /// <param name="ShipId">The ship.</param>
 /// <param name="DesignId">The project.</param>
+/// <param name="DesignName">The name of the project, as the player gave it.</param>
+/// <param name="HullPartTypeId">The hull of the project, which names its class.</param>
 /// <param name="HullPercent">The hull left in per cent of a whole hull.</param>
 /// <param name="ModulesDestroyed">How many parts of the ship are destroyed.</param>
-public sealed record BattleDamagedShip(long ShipId, long DesignId, int HullPercent, int ModulesDestroyed);
+public sealed record BattleDamagedShip(long ShipId, long DesignId, string DesignName, int HullPartTypeId, int HullPercent, int ModulesDestroyed);
 
 /// <summary>
 /// A resource the collectors of a player put into the holds (task 00066).

@@ -51,6 +51,11 @@ public static class CombatEndpoints
             CancellationToken cancellationToken) =>
             Results.Json(await play.SegmentAsync(PlayerId(user), battleId, cycle, cancellationToken).ConfigureAwait(false), CombatJson.Options));
 
+        combat.MapGet("/references", async (
+            CombatReferenceReadService references,
+            CancellationToken cancellationToken) =>
+            Results.Json(await references.ReadAsync(cancellationToken).ConfigureAwait(false), CombatJson.Options));
+
         combat.MapGet("/scenarios/{fleetId:long}", async (
             long fleetId,
             ClaimsPrincipal user,

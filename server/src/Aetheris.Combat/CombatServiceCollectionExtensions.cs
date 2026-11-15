@@ -44,6 +44,7 @@ public static class CombatServiceCollectionExtensions
         services.AddScoped<CombatCycleService>();
         services.AddScoped<CombatPlayService>();
         services.AddScoped<ScenarioService>();
+        services.AddScoped<CombatReferenceReadService>();
         services.AddScoped<FormationSwitcher>();
         services.AddScoped<ScenarioDriver>();
         services.AddScoped<ScenarioCheckService>();

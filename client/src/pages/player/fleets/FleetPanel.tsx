@@ -13,6 +13,7 @@ import { PlanetAvatar, StatePill } from './FleetBits';
 import { FleetFlightStatus, type FleetsClock } from './FleetFlightStatus';
 import { FleetScanStatus } from './FleetScanStatus';
 import { FleetFormationsButton } from './FleetFormations';
+import { FleetScenarioButton } from './ScenarioButton';
 import { FleetHoldButton } from './FleetHold';
 import { readCargoItems } from './flightPlanCargo';
 import { FleetPlace } from './FleetPlace';
@@ -403,6 +404,7 @@ export function FleetPanel({
       <div className="fl-panel__buttons">
         <FleetHoldButton fleetId={fleet.id} homePlanetId={fleet.homePlanetId} planetId={fleet.planetId} />
         <FleetFormationsButton fleet={fleet} otherFleets={otherFleets} />
+        <FleetScenarioButton fleet={fleet} otherFleets={otherFleets} />
         <button
           className="btn fl-btn fl-btn--block"
           disabled={busy || away}

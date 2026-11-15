@@ -2,6 +2,7 @@ using System.Text.Json;
 using Aetheris.Combat.Data;
 using Aetheris.Combat.Data.Entities;
 using Aetheris.Combat.Engine;
+using Aetheris.Core.Players;
 using Aetheris.Fleet;
 using Aetheris.Fleet.Api;
 using Aetheris.Mail;
@@ -37,6 +38,7 @@ public sealed class CombatResultSink : ICombatResultSink
     private readonly BattleStateStore _states;
     private readonly BattleSetupService _setup;
     private readonly IMailModule _mail;
+    private readonly IPlayerDirectory _players;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CombatResultSink"/> class.
@@ -47,13 +49,15 @@ public sealed class CombatResultSink : ICombatResultSink
     /// <param name="states">The kept states of the battle.</param>
     /// <param name="setup">The setup of the battles: the settings.</param>
     /// <param name="mail">The mail contract.</param>
+    /// <param name="players">The nicknames of the players.</param>
     public CombatResultSink(
         CombatDbContext dbContext,
         IFleetModule fleets,
         IProductionModule production,
         BattleStateStore states,
         BattleSetupService setup,
-        IMailModule mail)
+        IMailModule mail,
+        IPlayerDirectory players)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(fleets);
@@ -61,6 +65,7 @@ public sealed class CombatResultSink : ICombatResultSink
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(setup);
         ArgumentNullException.ThrowIfNull(mail);
+        ArgumentNullException.ThrowIfNull(players);
 
         _dbContext = dbContext;
         _fleets = fleets;
@@ -68,6 +73,7 @@ public sealed class CombatResultSink : ICombatResultSink
         _states = states;
         _setup = setup;
         _mail = mail;
+        _players = players;
     }
 
     /// <inheritdoc />
@@ -103,6 +109,10 @@ public sealed class CombatResultSink : ICombatResultSink
             .ToDictionary(group => group.Key, group => group.First().FleetId);
         long[] fleetIds = [.. fleets.Select(entry => entry.FleetId).Distinct().Order()];
 
+        // A fleet that is destroyed is deleted by the result, so its name is read before.
+        IReadOnlyList<BattleFleetDto> fleetBriefs = await _fleets.GetBattleFleetsAsync(fleetIds, cancellationToken).ConfigureAwait(false);
+        Dictionary<long, string> fleetNames = fleetBriefs.ToDictionary(entry => entry.FleetId, entry => entry.Name);
+
         (List<BattleHoldResult> holds, SortedSet<int> managed) = await HoldsAfterAsync(fleetIds, fleetOfShip, finalState, assigned, catalog, cancellationToken)
             .ConfigureAwait(false);
         List<BattleShipResult> ships = [.. finalState.Ships.OrderBy(ship => ship.ShipId).Select(ShipResultOf)];
@@ -117,7 +127,7 @@ public sealed class CombatResultSink : ICombatResultSink
             .ApplyBattleResultAsync(new BattleResult(battleId, fleetIds, ships, managed, holds, salvage), cancellationToken)
             .ConfigureAwait(false);
 
-        await WriteReportsAsync(battle, sides, fleets, finalState, consequences, cancellationToken).ConfigureAwait(false);
+        await WriteReportsAsync(battle, sides, fleets, squadrons, fleetNames, catalog, finalState, consequences, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -245,11 +255,22 @@ public sealed class CombatResultSink : ICombatResultSink
         CombatBattleEntity battle,
         IReadOnlyList<CombatSideEntity> sides,
         IReadOnlyList<CombatFleetEntity> fleets,
+        IReadOnlyList<CombatSquadronEntity> squadrons,
+        IReadOnlyDictionary<long, string> fleetNames,
+        ShipCatalogDto catalog,
         BattleState finalState,
         BattleConsequences consequences,
         CancellationToken cancellationToken)
     {
         Dictionary<long, HashSet<long>> seenBySide = [];
+        Dictionary<int, string> classOfHullPart = catalog.Hulls.ToDictionary(hull => hull.Id, hull => hull.PartGroupNameKey);
+        Dictionary<int, string> classOfHullGroup = catalog.Hulls
+            .GroupBy(hull => hull.PartGroupId)
+            .ToDictionary(group => group.Key, group => group.First().PartGroupNameKey);
+        Dictionary<string, string> nicknames = (await _players
+            .GetNicknamesAsync([.. fleets.Select(entry => entry.PlayerId).Distinct()], cancellationToken)
+            .ConfigureAwait(false))
+            .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
         Aetheris.Combat.Engine.CombatSettings engine = _setup.Settings().ToEngine();
 
         foreach (BattlePlayerConsequences player in consequences.Players)
@@ -271,10 +292,41 @@ public sealed class CombatResultSink : ICombatResultSink
 
             // Only the ships the side saw are counted, and only by the type of the hull.
             var enemyLosses = finalState.Ships
-                .Where(ship => ship.SideId != side.Id && ship.Destroyed && seen.Contains(ship.ShipId))
+                .Where(ship => ship.SideId != side.Id && seen.Contains(ship.ShipId))
                 .GroupBy(ship => ship.HullGroupId)
                 .OrderBy(group => group.Key)
-                .Select(group => new { hull_group_id = group.Key, count = group.Count() })
+                .Select(group => new
+                {
+                    hull_group_id = group.Key,
+                    class_name_key = classOfHullGroup.GetValueOrDefault(group.Key),
+                    count = group.Count(ship => ship.Destroyed),
+                    seen = group.Count(),
+                })
+                .ToList();
+            string[] opponents =
+            [
+                .. fleets
+                    .Where(entry => entry.SideId != own.SideId)
+                    .Select(entry => nicknames.GetValueOrDefault(entry.PlayerId))
+                    .OfType<string>()
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal),
+            ];
+            var ownFleets = fleets
+                .Where(entry => entry.PlayerId == player.PlayerId)
+                .OrderBy(entry => entry.FleetId)
+                .Select(entry =>
+                {
+                    long[] members = [.. squadrons.Where(squadron => squadron.FleetId == entry.FleetId).SelectMany(squadron => squadron.ShipIds).Distinct()];
+
+                    return new
+                    {
+                        fleet_id = entry.FleetId,
+                        name = fleetNames.GetValueOrDefault(entry.FleetId, string.Empty),
+                        ships_before = members.Length,
+                        ships_after = finalState.Ships.Count(ship => !ship.Destroyed && members.Contains(ship.ShipId)),
+                    };
+                })
                 .ToList();
             string result = side.Winner switch
             {
@@ -289,8 +341,26 @@ public sealed class CombatResultSink : ICombatResultSink
                 role = side.Role,
                 cycles = battle.Cycle + 1,
                 max_cycles = _setup.Settings().MaxCycles,
-                losses = player.Losses.Select(line => new { design_id = line.DesignId, count = line.Count, crew = line.Crew }),
-                damaged = player.Damaged.Select(ship => new { ship_id = ship.ShipId, design_id = ship.DesignId, hull_percent = ship.HullPercent, modules_destroyed = ship.ModulesDestroyed }),
+                sector_id = battle.SectorId,
+                opponents,
+                fleets = ownFleets,
+                losses = player.Losses.Select(line => new
+                {
+                    design_id = line.DesignId,
+                    design_name = line.DesignName,
+                    class_name_key = classOfHullPart.GetValueOrDefault(line.HullPartTypeId),
+                    count = line.Count,
+                    crew = line.Crew,
+                }),
+                damaged = player.Damaged.Select(ship => new
+                {
+                    ship_id = ship.ShipId,
+                    design_id = ship.DesignId,
+                    design_name = ship.DesignName,
+                    class_name_key = classOfHullPart.GetValueOrDefault(ship.HullPartTypeId),
+                    hull_percent = ship.HullPercent,
+                    modules_destroyed = ship.ModulesDestroyed,
+                }),
                 debris = player.Debris.Select(line => new { resource_type_id = line.ResourceTypeId, amount = line.Amount }),
                 enemy_losses = enemyLosses,
                 fleets_lost = player.FleetsLost,
