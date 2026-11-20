@@ -2,9 +2,10 @@
 
 > **Статус:** ✅ ВИКОНАНО 15.11.2026 (промпти в розділах 5–8; макети готові: `documentation/design/aetheris-battle-formations-scenario-report-html`)
 > **Запит автора (12.11.2026):** задачі боїв з узгодженої логіки. Ця — макети до перенесення в клієнт.
+> **Доповнення автора (20.11.2026):** поле бою має **3D-вигляд з-за корми**, кораблі — **псевдо-3D зображення** (кадри за ракурсами), не маркери; логіка бою лишається 2D (площина Z=0). Макети екрана бою переробляються під цей вигляд ([ui-art/03 §3.1](../ui-art/03-interfeis-boiu.md)).
 > **Інструмент:** Claude Design (тип «Design»; візуальний макет на полотні). Чотири промпти; макети кладуться в `documentation/design/aetheris-combat`, `documentation/design/aetheris-combat-order`, `documentation/design/aetheris-combat-scenario`, `documentation/design/aetheris-combat-report`.
 > **Спільно з:** та сама оболонка й стиль, що в [00016](00016-dyzain-storinky-planety.md)–[00019](00019-dyzain-ekrana-skladu.md), [00033](00033-dyzain-storinky-karty.md), [00044](00044-dyzain-storinok-verfi-ta-flotiv.md).
-> **Основа правил:** [game-design/06](../game-design/06-kosmichni-boi.md) v1.0, [ui-art/03 Інтерфейс бою](../ui-art/03-interfeis-boiu.md) v0.2.
+> **Основа правил:** [game-design/06](../game-design/06-kosmichni-boi.md) v1.0, [ui-art/03 Інтерфейс бою](../ui-art/03-interfeis-boiu.md) v0.3.
 > **Документи стилю:** [ui-art/05 Єдиний стиль](../ui-art/05-yedynyi-styl-interfeisu.md), [ui-art/01 Візуальний стиль](../ui-art/01-vizualnyi-styl.md) (мальований 2D).
 > **Макет-джерело оболонки:** `documentation/design/AETHERIS_4_pages`, `documentation/design/aetheris-map-html`, `documentation/design/AETHERIS_fleets`.
 
@@ -18,7 +19,8 @@
 
 ## 2. Правила гри, які показує макет (✅ рішення автора 12.11.2026)
 
-- Поле — **відкритий 2D-простір** без клітинок і ліній; на ньому **планети** (закривають огляд і постріли) й **астероїдні поля** (зона, знижує виявлення, влучність і швидкість).
+- Поле — **простір з вільними координатами (площина Z=0)** без клітинок і ліній; на ньому **планети** (закривають огляд і постріли) й **астероїдні поля** (зона, знижує виявлення, влучність і швидкість).
+- **Вигляд 3D з-за корми** (✅ автор, 20.11.2026): камера позаду й вище своїх ескадрилей дивиться до ворожої зони, площина в перспективі; кораблі — **псевдо-3D зображення** за ракурсом (не маркери), далі — силует, ще далі — значок групи; кола дальності на площині — еліпси; режим «зверху» для тактичного огляду; логіка бою 2D, без відео й анімацій.
 - **Зони розстановки** сторін; у фазі розстановки гравець перетягує свої ескадрильї в межах своєї зони.
 - **Цикл:** пауза на накази (таймер 5–10 хв, кнопка «Готово») → розрахунок → поле показує нові позиції (**без відео й анімації**) → наступна пауза. На полі видно накази: стрілки маршрутів, лінії до цілей, значки поведінки й завдань. Шар «рух ворога» (перемикач) — сліди видимих ворожих ескадрилей за цикл. Лічильник «Цикл N з M».
 - Гравець керує **ескадрильями** (поділ і об'єднання, ескадрилья з одного корабля можлива). Наказ ескадрильї: **маршрут з точок**, **поведінка** (зближатися / тримати дистанцію / стояти / супроводжувати), **правило пріоритету цілей**, **ціль фокусу**, **дрони** (запустити / відкликати).
@@ -32,6 +34,8 @@
 ## 3. Перелік полотен (artboards) і елементів
 
 Розміри: ПК 1440×900, планшет 1024×768, мобільний 390×844. Кожне полотно — окремий стан.
+
+На **всіх** полотнах екрана бою (і `report-view`) поле в перспективі з-за корми, кожен корабель — зображенням корпусу за ракурсом (LOD: зображення → силует → значок групи). Кожен стан бою (`combat-deploy`, `combat-orders`, `combat-result`, `combat-end`) має ще одне полотно в режимі «зверху» з суфіксом `-top` (`combat-deploy-top` тощо).
 
 **Екран бою (ПК):**
 1. `combat-deploy` — фаза розстановки: поле, зона своєї сторони (підсвічена), зона ворога (контур), ескадрильї як значки з числом кораблів; праворуч `FormationSwitcher` (кнопки-назви формацій, типова позначена) і `HoldPanel` (таблиця корабель × дрони/боєприпаси, «зайнято / місткість», «Автоматично»); вгорі `PhaseBar` (фаза, «Цикл 0 з 6», таймер, «Готово»).
@@ -50,6 +54,7 @@
 
 ## 4. Що зробити
 
+0. **Набір зображень кораблів:** по одному кораблю кожного класу корпусу, 8–16 ракурсів навколо вертикалі, мальований 2D (ui-art/01), без нових кольорів; специфікація ракурсів (кількість, крок кута, напрям нульового ракурсу, розмір кадру, точка опори на площині) — у `documentation/design/aetheris-combat/README.md`.
 1. Чотири промпти для Claude Design (по одному на: екран бою, формації, сценарій, звіт) уже в розділах 5–8, англійською, передати як є. Кожен самодостатній: містить правила розділу 2, перелік полотен розділу 3, оболонку без змін (точні значення шапки, меню, нижньої смужки, як у промптах 00016, 00044), токени й компоненти ui-art/05 і вимогу «жодної анімації й відео, лише статичні стани».
 2. Для кожного промпта є блок «SIDE AND STATE COLORS»: кольори сторін і станів лише з наявних токенів (див. розділ 9).
 3. Макети покласти в `documentation/design/aetheris-combat*` (HTML + zip), як попередні дизайни; додати файл `README.md` зі списком полотен і відповідністю компонентам клієнта 00069/00070 (імена з §2.1 00069). Це робить автор після Design.
@@ -94,8 +99,8 @@ A "phase bar" across the top of the main area: the phase name ("Deployment", "Or
 Under it three columns on desktop: LEFT RAIL (about 280 px) "My squadrons": a card per squadron with a group icon, the name, the number of ships, three thin bars (shield, armor, hull) with numbers, an ammunition chip ("Rounds 62%") and a drones chip ("Drones 4/6") on carriers, and a status chip (Advancing / Keeping distance / Standing / Escorting / Retreating). CENTER: the BATTLE FIELD. RIGHT RAIL (about 280 px) "Visible enemies": rows with a hull-group icon, "Enemy ship #14", the position, and "seen now" or "seen in cycle 2"; clicking a row selects it on the field. Under the field a collapsible LOG PANEL, and a collapsible ORDERS PANEL for the selected squadron.
 
 THE FIELD
-An open 2D space, NO grid cells and NO grid lines: a dark space background with a few faint reference ticks on the edges only. On it: planets (they block sight and shots), asteroid fields (zones that lower detection, accuracy and speed), the two deployment zones at the opposite edges of the field, squadrons as GROUP ICONS with a ship count badge (at higher zoom the single ships appear), the three bars and an ammo mark on each squadron, a commander mark, and the fog of war (darkened unseen area; a previously seen enemy stays as a translucent "last known" icon). Zoom and pan controls (+, -, "Fit field") sit in a small control cluster at the corner of the field. A small legend explains the side colors, the fog and the last-known icon.
-When a squadron is selected: a circle of weapon range and a circle of radar range around it (two different outlines with labels "Weapons 80" and "Radar 120"), its route as numbered points connected by a line with an arrow at the end, a line to the focus target, and a behavior badge near the icon.
+The battle logic is flat (a plane), but the field is SHOWN IN 3D PERSPECTIVE FROM BEHIND THE STERN: the camera stands behind and above the player's own squadrons and looks toward the enemy zone, so the player sees the sterns of their own ships in the foreground and the enemy in the depth; far objects are smaller and closer to the horizon. NO grid cells and NO grid lines: a dark space background with a soft horizon and a few faint perspective reference marks on the plane only. On it: planets in the depth (they block sight and shots and hide the ships behind them), asteroid fields (zones on the plane that lower detection, accuracy and speed), the two deployment zones on the plane (own near the camera, enemy far away), and the SHIPS AS PAINTED PSEUDO-3D IMAGES of their hulls seen from the camera angle (not markers; level of detail by distance: image, then silhouette, then a group icon with a ship count badge), the three bars and an ammo mark on each squadron, a commander mark, and the fog of war (darkened unseen area; a previously seen enemy stays as a translucent "last known" image). Camera controls sit in a small cluster at the corner of the field: orbit (limited angle), zoom, pan, "Follow squadron", "Fit field", and a view switch "Stern view / Top view" (the top view looks almost straight down for a tactical overview). A small legend explains the side colors, the fog and the last-known icon. Everything is a static frame: NO animation.
+When a squadron is selected: the weapon range and the radar range lie on the plane, so they are drawn as ELLIPSES in perspective (two different outlines with labels "Weapons 80" and "Radar 120"), its route as numbered points on the plane connected by a line with an arrow at the end, a line to the focus target, and a behavior badge near the ship.
 ORDERS shown on the field for every own squadron: route arrows, lines to focus targets, behavior and task badges. Retreat is a route that leaves the field through its edge.
 
 PANELS
@@ -113,6 +118,8 @@ ARTBOARDS (each a separate static state)
 6. combat-orders-tablet (1024x768): the same as 2 with the rails collapsed into tabs.
 7. m-combat-orders (mobile 390x844): the field fills the screen, a bottom drawer with the tabs "Orders / Formations / Hold / Log"; the route is made by taps on the field.
 8. m-combat-result (mobile): result of a cycle with the cycle browser and the layers toggle.
+9. combat-deploy-top, combat-orders-top, combat-result-top, combat-end-top (desktop): the same four states in the top view (camera almost straight down), the ships as their images seen from above.
+10. ship-angles (a sheet): one ship of every hull class drawn from 8 to 16 angles around the vertical, painted 2D in the game style, no new colors; label every frame with its angle.
 ```
 
 ## 6. Промпт 2 для Design: «Формації флоту» (англійською, передати як є)
@@ -268,7 +275,7 @@ A banner "Viewing a finished battle: orders are not available". The phase bar sh
 ARTBOARDS (each a separate static state)
 1. report-mail (desktop 1440x900): the mail screen with the report letter open: victory, a losses table, two damaged ships, debris rows, enemy losses, fleet result.
 2. report-mail-states (desktop): defeat with a lost fleet, a draw, no debris, no damaged ships.
-3. report-view (desktop): the view mode at cycle 2 with the enemy movement layer on and the log panel.
+3. report-view (desktop): the view mode at cycle 2 with the enemy movement layer on and the log panel. The field is the same as on the battle screen: 3D perspective from behind the stern, ships as painted pseudo-3D images, range circles as ellipses on the plane, no animation.
 4. m-report-mail (mobile 390x844): the letter as one column with the tables turned into cards.
 5. m-report-view (mobile): the view mode with the cycle browser and the layers toggle.
 ```
@@ -287,6 +294,7 @@ ARTBOARDS (each a separate static state)
 1. Макети показують усі елементи розділів 2 і 3 та полотна кожного з чотирьох промптів.
 2. Стиль і оболонка збігаються з попередніми макетами (00016, 00017, 00018, 00019, 00033, 00044); нових кольорів, шрифтів і відступів немає.
 3. Кожне полотно відповідає компоненту клієнта за списком у `README.md`.
+4. Екран бою показаний з-за корми в перспективі, кораблі — псевдо-3D зображення за ракурсом (LOD до силуету й значка групи), кожен стан має полотно в режимі «зверху» (`*-top`), набір ракурсів кораблів описаний у `documentation/design/aetheris-combat/README.md`.
 
 ## 11. Результат виконання
 
