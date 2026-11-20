@@ -9,6 +9,7 @@ export const sampleTrainingTexts: Record<string, string> = {
   'production.part_group.hull_2.name': 'Ескорт',
   'combat.ammunition.round_1.name': 'Залізний снаряд',
   'production.drone.drone_1.name': 'Ударний дрон',
+  'production.module.weapon_1.name': 'Гармата',
 };
 
 /**
@@ -17,8 +18,8 @@ export const sampleTrainingTexts: Record<string, string> = {
 export function sampleTrainingOverview(overrides: Partial<TrainingOverview> = {}): TrainingOverview {
   return {
     designs: [
-      { designId: 7, name: 'Сокіл', hullNameKey: 'production.hull.hull_1.name', classNameKey: 'production.part_group.hull_1.name', holdCapacity: 40, ammunitionIds: [10] },
-      { designId: 8, name: 'Щит', hullNameKey: 'production.hull.hull_2.name', classNameKey: 'production.part_group.hull_2.name', holdCapacity: 20, ammunitionIds: [] },
+      { designId: 7, name: 'Сокіл', hullNameKey: 'production.hull.hull_1.name', classNameKey: 'production.part_group.hull_1.name', holdCapacity: 40, ammunitionIds: [10], weapons: [{ partTypeId: 55, nameKey: 'production.module.weapon_1.name', count: 2, magazine: 10, ammunitionIds: [10] }] },
+      { designId: 8, name: 'Щит', hullNameKey: 'production.hull.hull_2.name', classNameKey: 'production.part_group.hull_2.name', holdCapacity: 20, ammunitionIds: [], weapons: [] },
     ],
     ammunition: [
       { partTypeId: 10, nameKey: 'combat.ammunition.round_1.name', weight: 0 },

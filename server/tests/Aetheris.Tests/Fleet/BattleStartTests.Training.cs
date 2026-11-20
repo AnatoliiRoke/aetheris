@@ -240,6 +240,150 @@ public sealed partial class BattleStartTests
         Assert.Equal(thousand, await ShipStatesOfSideAsync(battleId, ownSide: false));
     }
 
+    /// <summary>A carrier with drones in the hold of the training fleet fights a whole battle without the engine failing on the drones.</summary>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
+    [Fact]
+    public async Task A_training_carrier_with_drones_fights_a_whole_battle()
+    {
+        await ResetAsync();
+
+        using (IServiceScope setup = _factory.Services.CreateScope())
+        {
+            await AetherisTestFactory.SetParameterAsync(setup.ServiceProvider, CombatConfigKeys.MaxCycles, "4");
+            await AetherisTestFactory.SetParameterAsync(setup.ServiceProvider, CombatConfigKeys.OrderIntervalSeconds, "0");
+        }
+
+        PlanetsTestPlayer player = await FoundAsync();
+        Ship carrier = await FleetOfHullAsync(player, CarrierHullCode, StrikeDroneCode, DroneCount, [(DriveCode, 1), (RadarCode, 1), (WeaponCode, 1)]);
+        long designId;
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            designId = await scope.ServiceProvider.GetRequiredService<FleetDbContext>().Ships.AsNoTracking()
+                .Where(entry => entry.Id == carrier.ShipId)
+                .Select(entry => entry.ShipDesignId)
+                .SingleAsync(Token);
+        }
+
+        JsonElement overview = await ReadAsync(player, TrainingRoute);
+        int droneId = overview.GetProperty("drones").EnumerateArray().First().GetProperty("part_type_id").GetInt32();
+        object setup2 = new
+        {
+            player = new { ships = new[] { new { design_id = designId, count = 2 } }, hold = new[] { new { kind = "drone", part_type_id = droneId, quantity = DroneCount } } },
+            enemy = new { mirror = true },
+        };
+        long battleId = (await CommandAsync(player, TrainingStartRoute, setup2)).GetProperty("battle_id").GetInt64();
+        int guard = 0;
+
+        // The player launches the drones in every pause and says he is ready, so the drones fly through every segment.
+        while ((await BattleAsync(battleId)).State == BattleStates.Active && guard++ < RunLimit)
+        {
+            JsonElement view = await ReadBattleAsync(player, battleId);
+
+            if (view.GetProperty("phase").GetString() == BattlePhases.Orders)
+            {
+                long squadronId = view.GetProperty("my_squadrons")[0].GetProperty("id").GetInt64();
+
+                await CommandAsync(player, OrdersRoute, new { battle_id = battleId, orders = new[] { new { squadron_id = squadronId, route = Array.Empty<object>(), drone_command = "launch", retreat = false } } });
+            }
+
+            await CommandAsync(player, ReadyRoute, new { battle_id = battleId, ready = true });
+        }
+
+        Assert.Equal(BattleStates.Finished, (await BattleAsync(battleId)).State);
+    }
+
+    /// <summary>The enemy has nobody to command it, so it orders itself to go for the nearest ship of the player; the player, who gave no order, has none.</summary>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
+    [Fact]
+    public async Task The_training_enemy_orders_itself_to_go_for_the_player()
+    {
+        (PlanetsTestPlayer player, long designId) = await TrainingPlayerAsync();
+        long battleId = (await CommandAsync(player, TrainingStartRoute, Setup(designId, TrainingShips))).GetProperty("battle_id").GetInt64();
+
+        // The deployment ends, and the player gives no order in the pause: only the enemy acts.
+        await CommandAsync(player, ReadyRoute, new { battle_id = battleId, ready = true });
+        await CommandAsync(player, ReadyRoute, new { battle_id = battleId, ready = true });
+
+        List<CombatOrderEntity> orders = await OrdersAsync(battleId, 0);
+
+        Assert.NotEmpty(orders);
+        Assert.All(orders, order => Assert.NotEqual(player.Account.UserId, order.PlayerId));
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        Aetheris.Combat.Engine.BattleState start = (await scope.ServiceProvider.GetRequiredService<BattleStateStore>().ReadAsync(battleId, 0, Token))!;
+        long ownSideId = await scope.ServiceProvider.GetRequiredService<CombatDbContext>().CombatFleets.AsNoTracking()
+            .Where(entry => entry.BattleId == battleId && !entry.PlayerId.StartsWith(TrainingIds.EnemyPlayerPrefix))
+            .Select(entry => entry.SideId)
+            .SingleAsync(Token);
+        HashSet<(double X, double Y)> playerPlaces = [.. start.Ships.Where(ship => ship.SideId == ownSideId).Select(ship => (ship.Position.X, ship.Position.Y))];
+
+        foreach (CombatOrderEntity order in orders)
+        {
+            JsonElement route = JsonDocument.Parse(order.OrderJson).RootElement.GetProperty("route");
+
+            Assert.Equal(1, route.GetArrayLength());
+            Assert.Contains((route[0].GetProperty("x").GetDouble(), route[0].GetProperty("y").GetDouble()), playerPlaces);
+        }
+    }
+
+    /// <summary>The state a segment hands over keeps the push of the drives and the mass of the ship, so a ship that moved in the first cycle moves in the next ones too.</summary>
+    /// <returns>A task that completes when the assertion has been evaluated.</returns>
+    [Fact]
+    public async Task A_training_ship_with_a_drive_and_a_reactor_keeps_moving_in_every_cycle()
+    {
+        await ResetAsync();
+
+        using (IServiceScope setup = _factory.Services.CreateScope())
+        {
+            await AetherisTestFactory.SetParameterAsync(setup.ServiceProvider, CombatConfigKeys.MaxCycles, "5");
+            await AetherisTestFactory.SetParameterAsync(setup.ServiceProvider, CombatConfigKeys.OrderIntervalSeconds, "0");
+        }
+
+        PlanetsTestPlayer player = await FoundAsync();
+        Ship ship = await FleetAsync(player, (DriveCode, 1), (ReactorCode, 1), (RadarCode, 1), (WeaponCode, 1));
+        long designId;
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            designId = await scope.ServiceProvider.GetRequiredService<FleetDbContext>().Ships.AsNoTracking()
+                .Where(entry => entry.Id == ship.ShipId)
+                .Select(entry => entry.ShipDesignId)
+                .SingleAsync(Token);
+        }
+
+        long battleId = (await CommandAsync(player, TrainingStartRoute, Setup(designId, 1))).GetProperty("battle_id").GetInt64();
+
+        for (int round = 0; round < 12 && (await BattleAsync(battleId)).State == BattleStates.Active; round++)
+        {
+            await CommandAsync(player, ReadyRoute, new { battle_id = battleId, ready = true });
+        }
+
+        using IServiceScope read = _factory.Services.CreateScope();
+        BattleStateStore states = read.ServiceProvider.GetRequiredService<BattleStateStore>();
+        long ownSideId = await read.ServiceProvider.GetRequiredService<CombatDbContext>().CombatFleets.AsNoTracking()
+            .Where(entry => entry.BattleId == battleId && !entry.PlayerId.StartsWith(TrainingIds.EnemyPlayerPrefix))
+            .Select(entry => entry.SideId)
+            .SingleAsync(Token);
+        List<(double X, double Y)> places = [];
+
+        for (int cycle = 0; cycle <= (await BattleAsync(battleId)).Cycle; cycle++)
+        {
+            Aetheris.Combat.Engine.BattleState state = (await states.ReadAsync(battleId, cycle, Token))!;
+            Aetheris.Combat.Engine.ShipState enemy = state.Ships.Single(ship => ship.SideId != ownSideId);
+
+            places.Add((enemy.Position.X, enemy.Position.Y));
+        }
+
+        // The enemy is on its way in every cycle until it arrives or the battle ends: its place changes from cycle to cycle.
+        Assert.True(places.Count >= 4);
+
+        for (int cycle = 1; cycle < 4; cycle++)
+        {
+            Assert.NotEqual(places[cycle - 1], places[cycle]);
+        }
+    }
+
     private async Task<int> ShipStatesOfSideAsync(long battleId, bool ownSide)
     {
         using IServiceScope scope = _factory.Services.CreateScope();

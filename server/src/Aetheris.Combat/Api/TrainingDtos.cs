@@ -4,6 +4,21 @@ using Aetheris.Combat.Services;
 namespace Aetheris.Combat.Api;
 
 /// <summary>
+/// A weapon of a project with the rounds it takes (task 00074).
+/// </summary>
+/// <param name="PartTypeId">The weapon.</param>
+/// <param name="NameKey">The key of its name.</param>
+/// <param name="Count">How many of them one ship carries.</param>
+/// <param name="Magazine">How many rounds the magazine of one weapon holds.</param>
+/// <param name="AmmunitionIds">The rounds the weapon takes.</param>
+public sealed record TrainingWeaponDto(
+    [property: JsonPropertyName("part_type_id")] int PartTypeId,
+    [property: JsonPropertyName("name_key")] string NameKey,
+    [property: JsonPropertyName("count")] long Count,
+    [property: JsonPropertyName("magazine")] double Magazine,
+    [property: JsonPropertyName("ammunition_ids")] IReadOnlyList<int> AmmunitionIds);
+
+/// <summary>
 /// A project of the player that a training battle may take (task 00074).
 /// </summary>
 /// <param name="DesignId">The project.</param>
@@ -12,13 +27,15 @@ namespace Aetheris.Combat.Api;
 /// <param name="ClassNameKey">The key of the name of the class of the hull.</param>
 /// <param name="HoldCapacity">The room of the hold of one ship, in tonnes.</param>
 /// <param name="AmmunitionIds">The rounds the weapons of the project take.</param>
+/// <param name="Weapons">The weapons of the project that take rounds, with the rounds each takes.</param>
 public sealed record TrainingDesignDto(
     [property: JsonPropertyName("design_id")] long DesignId,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("hull_name_key")] string HullNameKey,
     [property: JsonPropertyName("class_name_key")] string ClassNameKey,
     [property: JsonPropertyName("hold_capacity")] long HoldCapacity,
-    [property: JsonPropertyName("ammunition_ids")] IReadOnlyList<int> AmmunitionIds);
+    [property: JsonPropertyName("ammunition_ids")] IReadOnlyList<int> AmmunitionIds,
+    [property: JsonPropertyName("weapons")] IReadOnlyList<TrainingWeaponDto> Weapons);
 
 /// <summary>
 /// A round or a drone a hold may carry.

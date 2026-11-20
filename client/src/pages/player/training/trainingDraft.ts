@@ -1,4 +1,5 @@
 import { trainingConfig } from '../../../config/training';
+import type { BattleHoldShare } from '../../../api/fleetApi';
 import type {
   TrainingDesign,
   TrainingHoldLine,
@@ -29,6 +30,8 @@ export interface SquadronDraft {
   deployX: number;
   deployY: number;
   ships: ShipCounts;
+  /** The wanted shares of the common hold, from zero to one. */
+  holdShares: BattleHoldShare[];
 }
 
 /**
@@ -54,7 +57,7 @@ export interface TrainingDraft {
 /**
  * What is wrong with the form.
  */
-export type TrainingFault = 'no_ships' | 'ship_limit' | 'enemy_no_ships' | 'enemy_ship_limit' | 'hold_heavy';
+export type TrainingFault = 'no_ships' | 'ship_limit' | 'enemy_no_ships' | 'enemy_ship_limit' | 'hold_heavy' | 'hold_share_over';
 
 /**
  * Sums the ships of a side.
@@ -97,6 +100,7 @@ export function draftOfSetup(setup: TrainingSetup, seed: number): TrainingDraft 
         deployX: squadron.deployX,
         deployY: squadron.deployY,
         ships: counts(squadron.ships),
+        holdShares: (squadron.holdShares ?? []).map((share) => ({ kind: share.kind, partTypeId: share.partTypeId, share: share.share })),
       })) ?? null,
     mirror: setup.enemy.mirror,
     enemy: counts(setup.enemy.ships ?? []),
@@ -176,7 +180,7 @@ export function fitSquadrons(squadrons: readonly SquadronDraft[], totals: ShipCo
 export function addSquadron(squadrons: readonly SquadronDraft[], key: number, behaviorCode: string, targetRuleCode: string): SquadronDraft[] {
   return [
     ...squadrons,
-    { key, name: '', behaviorCode, targetRuleCode, deployX: trainingConfig.defaultPlace, deployY: trainingConfig.defaultPlace, ships: {} },
+    { key, name: '', behaviorCode, targetRuleCode, deployX: trainingConfig.defaultPlace, deployY: trainingConfig.defaultPlace, ships: {}, holdShares: [] },
   ];
 }
 
@@ -256,6 +260,179 @@ export function usableAmmunition(designs: readonly TrainingDesign[], counts: Shi
 }
 
 /**
+ * A weapon of the chosen ships, all the weapons of one kind together.
+ */
+export interface FleetWeapon {
+  partTypeId: number;
+  nameKey: string;
+  /** How many weapons of the kind the chosen ships carry. */
+  count: number;
+  /** How many rounds the magazine of one weapon holds. */
+  magazine: number;
+  ammunitionIds: number[];
+}
+
+/**
+ * The weapons of the chosen ships that take rounds, the weapons of one kind summed over all the ships.
+ *
+ * @param designs The designs of the player.
+ * @param counts The ships by design.
+ */
+export function weaponsOf(designs: readonly TrainingDesign[], counts: ShipCounts): FleetWeapon[] {
+  const byPart = new Map<number, FleetWeapon>();
+
+  for (const design of designs) {
+    const ships = counts[design.designId] ?? 0;
+
+    if (ships <= 0) {
+      continue;
+    }
+
+    for (const weapon of design.weapons) {
+      const known = byPart.get(weapon.partTypeId);
+
+      byPart.set(weapon.partTypeId, {
+        partTypeId: weapon.partTypeId,
+        nameKey: weapon.nameKey,
+        count: (known?.count ?? 0) + (weapon.count * ships),
+        magazine: weapon.magazine,
+        ammunitionIds: weapon.ammunitionIds,
+      });
+    }
+  }
+
+  return [...byPart.values()].sort((left, right) => left.partTypeId - right.partTypeId);
+}
+
+/**
+ * How many rounds of each kind fill the magazines of the chosen weapons when every weapon shares its magazine equally between the rounds it takes.
+ *
+ * @param weapons The weapons of the chosen ships.
+ */
+export function magazineNeed(weapons: readonly FleetWeapon[]): Record<number, number> {
+  const need: Record<number, number> = {};
+
+  for (const weapon of weapons) {
+    if (weapon.ammunitionIds.length === 0) {
+      continue;
+    }
+
+    const share = Math.ceil((weapon.count * weapon.magazine) / weapon.ammunitionIds.length);
+
+    for (const id of weapon.ammunitionIds) {
+      need[id] = (need[id] ?? 0) + share;
+    }
+  }
+
+  return need;
+}
+
+/**
+ * A stock of the common hold that can be shared between the squadrons.
+ */
+export interface HoldStock {
+  kind: string;
+  partTypeId: number;
+}
+
+/**
+ * The stocks of the hold the player put something into: the rounds of the chosen weapons and the drones, each with a number above zero.
+ *
+ * @param draft The form.
+ * @param overview What the screen reads.
+ */
+export function stocksOf(draft: TrainingDraft, overview: TrainingOverview): HoldStock[] {
+  const usable = new Set(usableAmmunition(overview.designs, draft.player));
+
+  return [
+    ...Object.entries(draft.ammo)
+      .filter(([id, quantity]) => quantity > 0 && usable.has(Number(id)))
+      .map(([id]) => ({ kind: holdKinds.ammo, partTypeId: Number(id) })),
+    ...Object.entries(draft.drones)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([id]) => ({ kind: holdKinds.drone, partTypeId: Number(id) })),
+  ].sort((left, right) => left.kind.localeCompare(right.kind) || left.partTypeId - right.partTypeId);
+}
+
+/**
+ * The shares of a squadron that name a stock the hold has, and are above zero; `null` when it has none.
+ *
+ * @param squadron The squadron.
+ * @param stocks The stocks the hold has.
+ */
+function sharesOf(squadron: SquadronDraft, stocks: readonly HoldStock[]): BattleHoldShare[] | null {
+  const kept = squadron.holdShares.filter((share) => share.share > 0 && stocks.some((stock) => stock.kind === share.kind && stock.partTypeId === share.partTypeId));
+
+  return kept.length === 0 ? null : kept;
+}
+
+/**
+ * Tells whether the shares of one stock in all the squadrons add up to more than the whole.
+ *
+ * @param squadrons The squadrons.
+ */
+export function sharedOver(squadrons: readonly SquadronDraft[]): boolean {
+  const totals = new Map<string, number>();
+
+  for (const squadron of squadrons) {
+    for (const share of squadron.holdShares) {
+      const key = `${share.kind}:${share.partTypeId}`;
+
+      totals.set(key, (totals.get(key) ?? 0) + share.share);
+    }
+  }
+
+  return [...totals.values()].some((total) => total > 1 + trainingConfig.shareTolerance);
+}
+
+/**
+ * Sets the share of one stock of one squadron; a share of zero takes it away.
+ *
+ * @param squadrons The squadrons.
+ * @param key The squadron.
+ * @param stock The stock.
+ * @param share The share, from zero to one.
+ */
+export function withShare(squadrons: readonly SquadronDraft[], key: number, stock: HoldStock, share: number): SquadronDraft[] {
+  return squadrons.map((squadron) => {
+    if (squadron.key !== key) {
+      return squadron;
+    }
+
+    const others = squadron.holdShares.filter((entry) => !(entry.kind === stock.kind && entry.partTypeId === stock.partTypeId));
+
+    return { ...squadron, holdShares: share > 0 ? [...others, { kind: stock.kind, partTypeId: stock.partTypeId, share }] : others };
+  });
+}
+
+/**
+ * Shares every stock out between the squadrons: a round by the magazines of the weapons the squadron has (a squadron whose weapons take more
+ * of the round gets a larger share), a drone equally. A share is rounded down to a whole per cent, so the shares never add up to more than the whole.
+ *
+ * @param squadrons The squadrons.
+ * @param designs The designs of the player.
+ * @param stocks The stocks the hold has.
+ */
+export function shareStocks(squadrons: readonly SquadronDraft[], designs: readonly TrainingDesign[], stocks: readonly HoldStock[]): SquadronDraft[] {
+  const need = squadrons.map((squadron) => magazineNeed(weaponsOf(designs, squadron.ships)));
+  const percent = trainingConfig.percentScale;
+
+  return squadrons.map((squadron, index) => ({
+    ...squadron,
+    holdShares: stocks.flatMap((stock) => {
+      const wanted = need[index][stock.partTypeId] ?? 0;
+      const total = need.reduce((sum, entry) => sum + (entry[stock.partTypeId] ?? 0), 0);
+      const share =
+        stock.kind === holdKinds.ammo
+          ? total === 0 ? 0 : Math.floor((wanted / total) * percent) / percent
+          : Math.floor(percent / squadrons.length) / percent;
+
+      return share > 0 ? [{ kind: stock.kind, partTypeId: stock.partTypeId, share }] : [];
+    }),
+  }));
+}
+
+/**
  * How much the drones of the hold weigh and how much the holds of the chosen ships take, in tonnes.
  *
  * @param designs The designs of the player.
@@ -306,6 +483,10 @@ export function faultsOf(draft: TrainingDraft, overview: TrainingOverview): Trai
     faults.push('hold_heavy');
   }
 
+  if (draft.squadrons !== null && sharedOver(draft.squadrons)) {
+    faults.push('hold_share_over');
+  }
+
   return faults;
 }
 
@@ -343,7 +524,7 @@ export function setupOf(draft: TrainingDraft, overview: TrainingOverview): Train
             deployX: squadron.deployX,
             deployY: squadron.deployY,
             ships: linesOf(squadron.ships),
-            holdShares: null,
+            holdShares: sharesOf(squadron, stocksOf(draft, overview)),
           }));
 
   return {

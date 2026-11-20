@@ -5,7 +5,7 @@ import { useI18n } from '../../../i18n/useI18n';
 import { useTexts } from '../../../texts/useTexts';
 import { DeploymentMap } from '../fleets/DeploymentMap';
 import type { DraftSquadron } from '../fleets/formationDraft';
-import { setSquadronShips, totalOf, type ShipCounts, type SquadronDraft } from './trainingDraft';
+import { setSquadronShips, shareStocks, totalOf, withShare, type HoldStock, type ShipCounts, type SquadronDraft } from './trainingDraft';
 
 /**
  * The formation of the player: the squadrons with their name, behavior, rule of the targets, place in the zone and the number of ships
@@ -17,6 +17,7 @@ import { setSquadronShips, totalOf, type ShipCounts, type SquadronDraft } from '
  * @param behaviors The behaviors.
  * @param targetRules The rules of the targets.
  * @param squadronMax The most squadrons a formation may have.
+ * @param stocks The stocks of the common hold that can be shared out, with their names.
  * @param onChange Called with the new squadrons, or `null` to go back to one squadron.
  * @param onAdd Called to make one more squadron.
  * @param onRemove Called with the key of a squadron to remove.
@@ -28,6 +29,7 @@ export function SquadronEditor({
   behaviors,
   targetRules,
   squadronMax,
+  stocks,
   onChange,
   onAdd,
   onRemove,
@@ -38,6 +40,7 @@ export function SquadronEditor({
   behaviors: readonly CombatReference[];
   targetRules: readonly CombatReference[];
   squadronMax: number;
+  stocks: readonly (HoldStock & { label: string })[];
   onChange: (squadrons: readonly SquadronDraft[] | null) => void;
   onAdd: () => void;
   onRemove: (key: number) => void;
@@ -70,6 +73,7 @@ export function SquadronEditor({
     shipIds: [],
     holdShares: [],
   }));
+  const percent = trainingConfig.percentScale;
   const unit = (value: string) => Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0));
 
   return (
@@ -182,6 +186,30 @@ export function SquadronEditor({
             ))}
           </ul>
 
+          {stocks.length > 0 ? (
+            <div className="fl-field">
+              <span className="fl-label">{t('fleets.squadronHold')}</span>
+              {stocks.map((stock) => (
+                <div className="fl-row fl-row--wrap" key={`${stock.kind}:${stock.partTypeId}`}>
+                  <label className="fl-label" htmlFor={`tr-share-${squadron.key}-${stock.kind}-${stock.partTypeId}`}>
+                    {stock.label}
+                  </label>
+                  <input
+                    className="fl-input fl-input--short"
+                    id={`tr-share-${squadron.key}-${stock.kind}-${stock.partTypeId}`}
+                    max={percent}
+                    min={0}
+                    onChange={(event) => onChange(withShare(squadrons, squadron.key, stock, unit(String(Number(event.target.value) / percent))))}
+                    step={trainingConfig.shareStep}
+                    type="number"
+                    value={Math.round((squadron.holdShares.find((share) => share.kind === stock.kind && share.partTypeId === stock.partTypeId)?.share ?? 0) * percent)}
+                  />
+                  <span>%</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
           <div className="fl-row fl-row--wrap">
             <button
               aria-label={t('training.squadronRemove', { number: index + 1 })}
@@ -195,6 +223,15 @@ export function SquadronEditor({
           </div>
         </fieldset>
       ))}
+
+      {stocks.length > 0 ? (
+        <div className="fl-field">
+          <p className="fl-note">{t('training.shareHint')}</p>
+          <button className="btn fl-btn fl-btn--small" onClick={() => onChange(shareStocks(squadrons, designs, stocks))} type="button">
+            {t('training.shareAuto')}
+          </button>
+        </div>
+      ) : null}
 
       <div className="fl-row fl-row--wrap">
         <button className="btn fl-btn fl-btn--small" disabled={squadrons.length >= squadronMax} onClick={onAdd} type="button">

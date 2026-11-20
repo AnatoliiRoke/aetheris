@@ -65,6 +65,8 @@ public sealed record TrainingBuild(TrainingSnapshot Snapshot, IReadOnlyList<Trai
 public static class TrainingBuilder
 {
     private const float DefaultPlace = 0.5f;
+    private const double WholeStock = 1d;
+    private const double ShareTolerance = 1e-6;
 
     /// <summary>
     /// Refuses a setup that cannot be fought: a project that is not the player's, no ships or too many, a hold or a squadron that is not valid.
@@ -253,6 +255,16 @@ public static class TrainingBuilder
                 || squadron.DeployY is < 0f or > 1f
                 || (squadron.HoldShares ?? []).Any(share => share.Share is < 0f or > 1f));
 
+        // The shares of the common hold name a stock the hold has, and the shares of one stock add up to at most the whole.
+        HashSet<(string Kind, int PartTypeId)> stocks = [.. (player.Hold ?? []).Select(line => (line.Kind, line.PartTypeId))];
+        List<BattleHoldShareDto> shares = [.. squadrons.SelectMany(squadron => squadron.HoldShares ?? [])];
+
+        if (shares.Any(share => !stocks.Contains((share.Kind, share.PartTypeId)))
+            || shares.GroupBy(share => (share.Kind, share.PartTypeId)).Any(group => group.Sum(share => (double)share.Share) > WholeStock + ShareTolerance))
+        {
+            throw new GameException(CombatErrorCodes.TrainingHoldInvalid, "The shares of a squadron name a stock the hold does not have, or one stock is shared out more than once.");
+        }
+
         // Every ship of the side is in exactly one squadron.
         Dictionary<long, int> placed = squadrons
             .SelectMany(squadron => squadron.Ships)
@@ -286,6 +298,34 @@ public static class TrainingBuilder
                 .SelectMany(module => module.AmmunitionIds!)
                 .Distinct()
                 .Order(),
+        ];
+    }
+
+    /// <summary>
+    /// The weapons of a project that take rounds, each with how many one ship carries, the size of its magazine and the rounds it takes.
+    /// </summary>
+    /// <param name="design">The project.</param>
+    /// <param name="catalog">The catalog of the ships.</param>
+    /// <returns>The weapons, in the order of their identifiers.</returns>
+    public static IReadOnlyList<Api.TrainingWeaponDto> WeaponsOf(TrainingDesignDto design, ShipCatalogDto catalog)
+    {
+        ArgumentNullException.ThrowIfNull(design);
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        Dictionary<int, ShipModuleDto> modules = catalog.Modules.ToDictionary(module => module.Id);
+
+        return
+        [
+            .. design.Modules
+                .Where(stack => !stack.IsHull && modules.TryGetValue(stack.PartTypeId, out ShipModuleDto? known) && known.AmmunitionIds is { Count: > 0 })
+                .GroupBy(stack => stack.PartTypeId)
+                .OrderBy(group => group.Key)
+                .Select(group => new Api.TrainingWeaponDto(
+                    group.Key,
+                    modules[group.Key].NameKey,
+                    group.Sum(stack => stack.Quantity),
+                    (double)modules[group.Key].Magazine,
+                    [.. modules[group.Key].AmmunitionIds!.Order()])),
         ];
     }
 
@@ -332,7 +372,8 @@ public static class TrainingBuilder
                     shipId,
                     design.DesignId,
                     0m,
-                    [.. design.Modules.Select(module => module with { ModuleId = TrainingIds.ModuleId(index, module.ModuleId) })]));
+                    [.. design.Modules.Select(module => module with { ModuleId = TrainingIds.ModuleId(index, module.ModuleId) })],
+                    DesignName: design.Name));
                 queue.Enqueue(shipId);
             }
         }

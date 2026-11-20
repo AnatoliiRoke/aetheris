@@ -6,6 +6,7 @@ import { useApi } from '../../api/useApi';
 import { Alert } from '../../components/Alert';
 import { useDocumentTitle } from '../../components/useDocumentTitle';
 import { useI18n } from '../../i18n/useI18n';
+import { useTexts } from '../../texts/useTexts';
 import type { MessageKey } from '../../i18n/uk';
 import { routes } from '../../router/context';
 import { Link } from '../../router/Router';
@@ -21,6 +22,7 @@ import { TrainingSummaryView } from './training/TrainingSummaryView';
 import {
   addSquadron,
   faultsOf,
+  stocksOf,
   fitSquadrons,
   newSeed,
   removeSquadron,
@@ -126,6 +128,7 @@ export function TrainingPage() {
 
   const { t } = useI18n();
   const { training, scenario } = useApi();
+  const { name } = useTexts();
   const { navigate } = useRouter();
   const load = useCallback(() => training.overview(), [training]);
   const read = useRead<TrainingOverview>(load, true, false);
@@ -247,6 +250,8 @@ export function TrainingPage() {
   const nextKey = Math.max(0, ...(draft.squadrons ?? []).map((squadron) => squadron.key)) + 1;
   const faultText = (fault: TrainingFault) => t(`training.fault.${fault}` as MessageKey, { max: overview.shipMax });
   const locked = busy || session?.state === 'active';
+  const partNames = new Map([...overview.ammunition, ...overview.drones].map((part) => [part.partTypeId, name(part.nameKey, String(part.partTypeId))]));
+  const stocks = stocksOf(draft, overview).map((stock) => ({ ...stock, label: partNames.get(stock.partTypeId) ?? String(stock.partTypeId) }));
 
   return (
     <div className="civ-main__in tr">
@@ -314,6 +319,7 @@ export function TrainingPage() {
             onRemove={(key) => setDraft({ ...draft, squadrons: draft.squadrons === null ? null : removeSquadron(draft.squadrons, key, draft.player) })}
             squadronMax={overview.squadronMax}
             squadrons={draft.squadrons}
+            stocks={stocks}
             targetRules={targetRules}
             totals={draft.player}
           />

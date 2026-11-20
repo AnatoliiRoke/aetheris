@@ -1,7 +1,7 @@
 import type { TrainingDesign, TrainingPart } from '../../../api/trainingApi';
 import { useI18n } from '../../../i18n/useI18n';
 import { useTexts } from '../../../texts/useTexts';
-import { droneLoad, usableAmmunition, type ShipCounts } from './trainingDraft';
+import { droneLoad, magazineNeed, usableAmmunition, weaponsOf, type ShipCounts } from './trainingDraft';
 
 /**
  * The stock put into the common hold of the fleet: the rounds the weapons of the chosen ships take and the drones, a quantity for each.
@@ -39,6 +39,9 @@ export function HoldTable({
   const { name } = useTexts();
   const usable = new Set(usableAmmunition(designs, counts));
   const rounds = ammunition.filter((part) => usable.has(part.partTypeId));
+  const weapons = weaponsOf(designs, counts);
+  const need = magazineNeed(weapons);
+  const roundNames = new Map(ammunition.map((part) => [part.partTypeId, name(part.nameKey, String(part.partTypeId))]));
   const load = droneLoad(designs, counts, drones, held);
   const set = (current: Readonly<Record<number, number>>, id: number, value: string) => {
     const next = { ...current };
@@ -58,6 +61,24 @@ export function HoldTable({
   }
 
   return (
+    <>
+      {weapons.length > 0 ? (
+        <section aria-label={t('training.weapons')} className="tr-weapons">
+          <h4 className="fl-section__title">{t('training.weapons')}</h4>
+          <ul className="mail-combat__list">
+            {weapons.map((weapon) => (
+              <li key={weapon.partTypeId}>
+                <strong>{name(weapon.nameKey, String(weapon.partTypeId))}</strong> ×{weapon.count} · {t('training.weaponMagazine', { rounds: weapon.magazine })} ·{' '}
+                {t('training.weaponFits', { rounds: weapon.ammunitionIds.map((id) => roundNames.get(id) ?? String(id)).join(', ') })}
+              </li>
+            ))}
+          </ul>
+          <button className="btn fl-btn fl-btn--small" onClick={() => onAmmo(need)} type="button">
+            {t('training.autoFill')}
+          </button>
+          <p className="fl-note">{t('training.autoFillNote')}</p>
+        </section>
+      ) : null}
     <table className="mail-combat__table tr-hold">
       <thead>
         <tr>
@@ -70,6 +91,7 @@ export function HoldTable({
           <tr key={`ammo-${part.partTypeId}`}>
             <th scope="row">
               <label htmlFor={`tr-ammo-${part.partTypeId}`}>{name(part.nameKey, String(part.partTypeId))}</label>
+              <span className="fl-note"> {t('training.roundNeed', { rounds: need[part.partTypeId] ?? 0 })}</span>
             </th>
             <td>
               <input
@@ -113,5 +135,6 @@ export function HoldTable({
         </tfoot>
       ) : null}
     </table>
+    </>
   );
 }

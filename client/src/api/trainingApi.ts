@@ -2,7 +2,21 @@ import type { HttpClient } from './http';
 import { camelize } from './planetApi';
 
 /**
- * A ship design of the player that a training battle may take (task 00074).
+ * A weapon of a design with the rounds it takes (task 00074).
+ */
+export interface TrainingWeapon {
+  partTypeId: number;
+  nameKey: string;
+  /** How many of them one ship carries. */
+  count: number;
+  /** How many rounds the magazine of one weapon holds. */
+  magazine: number;
+  /** The rounds the weapon takes. */
+  ammunitionIds: number[];
+}
+
+/**
+ * A project of the player that a training battle may take.
  */
 export interface TrainingDesign {
   designId: number;
@@ -13,6 +27,8 @@ export interface TrainingDesign {
   holdCapacity: number;
   /** The rounds the weapons of the design take. */
   ammunitionIds: number[];
+  /** The weapons of the design that take rounds. */
+  weapons: TrainingWeapon[];
 }
 
 /**

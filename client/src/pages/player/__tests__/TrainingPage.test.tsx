@@ -166,6 +166,29 @@ describe('the training battle screen (task 00074)', () => {
     expect(screen.getByRole('button', { name: 'Почати бій' })).toBeDisabled();
   });
 
+  it('shows the weapons of the chosen ships with the rounds that fit them and shares the rounds by the magazines on a button', async () => {
+    const user = userEvent.setup();
+
+    open();
+
+    const own = (await screen.findAllByRole('list', { name: 'Кораблі' }))[0];
+
+    expect(screen.queryByRole('button', { name: 'Розподілити снаряди за магазинами' })).not.toBeInTheDocument();
+
+    await user.click(within(own).getByRole('button', { name: 'Більше: Сокіл' }));
+    await user.click(within(own).getByRole('button', { name: 'Більше: Сокіл' }));
+
+    // Two ships with two guns of a magazine of ten make forty rounds of the one round that fits.
+    const line = screen.getByText('Гармата').closest('li');
+
+    expect(line).toHaveTextContent('×4');
+    expect(line).toHaveTextContent('підходять: Залізний снаряд');
+
+    await user.click(screen.getByRole('button', { name: 'Розподілити снаряди за магазинами' }));
+
+    expect(screen.getByLabelText('Залізний снаряд')).toHaveValue(40);
+  });
+
   it('splits the ships into squadrons, each ship in exactly one, and sends them', async () => {
     const user = userEvent.setup();
     const { training } = open(fakeTrainingApi(), fakeScenarioApi({ combatReferences: vi.fn().mockResolvedValue(sampleCombatReferences()) }));
@@ -189,6 +212,44 @@ describe('the training battle screen (task 00074)', () => {
     await waitFor(() => expect(training.start).toHaveBeenCalledTimes(1));
 
     expect(vi.mocked(training.start).mock.calls[0][0].player.squadrons?.map((squadron) => squadron.ships)).toEqual([[{ designId: 7, count: 1 }], [{ designId: 7, count: 2 }]]);
+  });
+
+  it('shares the rounds of the common hold between the squadrons before the battle, refuses a stock shared out twice and sends the shares', async () => {
+    const user = userEvent.setup();
+    const { training } = open(fakeTrainingApi(), fakeScenarioApi({ combatReferences: vi.fn().mockResolvedValue(sampleCombatReferences()) }));
+    const own = (await screen.findAllByRole('list', { name: 'Кораблі' }))[0];
+
+    await user.click(within(own).getByRole('button', { name: 'Більше: Сокіл' }));
+    await user.click(within(own).getByRole('button', { name: 'Більше: Сокіл' }));
+    await user.click(within(own).getByRole('button', { name: 'Більше: Сокіл' }));
+    await user.type(screen.getByLabelText('Залізний снаряд', { selector: '#tr-ammo-10' }), '90');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Розбити на ескадрильї' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Розбити на ескадрильї' }));
+    await user.click(screen.getByRole('button', { name: 'Додати ескадрилью' }));
+    await user.clear(screen.getByLabelText('Сокіл', { selector: '#tr-squadron-2-7' }));
+    await user.type(screen.getByLabelText('Сокіл', { selector: '#tr-squadron-2-7' }), '2');
+
+    // The squadron of two ships has two thirds of the guns, so it takes two thirds of the rounds.
+    await user.click(screen.getByRole('button', { name: 'Розподілити між ескадрильями за зброєю' }));
+
+    expect(screen.getByLabelText('Залізний снаряд', { selector: '#tr-share-1-ammo-10' })).toHaveValue(33);
+    expect(screen.getByLabelText('Залізний снаряд', { selector: '#tr-share-2-ammo-10' })).toHaveValue(66);
+
+    await user.clear(screen.getByLabelText('Залізний снаряд', { selector: '#tr-share-1-ammo-10' }));
+    await user.type(screen.getByLabelText('Залізний снаряд', { selector: '#tr-share-1-ammo-10' }), '60');
+
+    expect(screen.getByText('Частки одного запасу в усіх ескадрильях разом більші за 100%.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Почати бій' })).toBeDisabled();
+
+    await user.clear(screen.getByLabelText('Залізний снаряд', { selector: '#tr-share-1-ammo-10' }));
+    await user.type(screen.getByLabelText('Залізний снаряд', { selector: '#tr-share-1-ammo-10' }), '30');
+    await user.click(screen.getByRole('button', { name: 'Почати бій' }));
+    await waitFor(() => expect(training.start).toHaveBeenCalledTimes(1));
+
+    expect(vi.mocked(training.start).mock.calls[0][0].player.squadrons?.map((squadron) => squadron.holdShares)).toEqual([
+      [{ kind: 'ammo', partTypeId: 10, share: 0.3 }],
+      [{ kind: 'ammo', partTypeId: 10, share: 0.66 }],
+    ]);
   });
 
   it('opens on the summary of a finished battle with both tables and the buttons that follow', async () => {

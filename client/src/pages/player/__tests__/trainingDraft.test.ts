@@ -14,10 +14,16 @@ import {
   usableAmmunition,
   withCount,
   type SquadronDraft,
+  magazineNeed,
+  shareStocks,
+  sharedOver,
+  stocksOf,
+  weaponsOf,
+  withShare,
 } from '../training/trainingDraft';
 
 const overview = sampleTrainingOverview();
-const squadron = (key: number, ships: Record<number, number>): SquadronDraft => ({ key, name: '', behaviorCode: 'behavior_1', targetRuleCode: 'target_rule_1', deployX: 0.5, deployY: 0.5, ships });
+const squadron = (key: number, ships: Record<number, number>): SquadronDraft => ({ key, name: '', behaviorCode: 'behavior_1', targetRuleCode: 'target_rule_1', deployX: 0.5, deployY: 0.5, ships, holdShares: [] });
 
 describe('the draft of the training battle (task 00074)', () => {
   it('sets the number of ships of a design and drops a design that has none', () => {
@@ -116,5 +122,64 @@ describe('the draft of the training battle (task 00074)', () => {
     expect(draft.ammo).toEqual({ 10: 30 });
     expect(draft.mirror).toBe(false);
     expect(draft.seed).toBe(5);
+  });
+});
+
+describe('the weapons and the magazines of the chosen ships (task 00074)', () => {
+  const weapon = (partTypeId: number, count: number, magazine: number, ammunitionIds: number[]) => ({ partTypeId, nameKey: `w${partTypeId}`, count, magazine, ammunitionIds });
+  const designs = [
+    { designId: 1, name: 'A', hullNameKey: 'h', classNameKey: 'c', holdCapacity: 10, ammunitionIds: [10, 11], weapons: [weapon(5, 2, 10, [10, 11]), weapon(6, 1, 9, [11])] },
+    { designId: 2, name: 'B', hullNameKey: 'h', classNameKey: 'c', holdCapacity: 10, ammunitionIds: [10], weapons: [weapon(5, 1, 10, [10, 11])] },
+  ];
+
+  it('sums the weapons of one kind over the ships of all the designs and skips the designs that are not chosen', () => {
+    expect(weaponsOf(designs, { 1: 2, 2: 3 }).map((entry) => [entry.partTypeId, entry.count])).toEqual([[5, 7], [6, 2]]);
+    expect(weaponsOf(designs, { 1: 0, 2: 1 }).map((entry) => [entry.partTypeId, entry.count])).toEqual([[5, 1]]);
+    expect(weaponsOf(designs, {})).toEqual([]);
+  });
+
+  it('shares the magazine of every weapon equally between the rounds it takes and rounds up', () => {
+    // Seven guns of ten rounds are seventy shared by two rounds; two guns of nine take eighteen of the one round.
+    expect(magazineNeed(weaponsOf(designs, { 1: 2, 2: 3 }))).toEqual({ 10: 35, 11: 35 + 18 });
+    expect(magazineNeed([weapon(7, 1, 5, [10, 11])])).toEqual({ 10: 3, 11: 3 });
+    expect(magazineNeed([weapon(7, 1, 5, [])])).toEqual({});
+  });
+});
+
+describe('the shares of the common hold between the squadrons (task 00074)', () => {
+  const weapon = { partTypeId: 5, nameKey: 'w', count: 1, magazine: 10, ammunitionIds: [10] };
+  const designs = [
+    { designId: 1, name: 'A', hullNameKey: 'h', classNameKey: 'c', holdCapacity: 10, ammunitionIds: [10], weapons: [weapon] },
+    { designId: 2, name: 'B', hullNameKey: 'h', classNameKey: 'c', holdCapacity: 10, ammunitionIds: [], weapons: [] },
+  ];
+  const squadron = (key: number, ships: Record<number, number>) => ({ key, name: '', behaviorCode: 'b', targetRuleCode: 't', deployX: 0.5, deployY: 0.5, ships, holdShares: [] });
+  const ammo = { kind: 'ammo', partTypeId: 10 };
+  const drone = { kind: 'drone', partTypeId: 20 };
+
+  it('keeps the stocks the player put something into: the rounds of the chosen weapons and the drones', () => {
+    const overview = sampleTrainingOverview({ designs });
+    const draft = { player: { 1: 2 }, ammo: { 10: 40, 11: 5 }, drones: { 20: 3 }, squadrons: null, mirror: true, enemy: {}, seed: 1 };
+
+    expect(stocksOf(draft, overview)).toEqual([ammo, drone]);
+    expect(stocksOf({ ...draft, ammo: {}, drones: {} }, overview)).toEqual([]);
+  });
+
+  it('sets and takes away the share of a stock of one squadron, and sees a stock shared out more than once', () => {
+    const squadrons = [squadron(1, { 1: 1 }), squadron(2, { 1: 1 })];
+    const half = withShare(withShare(squadrons, 1, ammo, 0.5), 2, ammo, 0.5);
+
+    expect(sharedOver(half)).toBe(false);
+    expect(sharedOver(withShare(half, 2, ammo, 0.6))).toBe(true);
+    expect(withShare(half, 2, ammo, 0)[1].holdShares).toEqual([]);
+  });
+
+  it('shares the rounds by the weapons of the squadrons and the drones equally, never above the whole', () => {
+    // The first squadron has three guns and the second one: three quarters and a quarter. The squadron with no guns gets no round.
+    const shared = shareStocks([squadron(1, { 1: 3 }), squadron(2, { 1: 1 }), squadron(3, { 2: 4 })], designs, [ammo, drone]);
+
+    expect(shared[0].holdShares).toEqual([{ kind: 'ammo', partTypeId: 10, share: 0.75 }, { kind: 'drone', partTypeId: 20, share: 0.33 }]);
+    expect(shared[1].holdShares).toEqual([{ kind: 'ammo', partTypeId: 10, share: 0.25 }, { kind: 'drone', partTypeId: 20, share: 0.33 }]);
+    expect(shared[2].holdShares).toEqual([{ kind: 'drone', partTypeId: 20, share: 0.33 }]);
+    expect(sharedOver(shared)).toBe(false);
   });
 });
