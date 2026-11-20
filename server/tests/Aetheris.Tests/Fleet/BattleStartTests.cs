@@ -45,6 +45,7 @@ public sealed partial class BattleStartTests : IAsyncLifetime
     private const string HullCode = "part_h_21";
     private const string DriveCode = "part_m_1";
     private const string RadarCode = "part_m_59";
+    private const string ReactorCode = "part_m_7";
     private const string Fleets = "/api/v1/fleet/fleets";
     private const string Plans = "/api/v1/fleet/flight-plans";
     private const string Execute = "/api/v1/fleet/flight-plans/execute";

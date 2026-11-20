@@ -53,6 +53,63 @@ public static class ScenarioOrders
         return documents;
     }
 
+    /// <summary>
+    /// Makes the squadrons of the enemy of a training battle go for the nearest ship of the other side and launch their drones (task 00074). The
+    /// enemy of a training battle has nobody to give it orders, and the fields of the battles are wide, so without this the two sides would stand
+    /// still out of sight of each other. A squadron that retreats keeps retreating.
+    /// </summary>
+    /// <param name="documents">The orders the scenario already gave.</param>
+    /// <param name="state">The state at the start of the cycle.</param>
+    /// <param name="sideId">The side of the enemy.</param>
+    /// <param name="squadronIds">The squadrons of the enemy in the battle.</param>
+    /// <returns>The orders with an advance added for every squadron that is not retreating.</returns>
+    public static IReadOnlyDictionary<long, CombatOrderDocument> WithAdvance(
+        IReadOnlyDictionary<long, CombatOrderDocument> documents,
+        BattleState state,
+        int sideId,
+        IEnumerable<long> squadronIds)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(squadronIds);
+
+        Dictionary<long, CombatOrderDocument> result = new(documents);
+        List<ShipState> opponents = [.. state.Ships.Where(ship => ship.SideId != sideId && !ship.Destroyed && !ship.Left)];
+
+        foreach (long squadronId in squadronIds)
+        {
+            SquadronState? squadron = state.Squadrons.FirstOrDefault(entry => entry.SquadronId == squadronId);
+            CombatOrderDocument order = documents.GetValueOrDefault(squadronId) ?? (squadron is null ? null! : Keep(squadron));
+
+            if (squadron is null || order.Retreat)
+            {
+                continue;
+            }
+
+            List<ShipState> members = [.. state.Ships.Where(ship => ship.SquadronId == squadronId && !ship.Destroyed && !ship.Left)];
+
+            if (members.Count == 0)
+            {
+                continue;
+            }
+
+            double centerX = members.Average(ship => ship.Position.X);
+            double centerY = members.Average(ship => ship.Position.Y);
+            ShipState? target = opponents
+                .OrderBy(ship => ((ship.Position.X - centerX) * (ship.Position.X - centerX)) + ((ship.Position.Y - centerY) * (ship.Position.Y - centerY)))
+                .ThenBy(ship => ship.ShipId)
+                .FirstOrDefault();
+
+            result[squadronId] = order with
+            {
+                Route = target is null ? order.Route : [new RoutePointDocument(target.Position.X, target.Position.Y)],
+                DroneCommand = members.Any(ship => ship.IsCarrier) ? DroneCommandLogics.Launch : order.DroneCommand,
+            };
+        }
+
+        return result;
+    }
+
     private static CombatOrderDocument Keep(SquadronState squadron) =>
         new(
             squadron.SquadronId,

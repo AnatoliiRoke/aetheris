@@ -39,4 +39,49 @@ public sealed class MovementTests
         Assert.Equal(1000, Engagement.Find(finished, 2).Hull);
         Assert.Equal(0, Engagement.Shots(finished));
     }
+
+    private const double ReferencePush = 100;
+    private const double ReferenceMass = 1000;
+    private const double ReferenceSpeed = 20;
+
+    private static double StepOf(double push, double mass)
+    {
+        ShipState left = Engagement.Ship(
+            1, 1, 1, 100, 100,
+            [
+                Engagement.Module(1, ModuleKinds.Radar, Engagement.Facts(detection: 10000), mass: 0),
+                Engagement.Module(2, ModuleKinds.Engine, Engagement.Facts(drivePush: push), mass: 0),
+                Engagement.Module(3, ModuleKinds.Weapon, Engagement.Facts(range: 50), mass: 0, integrity: 10),
+            ]);
+        left = left with { Mass = mass };
+        ShipState right = Engagement.Ship(
+            2, 2, 2, 5000, 100,
+            [Engagement.Module(4, ModuleKinds.Armor, Engagement.Facts(), mass: 0)]);
+        CombatSettings settings = Engagement.Settings(speedReferencePush: ReferencePush, speedReferenceMass: ReferenceMass, speedReferenceSpeed: ReferenceSpeed);
+        SegmentResult finished = Engagement.Run(Engagement.Duel(left, right, BehaviorLogics.Approach), settings, seconds: 1);
+
+        return Engagement.Find(finished, 1).Position.X - 100;
+    }
+
+    /// <summary>A ship at the reference point of the speed moves at the reference speed: the push over the mass moves it the way it does in a flight (task 00074).</summary>
+    [Fact]
+    public void A_ship_at_the_reference_point_moves_at_the_reference_speed()
+    {
+        Assert.Equal(ReferenceSpeed, StepOf(ReferencePush, ReferenceMass), 3);
+    }
+
+    /// <summary>The speed grows as the square root of the push over the mass: four times the push is twice the speed, four times the mass is half of it.</summary>
+    [Fact]
+    public void The_speed_grows_as_the_square_root_of_the_push_over_the_mass()
+    {
+        Assert.Equal(2 * ReferenceSpeed, StepOf(4 * ReferencePush, ReferenceMass), 3);
+        Assert.Equal(ReferenceSpeed / 2, StepOf(ReferencePush, 4 * ReferenceMass), 3);
+    }
+
+    /// <summary>A ship with no push, or in a game with no reference point, does not move: the old speed of the modules is all it has.</summary>
+    [Fact]
+    public void A_ship_with_no_push_does_not_move()
+    {
+        Assert.Equal(0, StepOf(0, ReferenceMass), 3);
+    }
 }

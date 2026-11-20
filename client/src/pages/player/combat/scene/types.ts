@@ -71,4 +71,8 @@ export interface SceneLabels {
   ghost(cycle: number): string;
   /** The name of the zone of the own side. */
   ownZone: string;
+  /** The note on the ring of the radar of the chosen squadron, with its range in units of the field. */
+  radar(range: number): string;
+  /** The note on the ring of the weapon of the chosen squadron, with its range in units of the field. */
+  weapon(range: number): string;
 }

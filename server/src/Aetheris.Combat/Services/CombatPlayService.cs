@@ -27,6 +27,7 @@ public sealed class CombatPlayService
     private readonly CombatCycleService _cycles;
     private readonly FormationSwitcher _switcher;
     private readonly ICombatFleets _fleets;
+    private readonly BattleLogLabeler _labeler;
     private readonly IGameClock _clock;
 
     /// <summary>
@@ -48,6 +49,7 @@ public sealed class CombatPlayService
         CombatCycleService cycles,
         FormationSwitcher switcher,
         ICombatFleets fleets,
+        BattleLogLabeler labeler,
         IGameClock clock)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
@@ -57,6 +59,7 @@ public sealed class CombatPlayService
         ArgumentNullException.ThrowIfNull(cycles);
         ArgumentNullException.ThrowIfNull(switcher);
         ArgumentNullException.ThrowIfNull(fleets);
+        ArgumentNullException.ThrowIfNull(labeler);
         ArgumentNullException.ThrowIfNull(clock);
 
         _dbContext = dbContext;
@@ -66,6 +69,7 @@ public sealed class CombatPlayService
         _cycles = cycles;
         _switcher = switcher;
         _fleets = fleets;
+        _labeler = labeler;
         _clock = clock;
     }
 
@@ -558,6 +562,10 @@ public sealed class CombatPlayService
             ?? throw new GameException(CombatErrorCodes.SegmentUnknown, "The segment of this cycle is not counted yet.");
         IReadOnlyList<SquadronTrack> tracks = JsonSerializer.Deserialize<List<SquadronTrack>>(segment.TracksJson) ?? [];
         IReadOnlyList<BattleLogEntry> log = JsonSerializer.Deserialize<List<BattleLogEntry>>(segment.LogJson) ?? [];
+        int sideId = checked((int)seat.Fleets[0].SideId);
+        HashSet<long> named = [.. log.Select(entry => entry.ShipId)];
+        long[] ownNamed = [.. before.Ships.Where(ship => ship.SideId == sideId && named.Contains(ship.ShipId)).Select(ship => ship.ShipId)];
+        LogLabels labels = await _labeler.ReadAsync(battleId, ownNamed, cancellationToken).ConfigureAwait(false);
 
         return BattleViewBuilder.BuildSegment(
             checked((int)seat.Fleets[0].SideId),
@@ -567,7 +575,8 @@ public sealed class CombatPlayService
             log,
             segment.Outcome,
             cycle,
-            _setup.Settings().ToEngine());
+            _setup.Settings().ToEngine(),
+            labels);
     }
 
     private static void EnsurePhase(CombatBattleEntity battle, params string[] phases)

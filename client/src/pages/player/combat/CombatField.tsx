@@ -43,7 +43,12 @@ export function CombatField({ model, callbacks, meter }: { model: SceneModel; ca
         onFocus: (shipId) => latest.current.callbacks.onFocus(shipId),
         onPlace: (id, point) => latest.current.callbacks.onPlace(id, point),
       },
-      labels: { ghost: (cycle) => t('combat.seenInCycle', { cycle: cycle + 1 }), ownZone: t('combat.ownZone') },
+      labels: {
+        ghost: (cycle) => t('combat.seenInCycle', { cycle: cycle + 1 }),
+        ownZone: t('combat.ownZone'),
+        radar: (range) => t('combat.ringRadar', { range: Math.round(range) }),
+        weapon: (range) => t('combat.ringWeapon', { range: Math.round(range) }),
+      },
       palette: readPalette(),
       fontFamily: readFont(),
       mobile: isMobileScreen(combatConfig.mobileMaxWidth),

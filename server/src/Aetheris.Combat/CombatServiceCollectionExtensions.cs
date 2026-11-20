@@ -43,6 +43,7 @@ public static class CombatServiceCollectionExtensions
         services.TryAddScoped<ICombatNotifier, SilentCombatNotifier>();
         services.AddScoped<CombatCycleService>();
         services.AddScoped<CombatPlayService>();
+        services.AddScoped<BattleLogLabeler>();
         services.AddScoped<TrainingStore>();
         services.AddScoped<ICombatFleets, CombatFleets>();
         services.AddScoped<ScenarioService>();

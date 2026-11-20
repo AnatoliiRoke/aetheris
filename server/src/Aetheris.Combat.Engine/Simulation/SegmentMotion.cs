@@ -18,18 +18,30 @@ internal sealed partial class SegmentRun
             }
 
             double speed = 0;
+            double push = 0;
+            double moduleMass = 0;
 
             for (int moduleIndex = 0; moduleIndex < ship.ModuleCount; moduleIndex++)
             {
                 ref SimModule module = ref _modules[ship.ModuleStart + moduleIndex];
 
+                if (module.Integrity > 0)
+                {
+                    moduleMass += module.Mass;
+                }
+
                 if (module.On && module.Integrity > 0)
                 {
                     speed += module.Speed;
+                    push += module.DrivePush;
                 }
             }
 
-            ship.NominalSpeed = speed / ship.LoadFactor;
+            // The push of the drives that are working moves the mass of the ship the way it does in a flight (task 00074): the speed grows as the
+            // square root of the push over the mass, from the reference point of the settings.
+            double mass = ship.Mass > 0 ? ship.Mass : moduleMass;
+
+            ship.NominalSpeed = (speed / ship.LoadFactor) + PushSpeed(push, mass);
             ship.ActualSpeed = ship.NominalSpeed * (InsideAsteroid(ship.X, ship.Y, ship.Z) ? _settings.AsteroidSpeedMultiplier : 1);
 
             if (ship.NominalSpeed > _referenceSpeed)
@@ -37,6 +49,18 @@ internal sealed partial class SegmentRun
                 _referenceSpeed = ship.NominalSpeed;
             }
         }
+    }
+
+    private double PushSpeed(double push, double mass)
+    {
+        if (push <= 0 || mass <= 0 || _settings.SpeedReferencePush <= 0 || _settings.SpeedReferenceMass <= 0 || _settings.SpeedReferenceSpeed <= 0)
+        {
+            return 0;
+        }
+
+        double ratio = (push / mass) / (_settings.SpeedReferencePush / _settings.SpeedReferenceMass);
+
+        return _settings.SpeedReferenceSpeed * Math.Sqrt(ratio);
     }
 
     private void RebuildGrid()
@@ -146,6 +170,24 @@ internal sealed partial class SegmentRun
         }
     }
 
+    private double MaskingDetectionOf(int shipIndex)
+    {
+        ref SimShip ship = ref _ships[shipIndex];
+        double share = 0;
+
+        for (int i = 0; i < ship.ModuleCount; i++)
+        {
+            ref SimModule module = ref _modules[ship.ModuleStart + i];
+
+            if (module.On && module.Integrity > 0 && module.MaskingDetection > share)
+            {
+                share = module.MaskingDetection;
+            }
+        }
+
+        return share;
+    }
+
     private double DetectionOf(int shipIndex)
     {
         ref SimShip ship = ref _ships[shipIndex];
@@ -179,7 +221,8 @@ internal sealed partial class SegmentRun
     private bool SeesPoint(int observer, double x, double y, double z, double signature, double signatureCut, double detect)
     {
         ref SimShip ship = ref _ships[observer];
-        double reach = Visibility.Reach(detect, signature, signatureCut, InsideAsteroid(x, y, z), _settings.AsteroidDetectionMultiplier);
+        double masking = signatureCut > 0 ? MaskingDetectionOf(observer) : 0;
+        double reach = Visibility.Reach(detect, signature, signatureCut, InsideAsteroid(x, y, z), _settings.AsteroidDetectionMultiplier, masking);
         double dx = ship.X - x;
         double dy = ship.Y - y;
         double dz = ship.Z - z;
@@ -428,16 +471,9 @@ internal sealed partial class SegmentRun
     private double SightReach(int squadronIndex, int targetIndex)
     {
         ref SimShip target = ref _ships[targetIndex];
-        double factor = target.Signature * (1 - target.SignatureCut)
-            * (InsideAsteroid(target.X, target.Y, target.Z) ? _settings.AsteroidDetectionMultiplier : 1);
-
-        if (factor <= 0)
-        {
-            return 0;
-        }
-
         SimSquadron squadron = _squadrons[squadronIndex];
         double detect = 0;
+        double masking = 0;
 
         for (int member = 0; member < squadron.MemberCount; member++)
         {
@@ -454,9 +490,14 @@ internal sealed partial class SegmentRun
             {
                 detect = own;
             }
+
+            if (target.SignatureCut > 0)
+            {
+                masking = Math.Max(masking, MaskingDetectionOf(shipIndex));
+            }
         }
 
-        return detect * factor;
+        return Visibility.Reach(detect, target.Signature, target.SignatureCut, InsideAsteroid(target.X, target.Y, target.Z), _settings.AsteroidDetectionMultiplier, masking);
     }
 
     private Vec3 EscortGoal(int squadronIndex, Vec3 center)

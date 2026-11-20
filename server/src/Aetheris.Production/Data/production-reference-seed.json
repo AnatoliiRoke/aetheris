@@ -795,7 +795,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 100
+          "number": 1500
         },
         "char_integrity": {
           "number": 100
@@ -836,7 +836,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 100
+          "number": 1500
         },
         "char_integrity": {
           "number": 100
@@ -877,7 +877,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 100
+          "number": 1500
         },
         "char_integrity": {
           "number": 100
@@ -918,7 +918,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 300
+          "number": 1650
         },
         "char_integrity": {
           "number": 100
@@ -959,7 +959,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 300
+          "number": 1650
         },
         "char_integrity": {
           "number": 100
@@ -1000,7 +1000,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 300
+          "number": 1650
         },
         "char_integrity": {
           "number": 100
@@ -1041,7 +1041,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 600
+          "number": 1800
         },
         "char_integrity": {
           "number": 100
@@ -1082,7 +1082,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 1000
+          "number": 2000
         },
         "char_integrity": {
           "number": 100
@@ -1120,7 +1120,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 300
+          "number": 1600
         },
         "char_magazine": {
           "number": 100
@@ -1161,7 +1161,7 @@
           "number": 3
         },
         "char_range": {
-          "number": 600
+          "number": 1900
         },
         "char_magazine": {
           "number": 110
@@ -1202,7 +1202,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 300
+          "number": 1750
         },
         "char_magazine": {
           "number": 121
@@ -1243,7 +1243,7 @@
           "number": 1
         },
         "char_range": {
-          "number": 100
+          "number": 2500
         },
         "char_magazine": {
           "number": 133.1
@@ -1287,7 +1287,7 @@
           "number": 2
         },
         "char_range": {
-          "number": 300
+          "number": 2500
         },
         "char_magazine": {
           "number": 146.41
@@ -1331,7 +1331,7 @@
           "number": 3
         },
         "char_range": {
-          "number": 600
+          "number": 2500
         },
         "char_magazine": {
           "number": 161.051
@@ -2016,7 +2016,7 @@
           "number": 120
         },
         "char_range": {
-          "number": 133.1
+          "number": 1800
         },
         "char_flight_speed": {
           "number": 133.1
@@ -2057,7 +2057,7 @@
           "number": 175
         },
         "char_range": {
-          "number": 146.41
+          "number": 1900
         },
         "char_flight_speed": {
           "number": 146.41
@@ -2098,7 +2098,7 @@
           "number": 220
         },
         "char_range": {
-          "number": 161.051
+          "number": 2000
         },
         "char_flight_speed": {
           "number": 161.051
@@ -2139,7 +2139,7 @@
           "number": 290
         },
         "char_range": {
-          "number": 177.1561
+          "number": 2100
         },
         "char_flight_speed": {
           "number": 177.1561
@@ -2180,7 +2180,7 @@
           "number": 380
         },
         "char_range": {
-          "number": 194.87171
+          "number": 2300
         },
         "char_flight_speed": {
           "number": 194.87171
@@ -2218,7 +2218,7 @@
           "number": 525
         },
         "char_range": {
-          "number": 214.358881
+          "number": 2400
         },
         "char_flight_speed": {
           "number": 214.358881
@@ -2256,7 +2256,7 @@
           "number": 710
         },
         "char_range": {
-          "number": 235.794769
+          "number": 2500
         },
         "char_flight_speed": {
           "number": 235.794769
@@ -2501,7 +2501,7 @@
           "number": 15
         },
         "char_detection": {
-          "number": 110
+          "number": 4000
         },
         "char_integrity": {
           "number": 100
@@ -2574,7 +2574,7 @@
           "number": 100
         },
         "char_signature_cut": {
-          "number": 0.35
+          "number": 0.375
         }
       }
     },
@@ -2607,6 +2607,9 @@
         },
         "char_integrity": {
           "number": 100
+        },
+        "char_masking_detection": {
+          "number": 0.75
         }
       }
     },
@@ -4581,7 +4584,7 @@
           "number": 2
         },
         "char_range": {
-          "number": 100
+          "number": 2500
         },
         "char_magazine": {
           "number": 146.41
@@ -12313,6 +12316,18 @@
       }
     },
     {
+      "code": "char_masking_detection",
+      "sort_order": 50,
+      "name": {
+        "uk": "Виявлення маскування",
+        "en": "Masking detection"
+      },
+      "description": {
+        "uk": "Яку частку дальності свого радара корабель бачить маскованих ворогів, від 0 до 1.",
+        "en": "The share of the radar reach at which the ship sees masked enemies, from 0 to 1."
+      }
+    },
+    {
       "code": "char_leash_radius",
       "kind": "leash_radius",
       "sort_order": 47,
@@ -13054,6 +13069,12 @@
       "group": "pg_9",
       "characteristic": "char_signature_cut",
       "sort_order": 6,
+      "is_required": false
+    },
+    {
+      "group": "pg_9",
+      "characteristic": "char_masking_detection",
+      "sort_order": 7,
       "is_required": false
     },
     {

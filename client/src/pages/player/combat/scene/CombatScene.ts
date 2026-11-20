@@ -13,6 +13,7 @@ import {
 } from '../model/camera';
 import { hitTest, type Hit, type HitCandidate } from '../model/hit';
 import { zoneShares, zonePoint } from '../model/zone';
+import { gridPlan } from '../model/grid';
 import { drawBodies, drawEnemies, drawField, drawFog, drawRanges, drawRoutes, drawSquadrons, drawTracks, drawZone, screenOf, type DrawContext } from './drawing';
 import type { FpsMeter } from './FpsMeter';
 import type { Palette } from './palette';
@@ -568,10 +569,41 @@ export class CombatScene {
     const palette = this.options.palette;
     const single = showsShips(this.camera, model.field, this.viewport);
 
+    // The numbers of the grid stand on the top and the left edge of the screen: they tell where the field is whatever the view.
+    const plan = gridPlan(this.camera, model.field, this.viewport);
+    const gap = combatConfig.gridLabelGap;
+
+    for (const line of plan.xs.filter((entry) => entry.labelled)) {
+      const at = screenOf({ g: this.pens.field, camera: this.camera, viewport: this.viewport, palette, model }, { x: line.value, y: 0 });
+
+      this.label(`gx${line.value}`, `${line.value}`, { x: at.x + gap, y: gap }, palette.textSoft.color, combatConfig.gridMajorAlpha);
+    }
+
+    for (const line of plan.ys.filter((entry) => entry.labelled)) {
+      const at = screenOf({ g: this.pens.field, camera: this.camera, viewport: this.viewport, palette, model }, { x: 0, y: line.value });
+
+      this.label(`gy${line.value}`, `${line.value}`, { x: gap, y: at.y + gap }, palette.textSoft.color, combatConfig.gridMajorAlpha);
+    }
+
     for (const squadron of model.squadrons) {
       const place = screenOf({ g: this.pens.field, camera: this.camera, viewport: this.viewport, palette, model }, squadron);
 
       this.label(`s${squadron.id}`, `${squadron.stats.alive}`, { x: place.x + combatConfig.squadronRadius + combatConfig.barGap, y: place.y - combatConfig.squadronRadius }, palette.text.color);
+    }
+
+    // The rings of the chosen squadron say how far its radar and its weapon reach, in units of the field.
+    const chosen = model.layers.ranges ? model.squadrons.find((entry) => entry.id === model.selectedId) : undefined;
+
+    if (chosen !== undefined) {
+      const centre = screenOf({ g: this.pens.field, camera: this.camera, viewport: this.viewport, palette, model }, chosen);
+
+      if (chosen.radarRange > 0) {
+        this.label('ring-radar', this.options.labels.radar(chosen.radarRange), { x: centre.x + (chosen.radarRange * this.camera.zoom) + combatConfig.barGap, y: centre.y - combatConfig.labelSize }, palette.shield.color);
+      }
+
+      if (chosen.weaponRange > 0) {
+        this.label('ring-weapon', this.options.labels.weapon(chosen.weaponRange), { x: centre.x + (chosen.weaponRange * this.camera.zoom) + combatConfig.barGap, y: centre.y }, palette.enemy.color);
+      }
     }
 
     if (model.layers.lastKnown) {

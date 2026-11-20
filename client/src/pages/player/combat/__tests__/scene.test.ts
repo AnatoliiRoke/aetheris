@@ -121,7 +121,7 @@ async function make(options: { callbacks?: SceneCallbacks; frame?: Frames; meter
   const given = options.callbacks ?? callbacks();
   const scene = await CombatScene.create(container, {
     callbacks: given,
-    labels: { ghost: (cycle) => `seen ${cycle}`, ownZone: 'zone' },
+    labels: { ghost: (cycle) => `seen ${cycle}`, ownZone: 'zone', radar: (range) => `radar ${range}`, weapon: (range) => `weapon ${range}` },
     palette,
     fontFamily: 'sans-serif',
     mobile: options.mobile ?? false,

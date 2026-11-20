@@ -110,6 +110,9 @@ public sealed class ShipCatalogService
     /// <summary>The stable code of the magazine. The row has no kind.</summary>
     public const string MagazineCode = "char_magazine";
 
+    /// <summary>The stable code of the share of the radar reach at which masked ships are seen. The row has no kind.</summary>
+    public const string MaskingDetectionCode = "char_masking_detection";
+
     private readonly ProductionCatalogCache _catalog;
     private readonly ProductionDbContext _dbContext;
     private readonly IRequirementsModule _requirements;
@@ -292,7 +295,8 @@ public sealed class ShipCatalogService
                     ValueByCode(part, characteristicCodes, FlightSpeedCode),
                     ValueByCode(part, characteristicCodes, EnergyBlockCode),
                     ValueByCode(part, characteristicCodes, KineticBlockCode),
-                    ValueByCode(part, characteristicCodes, MagazineCode))),
+                    ValueByCode(part, characteristicCodes, MagazineCode),
+                    ValueByCode(part, characteristicCodes, MaskingDetectionCode))),
         ];
 
         // The ammunition is not a module of a ship: the constructor does not offer it, and the
@@ -307,7 +311,8 @@ public sealed class ShipCatalogService
                     RoleOf(part, PartAttributeKeys.DamageKind),
                     ValueOf(part, characteristicIds, LauncherSizeCharacteristic),
                     ValueByCode(part, characteristicCodes, FlightSpeedCode),
-                    ValueByCode(part, characteristicCodes, RangeCode))),
+                    ValueByCode(part, characteristicCodes, RangeCode),
+                    part.NameKey)),
         ];
 
         // The types of the modules: the groups of the parts are the types, so the picker of the

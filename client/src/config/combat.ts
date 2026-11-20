@@ -85,8 +85,32 @@ export const combatConfig = {
   /** How many lines of the log stay in the panel of the log before the player asks for more. */
   logLines: 200,
 
-  /** How many cells the reference grid of the field has along each side. */
-  gridDivisions: 10,
+  /** The cell of the reference grid, in units of the field. */
+  gridStep: 500,
+
+  /** The least gap between two lines of the grid on the screen, in pixels; the cell is doubled while a gap would be smaller. */
+  gridMinPixels: 28,
+
+  /** Every how many cells a main line of the grid is drawn, stronger and with marks where it crosses another one. */
+  gridMajorEvery: 4,
+
+  /** The least gap between two numbers on the edge of the screen, in pixels. */
+  gridLabelMinPixels: 64,
+
+  /** The gap of a number of the grid from the edge of the screen, in pixels. */
+  gridLabelGap: 4,
+
+  /** The half length of the mark where two main lines cross, in pixels. */
+  gridMarkSize: 4,
+
+  /** The opacity of the main lines of the grid and of its numbers. */
+  gridMajorAlpha: 0.9,
+
+  /** The opacity of the rings of the radar and of the weapon of a squadron that is not chosen. */
+  ringAlpha: 0.55,
+
+  /** The width of the rings of the chosen squadron, in pixels. */
+  ringChosenWidth: 2,
 
   /** The opacity of the reference grid. */
   gridAlpha: 0.5,

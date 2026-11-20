@@ -1,4 +1,4 @@
-import type { BattleLogLine, BattleSegment } from '../../../../api/combatApi';
+import type { BattleLogActor, BattleLogLine, BattleSegment } from '../../../../api/combatApi';
 import { logTypes } from '../../../../api/combatApi';
 
 /**
@@ -10,6 +10,10 @@ export interface LogEntry {
   shipId: number;
   shots: number;
   hits: number;
+  ship: BattleLogActor | null;
+  from: BattleLogActor | null;
+  to: BattleLogActor | null;
+  moduleNameKey: string | null;
 }
 
 const knownTypes: ReadonlySet<string> = new Set(Object.values(logTypes));
@@ -32,6 +36,10 @@ export function buildLog(segment: BattleSegment | null, limit: number): LogEntry
     shipId: line.shipId,
     shots: line.shots,
     hits: line.hits,
+    ship: line.ship ?? null,
+    from: line.from ?? null,
+    to: line.to ?? null,
+    moduleNameKey: line.moduleNameKey ?? null,
   }));
 }
 

@@ -228,6 +228,29 @@ export interface BattleLogLine {
   shipId: number;
   shots: number;
   hits: number;
+  /** Who the ship of the line is, or `null` when the ship is not known. */
+  ship?: BattleLogActor | null;
+  /** The squadron that fired, for a summary of the fire. */
+  from?: BattleLogActor | null;
+  /** The squadron that was fired at, for a summary of the fire. */
+  to?: BattleLogActor | null;
+  /** The key of the name of the module that was lost. */
+  moduleNameKey?: string | null;
+}
+
+/**
+ * Who a line of the log is about: the squadron and, for an own ship, its project. The name of a squadron and the project of a ship of
+ * the other side are never told.
+ */
+export interface BattleLogActor {
+  own: boolean;
+  squadronId: number;
+  /** The place of the squadron among the squadrons of its side, from one. */
+  squadronNumber: number;
+  squadronName: string | null;
+  projectName: string | null;
+  /** The key of the name of the class of the hull. */
+  classNameKey: string | null;
 }
 
 /**

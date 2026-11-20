@@ -68,6 +68,9 @@ internal sealed partial class SegmentRun
         public double EnergyUse;
         public double Power;
         public double Speed;
+        public double DrivePush;
+        public double SignatureCut;
+        public double MaskingDetection;
         public double Detection;
         public double Damage;
         public double Rate;
@@ -144,6 +147,7 @@ internal sealed partial class SegmentRun
         public int AmmoCount;
         public int HoldStart;
         public int HoldCount;
+        public double Mass;
         public double NominalSpeed;
         public double ActualSpeed;
         public bool ShieldLogged;
@@ -263,6 +267,8 @@ internal sealed partial class SegmentRun
     private SimDrone[] _drones = [];
     private SimShot[] _shots = [];
     private SimSquadron[] _squadrons = [];
+    private double[] _squadronShield = [];
+    private bool _hasAntiMissile;
     private AccuracyEntry[] _accuracy = [];
     private Vec3[] _route = [];
     private int[] _members = [];
@@ -343,6 +349,7 @@ internal sealed partial class SegmentRun
         _currentTick = tick;
         _pendingFromSquadron = 0;
         RefreshSpeeds();
+        RefreshAntiMissile();
 
         if ((tick % EngineTune.GridRebuildPeriod) == 0)
         {

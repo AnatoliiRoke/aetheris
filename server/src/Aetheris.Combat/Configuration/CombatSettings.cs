@@ -52,10 +52,16 @@ public sealed class CombatSettings
         int scenarioCheckIntervalSeconds,
         double scenarioCheckWeakerShare,
         double scenarioCheckStrongerShare,
+        double speedReferencePush,
+        double speedReferenceMass,
+        double speedReferenceSpeed,
         int trainingShipMax,
         double trainingEnemyHoldShareMin,
         int trainingEnemyFormationMax,
-        int trainingTtlSeconds)
+        int trainingTtlSeconds,
+        double antiMissileChance,
+        double maskingStackFactor,
+        double maskingFloorShare)
     {
         DeploySeconds = deploySeconds;
         PauseSeconds = pauseSeconds;
@@ -91,10 +97,16 @@ public sealed class CombatSettings
         ScenarioCheckIntervalSeconds = scenarioCheckIntervalSeconds;
         ScenarioCheckWeakerShare = scenarioCheckWeakerShare;
         ScenarioCheckStrongerShare = scenarioCheckStrongerShare;
+        SpeedReferencePush = speedReferencePush;
+        SpeedReferenceMass = speedReferenceMass;
+        SpeedReferenceSpeed = speedReferenceSpeed;
         TrainingShipMax = trainingShipMax;
         TrainingEnemyHoldShareMin = trainingEnemyHoldShareMin;
         TrainingEnemyFormationMax = trainingEnemyFormationMax;
         TrainingTtlSeconds = trainingTtlSeconds;
+        AntiMissileChance = antiMissileChance;
+        MaskingStackFactor = maskingStackFactor;
+        MaskingFloorShare = maskingFloorShare;
     }
 
     /// <summary>Gets how long the deployment phase lasts, in game seconds.</summary>
@@ -199,6 +211,15 @@ public sealed class CombatSettings
     /// <summary>Gets the share of the ships of the fleet the stronger test opponent has.</summary>
     public double ScenarioCheckStrongerShare { get; }
 
+    /// <summary>Gets the push of the reference point of the speed in a battle, in kilonewtons.</summary>
+    public double SpeedReferencePush { get; }
+
+    /// <summary>Gets the mass of the reference point of the speed in a battle, in tonnes.</summary>
+    public double SpeedReferenceMass { get; }
+
+    /// <summary>Gets the speed of a ship at the reference point in a battle, in units of the field per second.</summary>
+    public double SpeedReferenceSpeed { get; }
+
     /// <summary>Gets the most ships a side of a training battle may have.</summary>
     public int TrainingShipMax { get; }
 
@@ -210,6 +231,15 @@ public sealed class CombatSettings
 
     /// <summary>Gets how long an untouched training battle is kept, in game seconds.</summary>
     public int TrainingTtlSeconds { get; }
+
+    /// <summary>Gets the chance that one missile flying at a squadron with a working anti-missile system is shot down.</summary>
+    public double AntiMissileChance { get; }
+
+    /// <summary>Gets the share of the cut every next masking device adds compared with the one before it.</summary>
+    public double MaskingStackFactor { get; }
+
+    /// <summary>Gets the least share of its reach a masked ship keeps against a radar.</summary>
+    public double MaskingFloorShare { get; }
 
     /// <summary>
     /// Reads every combat parameter.
@@ -256,10 +286,16 @@ public sealed class CombatSettings
             Whole(config, CombatConfigKeys.ScenarioCheckIntervalSeconds),
             Fraction(config, CombatConfigKeys.ScenarioCheckWeakerShare),
             Fraction(config, CombatConfigKeys.ScenarioCheckStrongerShare),
+            Fraction(config, CombatConfigKeys.SpeedReferencePush),
+            Fraction(config, CombatConfigKeys.SpeedReferenceMass),
+            Fraction(config, CombatConfigKeys.SpeedReferenceSpeed),
             Whole(config, CombatConfigKeys.TrainingShipMax),
             Fraction(config, CombatConfigKeys.TrainingEnemyHoldShareMin),
             Whole(config, CombatConfigKeys.TrainingEnemyFormationMax),
-            Whole(config, CombatConfigKeys.TrainingTtlSeconds));
+            Whole(config, CombatConfigKeys.TrainingTtlSeconds),
+            Fraction(config, CombatConfigKeys.AntiMissileChance),
+            Fraction(config, CombatConfigKeys.MaskingStackFactor),
+            Fraction(config, CombatConfigKeys.MaskingFloorShare));
 
         if (settings.TickMilliseconds <= 0
             || (long)settings.SegmentSeconds * MillisecondsPerSecond % settings.TickMilliseconds != 0)
@@ -301,7 +337,13 @@ public sealed class CombatSettings
             OrderIntervalSeconds,
             ScenarioRuleMax,
             ForceDamageWeight,
-            ForceDefenseWeight);
+            ForceDefenseWeight,
+            SpeedReferencePush,
+            SpeedReferenceMass,
+            SpeedReferenceSpeed,
+            AntiMissileChance,
+            MaskingStackFactor,
+            MaskingFloorShare);
 
     private static int Whole(IGameConfig config, string key) =>
         int.Parse(Accepted(config, key), NumberStyles.Integer, CultureInfo.InvariantCulture);

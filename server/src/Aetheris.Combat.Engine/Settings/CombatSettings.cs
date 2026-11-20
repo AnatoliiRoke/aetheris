@@ -40,7 +40,13 @@ public sealed class CombatSettings
         int orderIntervalSeconds,
         int scenarioRuleMax,
         double forceDamageWeight,
-        double forceDefenseWeight)
+        double forceDefenseWeight,
+        double speedReferencePush = 0,
+        double speedReferenceMass = 0,
+        double speedReferenceSpeed = 0,
+        double antiMissileChance = 0,
+        double maskingStackFactor = 0,
+        double maskingFloorShare = 0)
     {
         DeploySeconds = deploySeconds;
         PauseSeconds = pauseSeconds;
@@ -68,6 +74,12 @@ public sealed class CombatSettings
         ScenarioRuleMax = scenarioRuleMax;
         ForceDamageWeight = forceDamageWeight;
         ForceDefenseWeight = forceDefenseWeight;
+        SpeedReferencePush = speedReferencePush;
+        SpeedReferenceMass = speedReferenceMass;
+        SpeedReferenceSpeed = speedReferenceSpeed;
+        AntiMissileChance = antiMissileChance;
+        MaskingStackFactor = maskingStackFactor;
+        MaskingFloorShare = maskingFloorShare;
         EnsureValid();
     }
 
@@ -149,6 +161,24 @@ public sealed class CombatSettings
     /// <summary>Gets the weight of the defense in the strength of a side.</summary>
     public double ForceDefenseWeight { get; }
 
+    /// <summary>Gets the push of the reference point of the speed, in kilonewtons; zero turns the push off.</summary>
+    public double SpeedReferencePush { get; }
+
+    /// <summary>Gets the mass of the reference point of the speed, in tonnes.</summary>
+    public double SpeedReferenceMass { get; }
+
+    /// <summary>Gets the speed of a ship at the reference point, in units of the field per second.</summary>
+    public double SpeedReferenceSpeed { get; }
+
+    /// <summary>Gets the chance that one missile flying at a squadron with a working anti-missile system is shot down.</summary>
+    public double AntiMissileChance { get; }
+
+    /// <summary>Gets the share of the cut that every next masking device adds compared with the one before it.</summary>
+    public double MaskingStackFactor { get; }
+
+    /// <summary>Gets the least share of its reach a masked ship keeps against a radar; zero sets no floor.</summary>
+    public double MaskingFloorShare { get; }
+
     /// <summary>The fixed step of the segment, in seconds.</summary>
     public double TickSeconds => TickMilliseconds / (double)MillisecondsPerSecond;
 
@@ -198,6 +228,12 @@ public sealed class CombatSettings
         RequireNotNegative(OrderIntervalSeconds, nameof(OrderIntervalSeconds));
         RequireFiniteNotNegative(ForceDamageWeight, nameof(ForceDamageWeight));
         RequireFiniteNotNegative(ForceDefenseWeight, nameof(ForceDefenseWeight));
+        RequireFiniteNotNegative(SpeedReferencePush, nameof(SpeedReferencePush));
+        RequireFiniteNotNegative(SpeedReferenceMass, nameof(SpeedReferenceMass));
+        RequireFiniteNotNegative(SpeedReferenceSpeed, nameof(SpeedReferenceSpeed));
+        RequireShare(AntiMissileChance, nameof(AntiMissileChance));
+        RequireShare(MaskingStackFactor, nameof(MaskingStackFactor));
+        RequireShare(MaskingFloorShare, nameof(MaskingFloorShare));
 
         if (!Divides(SegmentSeconds, TickMilliseconds))
         {

@@ -147,7 +147,15 @@ public sealed class ScenarioDriver
             (IReadOnlyList<ScenarioAction> actions, IReadOnlyDictionary<long, long> battleOfFormation, _) =
                 await EvaluateAsync(battle, fleet, composed, ScenarioPhase.Orders, cancellationToken).ConfigureAwait(false);
 
-            foreach ((long squadronId, CombatOrderDocument document) in ScenarioOrders.Documents(actions, composed, battleOfFormation))
+            IReadOnlyDictionary<long, CombatOrderDocument> documents = ScenarioOrders.Documents(actions, composed, battleOfFormation);
+
+            // The enemy of a training battle has nobody to command it: it goes for the nearest ship of the player.
+            if (TrainingKeeper.IsEnemy(fleet.PlayerId))
+            {
+                documents = ScenarioOrders.WithAdvance(documents, composed, checked((int)fleet.SideId), battleOfFormation.Values);
+            }
+
+            foreach ((long squadronId, CombatOrderDocument document) in documents)
             {
                 string json = JsonSerializer.Serialize(document);
                 CombatOrderEntity? kept = await _dbContext.Orders

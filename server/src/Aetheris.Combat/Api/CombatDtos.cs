@@ -162,7 +162,32 @@ public sealed record RoutePointDto(double X, double Y);
 /// <param name="ShipId">The ship it is about.</param>
 /// <param name="Shots">How many shots.</param>
 /// <param name="Hits">How many hits.</param>
-public sealed record BattleLogLineDto(int Tick, string Type, long ShipId, int Shots, int Hits);
+/// <param name="Ship">Who the ship of the line is.</param>
+/// <param name="From">The squadron that fired, for a summary of the fire.</param>
+/// <param name="To">The squadron that was fired at, for a summary of the fire.</param>
+/// <param name="ModuleNameKey">The key of the name of the module that was lost.</param>
+public sealed record BattleLogLineDto(
+    int Tick,
+    string Type,
+    long ShipId,
+    int Shots,
+    int Hits,
+    BattleLogActorDto? Ship = null,
+    BattleLogActorDto? From = null,
+    BattleLogActorDto? To = null,
+    string? ModuleNameKey = null);
+
+/// <summary>
+/// Who a line of the log is about: the squadron and, for an own ship, the project, so the player reads «Levyathan · Squadron 2» and not a number (task 00074).
+/// The name of a squadron and the project of a ship of the other side are never told.
+/// </summary>
+/// <param name="Own">Whether it is of the side of the player.</param>
+/// <param name="SquadronId">The squadron.</param>
+/// <param name="SquadronNumber">The place of the squadron among the squadrons of its side, from one.</param>
+/// <param name="SquadronName">The name the player gave to his squadron, or <see langword="null"/>.</param>
+/// <param name="ProjectName">The name of the project of an own ship, or <see langword="null"/>.</param>
+/// <param name="ClassNameKey">The key of the name of the class of the hull, or <see langword="null"/>.</param>
+public sealed record BattleLogActorDto(bool Own, long SquadronId, int SquadronNumber, string? SquadronName, string? ProjectName, string? ClassNameKey);
 
 /// <summary>What a segment did, filtered for one side (task 00065).</summary>
 /// <param name="Cycle">The cycle.</param>

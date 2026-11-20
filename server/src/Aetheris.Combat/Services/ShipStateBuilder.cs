@@ -60,6 +60,9 @@ public sealed record FittedShip(
 /// </remarks>
 public sealed class ShipStateBuilder
 {
+    /// <summary>The classes of the drives that fly a ship inside a system, as the data names them: the ordinary drive and the gravitational one, as in a flight.</summary>
+    private static readonly string[] OrdinaryDriveKinds = ["normal", "gravity"];
+
     private const int Percent = 100;
     /// <summary>The step between the identifiers of the copies of one stack of parts: copy <c>n</c> of the stack <c>s</c> is <c>s + n * CopyStride</c>.</summary>
     public const long CopyStride = 1_000_000_000_000L;
@@ -368,7 +371,9 @@ public sealed class ShipStateBuilder
             leashRadius > 0,
             leashRadius > 0 ? DronePatternsOf(droneHulls, leashRadius) : null,
             0,
-            fitted.DebrisMassPerUnit);
+            fitted.DebrisMassPerUnit,
+            null,
+            fullMass);
     }
 
     /// <summary>
@@ -520,6 +525,7 @@ public sealed class ShipStateBuilder
         ShipAmmunitionDto? round = LowestRound(part, ammunition);
         double damage = (double)part.Damage;
         double flightSpeed = (double)part.FlightSpeed;
+        double range = (double)part.Range;
         string damageKind = part.DamageKind ?? string.Empty;
         int ammoPartTypeId = 0;
 
@@ -535,6 +541,12 @@ public sealed class ShipStateBuilder
             if (damage == 0 && round.Damage != 0m)
             {
                 damage = (double)round.Damage;
+            }
+
+            // A launcher reaches as far as the round it fires: the range of a missile or a torpedo is the range of the round.
+            if (part.LauncherSize > 0m && round.Range > 0m)
+            {
+                range = (double)round.Range;
             }
 
             if (string.IsNullOrEmpty(damageKind) && !string.IsNullOrEmpty(round.DamageKind))
@@ -564,7 +576,7 @@ public sealed class ShipStateBuilder
             (double)Fact(part, CharacteristicKinds.Detection),
             damage,
             (double)part.Rate,
-            (double)part.Range,
+            range,
             flightSpeed,
             damageKind,
             ammoPartTypeId,
@@ -577,8 +589,17 @@ public sealed class ShipStateBuilder
             (double)Fact(part, CharacteristicKinds.Missiles),
             launcherSize,
             (double)part.Magazine,
-            (double)Fact(part, CharacteristicKinds.CollectSpeed));
+            (double)Fact(part, CharacteristicKinds.CollectSpeed),
+            PushOf(part),
+            Share(part.SignatureCut),
+            Share(part.MaskingDetection));
     }
+
+    /// <summary>
+    /// The push a drive gives in a battle: only the drives of the ordinary class (the ordinary and the gravitational drive, as in a flight) fly a ship inside a system; the hyperdrive and the jump drive work between the systems.
+    /// </summary>
+    private static double PushOf(ShipModuleDto part) =>
+        part.DrivePush > 0m && (part.EngineKind is null || OrdinaryDriveKinds.Contains(part.EngineKind, StringComparer.Ordinal)) ? (double)part.DrivePush : 0d;
 
     private static ShipAmmunitionDto? LowestRound(ShipModuleDto part, Dictionary<int, ShipAmmunitionDto> ammunition)
     {

@@ -280,7 +280,8 @@ public sealed class BattleSetupService
         ArgumentNullException.ThrowIfNull(hold);
         ArgumentNullException.ThrowIfNull(catalog);
 
-        HashSet<int> rounds = [.. catalog.Modules.Where(module => module.IsAmmunition).Select(module => module.Id)];
+        // The rounds are not modules of a ship: the catalog keeps them in a list of their own.
+        HashSet<int> rounds = [.. catalog.Ammunition.Select(round => round.Id)];
         Dictionary<int, ShipHullDto> droneHulls = catalog.Hulls.Where(hull => hull.Drone is not null).ToDictionary(hull => hull.Id);
 
         return (

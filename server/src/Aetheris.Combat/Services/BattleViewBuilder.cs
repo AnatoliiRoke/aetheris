@@ -137,13 +137,16 @@ public static class BattleViewBuilder
         IReadOnlyList<BattleLogEntry> log,
         string outcome,
         int cycle,
-        Aetheris.Combat.Engine.CombatSettings engine)
+        Aetheris.Combat.Engine.CombatSettings engine,
+        LogLabels? labels = null)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(tracks);
         ArgumentNullException.ThrowIfNull(log);
         ArgumentNullException.ThrowIfNull(engine);
+
+        LogLabels names = labels ?? LogLabels.Empty;
 
         HashSet<int> mySquadrons = [.. before.Squadrons.Where(squadron => squadron.SideId == sideId).Select(squadron => squadron.SquadronId)];
         HashSet<long> myShips = [.. before.Ships.Where(ship => ship.SideId == sideId).Select(ship => ship.ShipId)];
@@ -193,7 +196,16 @@ public static class BattleViewBuilder
                     || seenBefore.Contains(entry.ShipId)
                     || mySquadrons.Contains(entry.FromSquadronId)
                     || mySquadrons.Contains(entry.ToSquadronId))
-                .Select(entry => new BattleLogLineDto(entry.Tick, entry.Type, entry.ShipId, entry.Shots, entry.Hits)),
+                .Select(entry => new BattleLogLineDto(
+                    entry.Tick,
+                    entry.Type,
+                    entry.ShipId,
+                    entry.Shots,
+                    entry.Hits,
+                    ShipActor(entry.ShipId, sideId, startShips, endShips, before, names),
+                    SquadronActor(entry.FromSquadronId, sideId, before, names),
+                    SquadronActor(entry.ToSquadronId, sideId, before, names),
+                    ModuleKeyOf(entry, startShips, names))),
         ];
 
         return new BattleSegmentDto(
@@ -204,6 +216,56 @@ public static class BattleViewBuilder
             enemy,
             lines,
             outcome);
+    }
+
+    private static BattleLogActorDto? ShipActor(
+        long shipId,
+        int sideId,
+        IReadOnlyDictionary<long, ShipState> startShips,
+        IReadOnlyDictionary<long, ShipState> endShips,
+        BattleState before,
+        LogLabels names)
+    {
+        if (!startShips.TryGetValue(shipId, out ShipState? ship) && !endShips.TryGetValue(shipId, out ship))
+        {
+            return null;
+        }
+
+        bool own = ship.SideId == sideId;
+        BattleLogActorDto squadron = SquadronActor(ship.SquadronId, sideId, before, names) ?? new BattleLogActorDto(own, ship.SquadronId, 0, null, null, null);
+
+        return squadron with
+        {
+            ProjectName = own ? names.ProjectNames.GetValueOrDefault(shipId) : null,
+            ClassNameKey = names.ClassKeys.GetValueOrDefault(ship.HullGroupId),
+        };
+    }
+
+    private static BattleLogActorDto? SquadronActor(int squadronId, int sideId, BattleState before, LogLabels names)
+    {
+        SquadronState? squadron = before.Squadrons.FirstOrDefault(entry => entry.SquadronId == squadronId);
+
+        if (squadron is null)
+        {
+            return null;
+        }
+
+        bool own = squadron.SideId == sideId;
+        int number = 1 + before.Squadrons.Count(entry => entry.SideId == squadron.SideId && entry.SquadronId < squadronId);
+
+        return new BattleLogActorDto(own, squadronId, number, own ? names.SquadronNames.GetValueOrDefault(squadronId) : null, null, null);
+    }
+
+    private static string? ModuleKeyOf(BattleLogEntry entry, IReadOnlyDictionary<long, ShipState> startShips, LogLabels names)
+    {
+        if (entry.ModuleId == 0 || !startShips.TryGetValue(entry.ShipId, out ShipState? ship))
+        {
+            return null;
+        }
+
+        ModuleState? module = ship.Modules.FirstOrDefault(entry2 => entry2.ModuleId == entry.ModuleId);
+
+        return module is null ? null : names.ModuleKeys.GetValueOrDefault(module.PartTypeId);
     }
 
     private static BattleShipViewDto ShipView(ShipState ship) =>

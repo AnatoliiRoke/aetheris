@@ -83,6 +83,8 @@ internal sealed partial class SegmentRun
 
         Array.Sort(order, (left, right) => _source.Squadrons[left].SquadronId.CompareTo(_source.Squadrons[right].SquadronId));
         _squadrons = new SimSquadron[count];
+        _squadronShield = new double[count];
+        _hasAntiMissile = false;
         _squadronCount = count;
         int routeCount = 0;
 
@@ -221,11 +223,12 @@ internal sealed partial class SegmentRun
                 ShieldNow = ship.ShieldNow,
                 ShieldCapacity = ship.ShieldCapacity,
                 Signature = ship.Signature,
-                SignatureCut = ship.SignatureCut,
+                SignatureCut = Visibility.EffectiveCut(ship, _settings),
                 EnergyBlock = ship.EnergyBlock,
                 KineticBlock = ship.KineticBlock,
                 ArmorShare = ship.ArmorShare,
                 LoadFactor = ship.LoadFactor > 0 ? ship.LoadFactor : 1,
+                Mass = ship.Mass,
                 RadarBonus = ship.RadarBonus,
                 Cost = ship.Cost,
                 Retreating = ship.Retreating || (squadronIndex >= 0 && _squadrons[squadronIndex].Retreat),
@@ -272,6 +275,9 @@ internal sealed partial class SegmentRun
                     EnergyUse = facts.EnergyUse,
                     Power = facts.Power,
                     Speed = facts.Speed,
+                    DrivePush = facts.DrivePush,
+                    SignatureCut = facts.SignatureCut,
+                    MaskingDetection = facts.MaskingDetection,
                     Detection = facts.Detection,
                     Damage = facts.Damage,
                     Rate = facts.Rate,
@@ -297,6 +303,11 @@ internal sealed partial class SegmentRun
                 CopyAccuracy(module.Accuracy, ref accuracyCursor);
                 _modules[moduleCursor++] = simModule;
 
+                if (simModule.Kind == ModuleAntiMissile)
+                {
+                    _hasAntiMissile = true;
+                }
+
                 if (simModule.CollectSpeed > 0)
                 {
                     sim.IsCollector = true;
@@ -320,7 +331,7 @@ internal sealed partial class SegmentRun
     private void LoadDrones()
     {
         int count = _source.Drones.Count;
-        int extra = 0;
+        long extra = 0;
 
         for (int i = 0; i < _shipCount; i++)
         {
@@ -330,12 +341,13 @@ internal sealed partial class SegmentRun
             {
                 if (!patterns[patternIndex].RepairDrone && patterns[patternIndex].Count > 0)
                 {
-                    extra += patterns[patternIndex].Count;
+                    // A launch takes what the hold has, up to the pattern; the pattern alone may be unlimited, so it is the hold that bounds the room.
+                    extra += Math.Min(HoldCount(i, patterns[patternIndex].PartTypeId), patterns[patternIndex].Count);
                 }
             }
         }
 
-        _droneRoom = count + extra;
+        _droneRoom = (int)Math.Min(count + extra, int.MaxValue);
         if (_droneRoom < 1)
         {
             _droneRoom = 1;

@@ -372,6 +372,18 @@ export const configDescriptionsUk: Record<string, string> = {
     'Частка кораблів флоту, яку має слабший супротивник перевірки сценарію.',
   'config.combat.scenario_check_stronger_share.description':
     'Частка кораблів флоту, яку має сильніший супротивник перевірки сценарію.',
+  'config.combat.speed_reference_push.description':
+    'Опорна тяга швидкості в бою, у кН.',
+  'config.combat.speed_reference_mass.description':
+    'Опорна маса швидкості в бою, у тоннах.',
+  'config.combat.speed_reference_speed.description':
+    'Швидкість корабля в опорній точці в бою, одиниць поля за секунду.',
+  'config.combat.anti_missile_chance.description':
+    'Шанс, що одну ракету, яка летить в ескадрилью з працюючою протиракетною системою, збито. Кидок окремий для кожної ракети.',
+  'config.combat.masking_stack_factor.description':
+    'Яку частку попереднього внеску дає кожен наступний пристрій маскування: другий знімає ще половину від того, що зняв перший, і так далі.',
+  'config.combat.masking_floor_share.description':
+    'Найменша частка дальності радара, з якої замаскований корабель ще видно: при 0.3 і радарі 4000 видно з 1200.',
   'config.combat.training_ship_max.description':
     'Найбільше кораблів на одній стороні тренувального бою.',
   'config.combat.training_enemy_hold_share_min.description':

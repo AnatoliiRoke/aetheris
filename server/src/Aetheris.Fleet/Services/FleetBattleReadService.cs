@@ -214,6 +214,11 @@ public sealed class FleetBattleReadService
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        long[] designIds = [.. ships.Select(ship => ship.ShipDesignId).Distinct()];
+        Dictionary<long, string> designNames = await _dbContext.ShipDesigns.AsNoTracking()
+            .Where(design => designIds.Contains(design.Id))
+            .ToDictionaryAsync(design => design.Id, design => design.Name, cancellationToken)
+            .ConfigureAwait(false);
         var modules = await (
             from module in _dbContext.ShipModules.AsNoTracking()
             join ship in _dbContext.Ships.AsNoTracking() on module.ShipId equals ship.Id
@@ -259,7 +264,8 @@ public sealed class FleetBattleReadService
                 [.. stacksOfShip[ship.Id]],
                 ship.HullPoints,
                 ship.ArmorPoints,
-                [.. costsOfShip[ship.Id]])),
+                [.. costsOfShip[ship.Id]],
+                designNames.GetValueOrDefault(ship.ShipDesignId, string.Empty))),
         ];
     }
 }

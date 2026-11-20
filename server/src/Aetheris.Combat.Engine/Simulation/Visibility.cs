@@ -15,10 +15,24 @@ public static class Visibility
     /// <param name="signatureCut">The share of the signature the target hides, from zero to one.</param>
     /// <param name="insideAsteroids">Whether the target stands inside a field of asteroids.</param>
     /// <param name="asteroidMultiplier">The multiplier of the reach inside a field of asteroids.</param>
+    /// <param name="maskingDetection">The share of the plain reach at which the observer sees a masked ship; zero without a detector.</param>
     /// <returns>The reach, never below zero.</returns>
-    public static double Reach(double detection, double signature, double signatureCut, bool insideAsteroids, double asteroidMultiplier)
+    public static double Reach(
+        double detection,
+        double signature,
+        double signatureCut,
+        bool insideAsteroids,
+        double asteroidMultiplier,
+        double maskingDetection = 0)
     {
-        double factor = signature * (1 - signatureCut) * (insideAsteroids ? asteroidMultiplier : 1);
+        double plain = signature * (insideAsteroids ? asteroidMultiplier : 1);
+        double factor = plain * (1 - signatureCut);
+
+        // A detector of masking sees a masked ship at its own share of the plain reach, when that is farther than the masked reach.
+        if (signatureCut > 0 && maskingDetection > 0)
+        {
+            factor = Math.Max(factor, plain * Math.Min(maskingDetection, 1));
+        }
 
         if (factor < 0)
         {
@@ -26,6 +40,69 @@ public static class Visibility
         }
 
         return detection * factor;
+    }
+
+    /// <summary>
+    /// Counts the cut of the signature of a ship from the masking devices that work. The strongest device gives its whole cut,
+    /// every next one gives the stack factor times what the one before it gave, and the sum never goes past what the floor allows.
+    /// A ship whose modules carry no cut keeps the cut the state states.
+    /// </summary>
+    /// <param name="ship">The ship.</param>
+    /// <param name="settings">The settings of the engine.</param>
+    /// <returns>The cut, from zero to one.</returns>
+    public static double EffectiveCut(ShipState ship, CombatSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(ship);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        List<double> cuts = [];
+
+        foreach (ModuleState module in ship.Modules)
+        {
+            if (module.On && module.Integrity > 0 && module.Facts.SignatureCut > 0)
+            {
+                cuts.Add(module.Facts.SignatureCut);
+            }
+        }
+
+        if (cuts.Count == 0)
+        {
+            return Math.Min(Math.Max(ship.SignatureCut, 0), 1);
+        }
+
+        cuts.Sort((left, right) => right.CompareTo(left));
+        double total = 0;
+        double weight = 1;
+
+        foreach (double cut in cuts)
+        {
+            total += cut * weight;
+            weight *= settings.MaskingStackFactor;
+        }
+
+        return Math.Min(Math.Max(total, 0), 1 - settings.MaskingFloorShare);
+    }
+
+    /// <summary>
+    /// Gives the best share of the plain reach at which the working detectors of masking of a ship see a masked ship.
+    /// </summary>
+    /// <param name="ship">The ship.</param>
+    /// <returns>The share, or zero when the ship has no working detector of masking.</returns>
+    public static double MaskingDetectionOf(ShipState ship)
+    {
+        ArgumentNullException.ThrowIfNull(ship);
+
+        double share = 0;
+
+        foreach (ModuleState module in ship.Modules)
+        {
+            if (module.On && module.Integrity > 0 && module.Facts.MaskingDetection > share)
+            {
+                share = module.Facts.MaskingDetection;
+            }
+        }
+
+        return share;
     }
 
     /// <summary>
@@ -92,7 +169,7 @@ public static class Visibility
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(settings);
 
-        List<(ShipState Ship, double Detection)> watchers = [];
+        List<(ShipState Ship, double Detection, double Masking)> watchers = [];
 
         foreach (ShipState ship in state.Ships)
         {
@@ -105,7 +182,7 @@ public static class Visibility
 
             if (detection > 0)
             {
-                watchers.Add((ship, detection));
+                watchers.Add((ship, detection, MaskingDetectionOf(ship)));
             }
         }
 
@@ -119,10 +196,11 @@ public static class Visibility
             }
 
             bool insideAsteroids = InsideAsteroids(state.Field, target.Position);
+            double targetCut = EffectiveCut(target, settings);
 
-            foreach ((ShipState watcher, double detection) in watchers)
+            foreach ((ShipState watcher, double detection, double masking) in watchers)
             {
-                double reach = Reach(detection, target.Signature, target.SignatureCut, insideAsteroids, settings.AsteroidDetectionMultiplier);
+                double reach = Reach(detection, target.Signature, targetCut, insideAsteroids, settings.AsteroidDetectionMultiplier, masking);
                 double dx = watcher.Position.X - target.Position.X;
                 double dy = watcher.Position.Y - target.Position.Y;
                 double dz = watcher.Position.Z - target.Position.Z;

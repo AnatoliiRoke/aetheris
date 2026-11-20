@@ -73,34 +73,47 @@ internal sealed partial class SegmentRun
             return;
         }
 
-        module.Cooldown = 1 / module.Rate;
+        // A launcher fires one salvo per cycle: as many rounds at once as its rate says, and then it reloads for the whole cycle.
+        // Every other weapon fires one round, and then waits for the next one.
+        int salvo = module.LauncherSize > 0 ? Math.Max(1, (int)Math.Round(module.Rate)) : 1;
+        module.Cooldown = module.LauncherSize > 0 ? _tickCount * _tickMilliseconds / (double)CombatSettings.MillisecondsPerSecond : 1 / module.Rate;
         bool instant = module.DamageKind == HitEnergy || module.FlightSpeed <= 0;
         double distance = TargetDistance(ship.X, ship.Y, ship.Z, atDrone, targetIndex);
         int hullGroup = atDrone ? _drones[targetIndex].HullGroupId : _ships[targetIndex].HullGroupId;
         int toSquadron = atDrone ? _drones[targetIndex].SquadronIndex : _ships[targetIndex].SquadronIndex;
-        PushShot(new SimShot
+
+        for (int round = 0; round < salvo; round++)
         {
-            Id = _nextShotId++,
-            Instant = instant,
-            FromDrone = false,
-            ShooterShip = shipIndex,
-            ShooterDrone = -1,
-            TargetShip = atDrone ? -1 : targetIndex,
-            TargetDrone = atDrone ? targetIndex : -1,
-            OriginX = ship.X,
-            OriginY = ship.Y,
-            OriginZ = ship.Z,
-            Speed = module.FlightSpeed,
-            Damage = module.Damage,
-            Kind = module.DamageKind,
-            ImpactTick = instant ? tick : ImpactTick(tick, distance, module.FlightSpeed),
-            Accuracy = AccuracyFor(module.AccuracyStart, module.AccuracyCount, hullGroup),
-            Range = module.Range,
-            Interceptable = Interceptable(module.DamageKind, module.LauncherSize),
-            FromSquadron = ship.SquadronIndex,
-            ToSquadron = toSquadron,
-            RadarBonus = ship.RadarBonus,
-        });
+            // The first round is paid for above; a salvo stops when the stock runs out.
+            if (round > 0 && !TryConsumeAmmo(shipIndex, module.AmmoPartTypeId))
+            {
+                break;
+            }
+
+            PushShot(new SimShot
+            {
+                Id = _nextShotId++,
+                Instant = instant,
+                FromDrone = false,
+                ShooterShip = shipIndex,
+                ShooterDrone = -1,
+                TargetShip = atDrone ? -1 : targetIndex,
+                TargetDrone = atDrone ? targetIndex : -1,
+                OriginX = ship.X,
+                OriginY = ship.Y,
+                OriginZ = ship.Z,
+                Speed = module.FlightSpeed,
+                Damage = module.Damage,
+                Kind = module.DamageKind,
+                ImpactTick = instant ? tick : ImpactTick(tick, distance, module.FlightSpeed),
+                Accuracy = AccuracyFor(module.AccuracyStart, module.AccuracyCount, hullGroup),
+                Range = module.Range,
+                Interceptable = Interceptable(module.DamageKind, module.LauncherSize),
+                FromSquadron = ship.SquadronIndex,
+                ToSquadron = toSquadron,
+                RadarBonus = ship.RadarBonus,
+            });
+        }
     }
 
     private void FireDrone(int droneIndex, int tick)
@@ -645,7 +658,8 @@ internal sealed partial class SegmentRun
             _patterns[shipIndex],
             ship.HoldFree,
             ship.DebrisMassPerUnit,
-            SalvageOf(shipIndex));
+            SalvageOf(shipIndex),
+            ship.Mass);
     }
 
     private ModuleState BuildModule(int moduleIndex)
@@ -673,7 +687,10 @@ internal sealed partial class SegmentRun
             module.Missiles,
             module.LauncherSize,
             module.Magazine,
-            module.CollectSpeed);
+            module.CollectSpeed,
+            module.DrivePush,
+            module.SignatureCut,
+            module.MaskingDetection);
 
         return new ModuleState(
             module.ModuleId,
@@ -1430,20 +1447,16 @@ internal sealed partial class SegmentRun
         return distance <= reach2;
     }
 
+    /// <summary>
+    /// Rolls once for one missile that flies at a ship: a working anti-missile system anywhere in the squadron of the ship
+    /// gives the missile the chance of the system to be shot down. Every missile rolls on its own.
+    /// </summary>
+    /// <param name="shipIndex">The ship the missile flies at.</param>
+    /// <returns><see langword="true"/> when the missile is shot down.</returns>
     private bool StoppedByAntiMissile(int shipIndex)
     {
-        double chance = 0;
-        ref SimShip ship = ref _ships[shipIndex];
-
-        for (int offset = 0; offset < ship.ModuleCount; offset++)
-        {
-            ref SimModule module = ref _modules[ship.ModuleStart + offset];
-
-            if (module.Kind == ModuleAntiMissile && module.On && module.Integrity > 0 && module.AntiMissileChance > chance)
-            {
-                chance = module.AntiMissileChance;
-            }
-        }
+        int squadronIndex = _ships[shipIndex].SquadronIndex;
+        double chance = squadronIndex >= 0 ? _squadronShield[squadronIndex] : 0;
 
         if (chance <= 0)
         {
@@ -1451,6 +1464,47 @@ internal sealed partial class SegmentRun
         }
 
         return _rng.NextDouble() < chance;
+    }
+
+    /// <summary>
+    /// Counts, once in a tick, the chance of every squadron to shoot a missile down: the best chance among the working
+    /// anti-missile systems of its ships that are still in the battle. A system without a chance of its own uses the setting.
+    /// </summary>
+    private void RefreshAntiMissile()
+    {
+        if (!_hasAntiMissile)
+        {
+            return;
+        }
+
+        Array.Clear(_squadronShield);
+
+        for (int shipIndex = 0; shipIndex < _shipCount; shipIndex++)
+        {
+            ref SimShip ship = ref _ships[shipIndex];
+
+            if (ship.Destroyed || ship.Left || ship.SquadronIndex < 0)
+            {
+                continue;
+            }
+
+            for (int offset = 0; offset < ship.ModuleCount; offset++)
+            {
+                ref SimModule module = ref _modules[ship.ModuleStart + offset];
+
+                if (module.Kind != ModuleAntiMissile || !module.On || module.Integrity <= 0)
+                {
+                    continue;
+                }
+
+                double own = module.AntiMissileChance > 0 ? module.AntiMissileChance : _settings.AntiMissileChance;
+
+                if (own > _squadronShield[ship.SquadronIndex])
+                {
+                    _squadronShield[ship.SquadronIndex] = own;
+                }
+            }
+        }
     }
 
     private double HitOdds(SimShot shot, double x, double y, double z, double vx, double vy, double vz, int sideId)

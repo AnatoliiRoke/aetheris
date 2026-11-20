@@ -29,6 +29,63 @@ public sealed class VisibilityTests
     }
 
     /// <summary>
+    /// One masking device hides a ship beyond a share of the reach, every next device removes half of what the one before it
+    /// removed, and past the floor all ships are seen.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 2400, true)]
+    [InlineData(1, 2600, false)]
+    [InlineData(2, 1700, true)]
+    [InlineData(2, 1800, false)]
+    [InlineData(3, 1350, true)]
+    [InlineData(3, 1400, false)]
+    [InlineData(4, 1150, true)]
+    [InlineData(4, 1250, false)]
+    [InlineData(8, 1150, true)]
+    [InlineData(8, 1250, false)]
+    public void Masking_devices_stack_down_to_the_floor(int devices, double distance, bool seen)
+    {
+        ShipState watcher = Engagement.Ship(
+            1, 1, 1, 0, 0,
+            [Engagement.Module(1, ModuleKinds.Radar, Engagement.Facts(detection: 4000), mass: 0)]);
+        List<ModuleState> masks = [];
+
+        for (int i = 0; i < devices; i++)
+        {
+            masks.Add(Engagement.Module(10 + i, ModuleKinds.Other, Engagement.Facts(signatureCut: 0.375), mass: 0));
+        }
+
+        ShipState target = Engagement.Ship(2, 2, 2, distance, 0, masks);
+        BattleState state = Engagement.Duel(watcher, target);
+
+        HashSet<long> found = Visibility.EnemiesSeenBy(state, 1, Engagement.Settings(maskingStackFactor: 0.5, maskingFloorShare: 0.3));
+
+        Assert.Equal(seen, found.Contains(2L));
+    }
+
+    /// <summary>A working detector of masking sees a masked ship at its share of the radar reach.</summary>
+    [Theory]
+    [InlineData(2900, true)]
+    [InlineData(3100, false)]
+    public void A_detector_of_masking_sees_masked_ships_farther(double distance, bool seen)
+    {
+        ShipState watcher = Engagement.Ship(
+            1, 1, 1, 0, 0,
+            [
+                Engagement.Module(1, ModuleKinds.Radar, Engagement.Facts(detection: 4000), mass: 0),
+                Engagement.Module(2, ModuleKinds.Other, Engagement.Facts(maskingDetection: 0.75), mass: 0),
+            ]);
+        ShipState target = Engagement.Ship(
+            2, 2, 2, distance, 0,
+            [Engagement.Module(3, ModuleKinds.Other, Engagement.Facts(signatureCut: 0.375), mass: 0)]);
+        BattleState state = Engagement.Duel(watcher, target);
+
+        HashSet<long> found = Visibility.EnemiesSeenBy(state, 1, Engagement.Settings(maskingStackFactor: 0.5, maskingFloorShare: 0.3));
+
+        Assert.Equal(seen, found.Contains(2L));
+    }
+
+    /// <summary>
     /// A side sees the enemy that is inside its reach and does not see the one behind a planet or out of reach.
     /// </summary>
     [Fact]

@@ -47,6 +47,7 @@ public sealed record BattleShipCostDto(int ResourceTypeId, long Amount);
 /// <param name="HullPoints">The hull the ship has left after an earlier battle, or <see langword="null"/> for a whole hull.</param>
 /// <param name="ArmorPoints">The armor the ship has left after an earlier battle, or <see langword="null"/> for a whole armor.</param>
 /// <param name="Costs">The resources the assembly paid, by resource.</param>
+/// <param name="DesignName">The name the owner gave to the project of the ship.</param>
 public sealed record BattleShipDto(
     long ShipId,
     long DesignId,
@@ -54,7 +55,8 @@ public sealed record BattleShipDto(
     IReadOnlyList<BattleShipModuleDto> Modules,
     double? HullPoints = null,
     double? ArmorPoints = null,
-    IReadOnlyList<BattleShipCostDto>? Costs = null);
+    IReadOnlyList<BattleShipCostDto>? Costs = null,
+    string DesignName = "");
 
 /// <summary>
 /// The room of the hold of one ship of a fleet as a battle splits the common stock (task 00065).

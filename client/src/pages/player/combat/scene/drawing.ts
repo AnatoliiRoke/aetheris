@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { fieldObjectKinds } from '../../../../api/combatApi';
+import { gridPlan } from '../model/grid';
 import { combatConfig } from '../../../../config/combat';
 import { showsShips, worldToScreen, type Camera, type Point, type Viewport } from '../model/camera';
 import type { SquadronMarker } from '../model/squadrons';
@@ -90,21 +91,53 @@ export function dashedLine(g: Graphics, points: readonly Point[], dash: readonly
  * The reference lines of the field and its edge.
  */
 export function drawField(context: DrawContext): void {
-  const { g, model, palette } = context;
+  const { g, model, palette, camera, viewport } = context;
   const { width, height } = model.field;
-  const lines = combatConfig.gridDivisions;
+  const plan = gridPlan(camera, model.field, viewport);
+  const top = screenOf(context, { x: 0, y: 0 });
+  const bottom = screenOf(context, { x: width, y: height });
 
-  for (let i = 1; i < lines; i += 1) {
-    const x = screenOf(context, { x: (width / lines) * i, y: 0 });
-    const y = screenOf(context, { x: 0, y: (height / lines) * i });
-    const top = screenOf(context, { x: 0, y: 0 });
-    const bottom = screenOf(context, { x: width, y: height });
+  // The cells: thin lines; the main lines every few cells are stronger and are crossed with a small mark where they meet.
+  for (const line of plan.xs.filter((entry) => !entry.major)) {
+    const x = screenOf(context, { x: line.value, y: 0 }).x;
 
-    g.moveTo(x.x, top.y).lineTo(x.x, bottom.y);
-    g.moveTo(top.x, y.y).lineTo(bottom.x, y.y);
+    g.moveTo(x, top.y).lineTo(x, bottom.y);
+  }
+
+  for (const line of plan.ys.filter((entry) => !entry.major)) {
+    const y = screenOf(context, { x: 0, y: line.value }).y;
+
+    g.moveTo(top.x, y).lineTo(bottom.x, y);
   }
 
   g.stroke(stroke(palette.border, 1, combatConfig.gridAlpha));
+
+  for (const line of plan.xs.filter((entry) => entry.major)) {
+    const x = screenOf(context, { x: line.value, y: 0 }).x;
+
+    g.moveTo(x, top.y).lineTo(x, bottom.y);
+  }
+
+  for (const line of plan.ys.filter((entry) => entry.major)) {
+    const y = screenOf(context, { x: 0, y: line.value }).y;
+
+    g.moveTo(top.x, y).lineTo(bottom.x, y);
+  }
+
+  g.stroke(stroke(palette.borderStrong, 1, combatConfig.gridMajorAlpha));
+
+  const mark = combatConfig.gridMarkSize;
+
+  for (const column of plan.xs.filter((entry) => entry.major)) {
+    for (const row of plan.ys.filter((entry) => entry.major)) {
+      const at = screenOf(context, { x: column.value, y: row.value });
+
+      g.moveTo(at.x - mark, at.y).lineTo(at.x + mark, at.y);
+      g.moveTo(at.x, at.y - mark).lineTo(at.x, at.y + mark);
+    }
+  }
+
+  g.stroke(stroke(palette.text, 1, combatConfig.gridMajorAlpha));
 
   const origin = screenOf(context, { x: 0, y: 0 });
   const far = screenOf(context, { x: width, y: height });
@@ -356,35 +389,40 @@ export function drawTracks(context: DrawContext): void {
 }
 
 /**
- * The circles of the radar and of the weapon of the chosen squadron.
+ * The circles of the radar and of the weapon of every own squadron, to the scale of the field: the chosen squadron has them stronger.
+ * A range is not shown larger than it is, so on a far view a ring is small, and that is what the player is meant to see.
  */
 export function drawRanges(context: DrawContext): void {
   const { g, model, palette, camera } = context;
-  const squadron = model.squadrons.find((entry) => entry.id === model.selectedId);
 
-  if (!model.layers.ranges || squadron === undefined || model.deploying) {
+  if (!model.layers.ranges) {
     return;
   }
 
-  const centre = screenOf(context, squadron);
-  const circle = (radiusWorld: number, colour: Colour) => {
-    const points: Point[] = [];
+  for (const squadron of model.squadrons) {
+    const chosen = squadron.id === model.selectedId;
+    const alpha = chosen ? 1 : combatConfig.ringAlpha;
+    const width = chosen ? combatConfig.ringChosenWidth : 1;
+    const centre = screenOf(context, squadron);
+    const circle = (radiusWorld: number, colour: Colour) => {
+      const points: Point[] = [];
 
-    for (let i = 0; i <= combatConfig.ringSegments; i += 1) {
-      const angle = (i / combatConfig.ringSegments) * Math.PI * 2;
+      for (let i = 0; i <= combatConfig.ringSegments; i += 1) {
+        const angle = (i / combatConfig.ringSegments) * Math.PI * 2;
 
-      points.push({ x: centre.x + (Math.cos(angle) * radiusWorld * camera.zoom), y: centre.y + (Math.sin(angle) * radiusWorld * camera.zoom) });
+        points.push({ x: centre.x + (Math.cos(angle) * radiusWorld * camera.zoom), y: centre.y + (Math.sin(angle) * radiusWorld * camera.zoom) });
+      }
+
+      dashedLine(g, points, combatConfig.dash, stroke(colour, width, alpha));
+    };
+
+    if (squadron.radarRange > 0) {
+      circle(squadron.radarRange, palette.shield);
     }
 
-    dashedLine(g, points, combatConfig.dash, stroke(colour, 1));
-  };
-
-  if (squadron.radarRange > 0) {
-    circle(squadron.radarRange, palette.shield);
-  }
-
-  if (squadron.weaponRange > 0) {
-    circle(squadron.weaponRange, palette.enemy);
+    if (squadron.weaponRange > 0) {
+      circle(squadron.weaponRange, palette.enemy);
+    }
   }
 }
 

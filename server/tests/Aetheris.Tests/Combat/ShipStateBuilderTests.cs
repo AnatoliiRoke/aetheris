@@ -49,6 +49,21 @@ public sealed class ShipStateBuilderTests
     }
 
     [Fact]
+    public void A_launcher_reaches_as_far_as_its_round_and_a_gun_keeps_its_own_range()
+    {
+        ShipAmmunitionDto torpedo = new(9, 380, PartDamageKinds.Kinetic, 0, 194, 2300);
+        ShipState launcher = Map(
+            new FittedShip(1, 1, 0, [HullStack(), Stack(8, false, priority: 20)]),
+            Catalog(hull: Hull(), modules: [Module(8, launcherSize: 3, priority: 20, ammunitionIds: [9])], ammunition: [torpedo]));
+        ShipState gun = Map(
+            new FittedShip(1, 1, 0, [HullStack(), Stack(8, false, priority: 20)]),
+            Catalog(hull: Hull(), modules: [Module(8, damage: 10, priority: 20, ammunitionIds: [9])], ammunition: [torpedo]));
+
+        Assert.Equal(2300, launcher.Modules[0].Facts.Range);
+        Assert.Equal(0, gun.Modules[0].Facts.Range);
+    }
+
+    [Fact]
     public void A_weapon_copies_the_lowest_round_and_a_launcher_becomes_a_missile()
     {
         ShipModuleDto weapon = Module(
@@ -101,6 +116,26 @@ public sealed class ShipStateBuilderTests
         Assert.Equal(0.6, ship.Signature);
         // A hull with a leash radius is a carrier: it can launch the drones of its hold.
         Assert.True(ship.IsCarrier);
+    }
+
+    /// <summary>The drives of the ordinary class push a ship in a battle the way they do in a flight: the ordinary and the gravitational drive do, the hyperdrive and the jump drive do not (task 00074).</summary>
+    [Fact]
+    public void Only_the_drives_of_the_ordinary_class_give_push_in_a_battle()
+    {
+        ShipState ship = Map(
+            new FittedShip(1, 1, 0, [HullStack(), Stack(10, false), Stack(11, false), Stack(12, false), Stack(13, false), Stack(14, false)]),
+            Catalog(
+                hull: Hull(),
+                modules:
+                [
+                    Module(10, drivePush: 100, engineKind: "normal"),
+                    Module(11, drivePush: 500, engineKind: "gravity"),
+                    Module(12, drivePush: 1200, engineKind: "hyper"),
+                    Module(13, drivePush: 5000, engineKind: "jump"),
+                    Module(14, drivePush: 50),
+                ]));
+
+        Assert.Equal([100d, 500d, 0d, 0d, 50d], ship.Modules.Select(module => module.Facts.DrivePush));
     }
 
     [Fact]
@@ -220,6 +255,8 @@ public sealed class ShipStateBuilderTests
         string? component = null,
         decimal energyUse = 0,
         decimal power = 0,
+        decimal drivePush = 0,
+        string? engineKind = null,
         decimal damage = 0,
         decimal shieldCapacity = 0,
         decimal weight = 1,
@@ -249,7 +286,7 @@ public sealed class ShipStateBuilderTests
             energyUse,
             power,
             0,
-            0,
+            drivePush,
             damage,
             null,
             shieldCapacity,
@@ -265,5 +302,6 @@ public sealed class ShipStateBuilderTests
             EnergyBlock: energyBlock,
             KineticBlock: kineticBlock,
             AmmunitionIds: ammunitionIds,
-            Facts: facts);
+            Facts: facts,
+            EngineKind: engineKind);
 }

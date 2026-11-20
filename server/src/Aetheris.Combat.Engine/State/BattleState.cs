@@ -99,7 +99,10 @@ public readonly record struct ModuleFacts(
     double Missiles,
     double LauncherSize,
     double Magazine,
-    double CollectSpeed = 0);
+    double CollectSpeed = 0,
+    double DrivePush = 0,
+    double SignatureCut = 0,
+    double MaskingDetection = 0);
 
 /// <summary>One row of the accuracy of a weapon against a hull group.</summary>
 /// <param name="HullGroupId">The group.</param>
@@ -180,7 +183,8 @@ public sealed record ShipState(
     IReadOnlyList<DronePattern>? DronePatterns = null,
     double HoldFree = 0,
     double DebrisMassPerUnit = 0,
-    IReadOnlyList<SalvageEntry>? Salvage = null);
+    IReadOnlyList<SalvageEntry>? Salvage = null,
+    double Mass = 0);
 
 /// <summary>What a ship has picked up from the debris of one destroyed ship (task 00066).</summary>
 /// <param name="SourceShipId">The destroyed ship the debris came from.</param>

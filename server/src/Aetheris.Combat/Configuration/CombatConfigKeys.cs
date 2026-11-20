@@ -113,6 +113,15 @@ public static class CombatConfigKeys
     /// <summary>The share of the ships of the fleet the stronger test opponent has, above one (task 00067).</summary>
     public const string ScenarioCheckStrongerShare = "combat.scenario_check_stronger_share";
 
+    /// <summary>The push of the reference point of the speed in a battle, in kilonewtons (task 00074).</summary>
+    public const string SpeedReferencePush = "combat.speed_reference_push";
+
+    /// <summary>The mass of the reference point of the speed in a battle, in tonnes.</summary>
+    public const string SpeedReferenceMass = "combat.speed_reference_mass";
+
+    /// <summary>The speed of a ship at the reference point in a battle, in units of the field per second.</summary>
+    public const string SpeedReferenceSpeed = "combat.speed_reference_speed";
+
     /// <summary>The most ships a side of a training battle may have (task 00074).</summary>
     public const string TrainingShipMax = "combat.training_ship_max";
 
@@ -124,6 +133,15 @@ public static class CombatConfigKeys
 
     /// <summary>How long a training battle that nobody touches is kept, in game seconds (task 00074).</summary>
     public const string TrainingTtlSeconds = "combat.training_ttl_seconds";
+
+    /// <summary>The chance that one missile flying at a squadron with a working anti-missile system is shot down (task 00074).</summary>
+    public const string AntiMissileChance = "combat.anti_missile_chance";
+
+    /// <summary>The share of the cut every next masking device adds compared with the one before it (task 00074).</summary>
+    public const string MaskingStackFactor = "combat.masking_stack_factor";
+
+    /// <summary>The least share of its reach a masked ship keeps against a radar (task 00074).</summary>
+    public const string MaskingFloorShare = "combat.masking_floor_share";
 
     /// <summary>
     /// The keys whose stored text is a fraction. The other keys are whole numbers.
@@ -146,6 +164,12 @@ public static class CombatConfigKeys
         ScenarioCheckWeakerShare,
         ScenarioCheckStrongerShare,
         TrainingEnemyHoldShareMin,
+        SpeedReferencePush,
+        SpeedReferenceMass,
+        SpeedReferenceSpeed,
+        AntiMissileChance,
+        MaskingStackFactor,
+        MaskingFloorShare,
     };
 
     /// <summary>
@@ -158,12 +182,12 @@ public static class CombatConfigKeys
         new(SegmentSeconds, "60", "10", "300", "Тривалість відрізку, що рахує рушій, ігрові секунди."),
         new(TickMilliseconds, "250", "50", "1000", "Крок розрахунку, мілісекунди."),
         new(TrackStepSeconds, "10", "1", "60", "Крок точок сліду руху для клієнта, ігрові секунди."),
-        new(MaxCycles, "6", "1", "50", "Ліміт циклів."),
+        new(MaxCycles, "10", "1", "50", "Ліміт циклів."),
         new(ShieldRestoreShare, "0.30", "0", "1", "Частка насичення щита, що повертається в кінці циклу."),
         new(ModuleDamageShare, "0.25", "0", "1", "Частка шкоди, що після броні йде в модуль."),
-        new(FieldWidth, "20000", "2000", "200000", "Ширина поля."),
-        new(FieldHeight, "12000", "2000", "200000", "Висота поля."),
-        new(DeployZoneDepth, "3000", "100", "50000", "Глибина зони розстановки."),
+        new(FieldWidth, "8000", "2000", "200000", "Ширина поля."),
+        new(FieldHeight, "4800", "2000", "200000", "Висота поля."),
+        new(DeployZoneDepth, "1200", "100", "50000", "Глибина зони розстановки."),
         new(AsteroidDetectionMultiplier, "0.6", "0.05", "1", "Множник виявлення в астероїдному полі."),
         new(AsteroidHitMultiplier, "0.7", "0.05", "1", "Множник влучання в астероїдному полі."),
         new(AsteroidSpeedMultiplier, "0.5", "0.05", "1", "Множник швидкості в астероїдному полі."),
@@ -187,9 +211,15 @@ public static class CombatConfigKeys
         new(ScenarioCheckIntervalSeconds, "10", "0", "3600", "Мінімум між двома перевірками сценарію одного флоту, ігрові секунди."),
         new(ScenarioCheckWeakerShare, "0.6", "0.1", "1", "Частка кораблів флоту, яку має слабший супротивник перевірки сценарію."),
         new(ScenarioCheckStrongerShare, "1.5", "1", "10", "Частка кораблів флоту, яку має сильніший супротивник перевірки сценарію."),
+        new(SpeedReferencePush, "100", "0.000001", "1000000000", "Опорна тяга швидкості в бою, у кН. Разом з опорною масою й опорною швидкістю задає сталу тієї самої форми, що й для перельоту."),
+        new(SpeedReferenceMass, "1000", "0.000001", "1000000000", "Опорна маса швидкості в бою, у тоннах."),
+        new(SpeedReferenceSpeed, "20", "0.000001", "100000", "Швидкість корабля в опорній точці в бою, одиниць поля за секунду: v = v0 · √((тяга / маса) / (опорна тяга / опорна маса))."),
         new(TrainingShipMax, "1000", "1", "100000", "Найбільше кораблів на одній стороні тренувального бою."),
         new(TrainingEnemyHoldShareMin, "0.5", "0", "1", "Найменша частка запасу, до якої випадково наповнюється трюм ворога в тренувальному бою."),
         new(TrainingEnemyFormationMax, "2", "1", "10", "Скільки формацій найбільше випадково отримує ворог у тренувальному бою."),
+        new(AntiMissileChance, "0.33", "0", "1", "Шанс, що одну ракету, яка летить в ескадрилью з працюючою протиракетною системою, збито. Кидок окремий для кожної ракети."),
+        new(MaskingStackFactor, "0.5", "0", "1", "Яку частку попереднього внеску дає кожен наступний пристрій маскування: другий знімає ще половину від того, що зняв перший, і так далі."),
+        new(MaskingFloorShare, "0.3", "0", "1", "Найменша частка дальності радара, з якої замаскований корабель ще видно: при 0.3 і радарі 4000 видно з 1200."),
         new(TrainingTtlSeconds, "3600", "60", "86400", "Скільки тренувальний бій, якого ніхто не торкається, зберігається, ігрові секунди."),
     ];
 

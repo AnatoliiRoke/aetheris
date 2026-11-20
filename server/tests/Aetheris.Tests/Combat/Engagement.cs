@@ -17,7 +17,13 @@ internal static class Engagement
         int fieldWidth = 20000,
         int fieldHeight = 12000,
         double debrisShare = 0.20,
-        double debrisCollectRadius = 40)
+        double debrisCollectRadius = 40,
+        double speedReferencePush = 0,
+        double speedReferenceMass = 0,
+        double speedReferenceSpeed = 0,
+        double antiMissileChance = 0,
+        double maskingStackFactor = 0,
+        double maskingFloorShare = 0)
     {
         return new CombatSettings(
             300,
@@ -45,7 +51,13 @@ internal static class Engagement
             2,
             12,
             1,
-            1);
+            1,
+            speedReferencePush,
+            speedReferenceMass,
+            speedReferenceSpeed,
+            antiMissileChance,
+            maskingStackFactor,
+            maskingFloorShare);
     }
 
     public static ModuleFacts Facts(
@@ -66,7 +78,10 @@ internal static class Engagement
         int ammoPartTypeId = 0,
         double repair = 0,
         double missiles = 0,
-        double collectSpeed = 0)
+        double collectSpeed = 0,
+        double drivePush = 0,
+        double signatureCut = 0,
+        double maskingDetection = 0)
     {
         return new ModuleFacts(
             energyUse,
@@ -88,7 +103,10 @@ internal static class Engagement
             missiles,
             launcherSize,
             0,
-            collectSpeed);
+            collectSpeed,
+            drivePush,
+            signatureCut,
+            maskingDetection);
     }
 
     public static ModuleState Module(

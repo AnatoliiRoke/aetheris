@@ -127,6 +127,7 @@ public sealed record DroneFactsDto(decimal Damage, decimal Rate, decimal Range, 
 /// <param name="EnergyBlock">The energy block of a shield, as stored. A number above one is a percent.</param>
 /// <param name="KineticBlock">The kinetic block of a shield, as stored. A number above one is a percent.</param>
 /// <param name="Magazine">How many rounds the weapon holds. Zero when it has no magazine.</param>
+/// <param name="MaskingDetection">The share of its radar reach at which a ship with this module sees masked enemies. Zero when the module is no detector of masking.</param>
 public sealed record ShipModuleDto(
     int Id,
     string Code,
@@ -176,7 +177,8 @@ public sealed record ShipModuleDto(
     decimal FlightSpeed = 0m,
     decimal EnergyBlock = 0m,
     decimal KineticBlock = 0m,
-    decimal Magazine = 0m);
+    decimal Magazine = 0m,
+    decimal MaskingDetection = 0m);
 
 /// <summary>
 /// One resource of the fuel of a drive and its share in it (task 00072).
@@ -224,13 +226,15 @@ public sealed record ShipModuleFactDto(
 /// <param name="LauncherSize">The size of the launcher the round fits, or zero when it has none.</param>
 /// <param name="FlightSpeed">How fast the round travels. Zero means it arrives in the same tick.</param>
 /// <param name="Range">How far the round reaches. Zero when the range stays on the weapon.</param>
+/// <param name="NameKey">The localisation key of the name of the round (task 00074), or an empty text.</param>
 public sealed record ShipAmmunitionDto(
     int Id,
     decimal Damage,
     string? DamageKind,
     decimal LauncherSize,
     decimal FlightSpeed = 0m,
-    decimal Range = 0m);
+    decimal Range = 0m,
+    string NameKey = "");
 
 /// <summary>
 /// A group of the modules of the catalog: the type of a module, with the name of the group and
