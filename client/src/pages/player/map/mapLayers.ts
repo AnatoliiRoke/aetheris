@@ -22,5 +22,6 @@ export const objectClasses = {
   planet: 'planet',
   gasGiant: 'gas_giant',
   field: 'asteroid_field',
+  nebula: 'nebula',
   unknown: 'unknown',
 } as const;

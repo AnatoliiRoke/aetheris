@@ -9,6 +9,7 @@ import { useI18n } from '../../../i18n/useI18n';
 import { Link } from '../../../router/Router';
 import { useTexts } from '../../../texts/useTexts';
 import { formatAmount, formatCoefficient, formatDuration, formatNumber } from '../planetText';
+import { objectClasses } from './mapLayers';
 
 /** What the card shows. */
 export type MapSelection =
@@ -40,14 +41,20 @@ export interface MapCardContext {
   onSendFleet: () => void;
   /** Whether the player has a fleet that may take the flight: without one the button is off. */
   canSendFleet: boolean;
+  /** Opens the window of the flight plan with the flight to the place and the extraction there. */
+  onMine: () => void;
+  /**
+   * The classes of the places a fleet of the player can take from, by the modules of extraction of its ships:
+   * the extraction is offered only at such a place.
+   */
+  mineKinds: ReadonlySet<string>;
   /** Opens the screen of the fleets (task 00059). */
   onOpenFleets: () => void;
   /** Opens the choice of the fleet that colonizes the planet (task 00073). */
   onColonize: (planetId: number) => void;
 }
 
-const futureActions: { icon: GameIconName; key: 'mine' | 'scout' | 'attack' | 'escort' }[] = [
-  { icon: 'mine', key: 'mine' },
+const futureActions: { icon: GameIconName; key: 'scout' | 'attack' | 'escort' }[] = [
   { icon: 'mapScout', key: 'scout' },
   { icon: 'mapAttack', key: 'attack' },
   { icon: 'mapEscort', key: 'escort' },
@@ -81,6 +88,18 @@ export function MapCard({ selection, context }: { selection: MapSelection; conte
     selection.kind === 'object' && selection.object.planetId !== null && selection.object.isFree === true && selection.object.suitableForRace === true
       ? selection.object.planetId
       : null;
+
+  // The class of the place the card shows, as the fleets take from it: a body or a field of a system, a field of
+  // the open space, a point inside a nebula. A fleet whose modules take from that class may mine there.
+  const placeClass =
+    selection.kind === 'object'
+      ? selection.object.objectClass
+      : selection.kind === 'field'
+        ? objectClasses.field
+        : selection.kind === 'point' && selection.info.inNebula
+          ? objectClasses.nebula
+          : null;
+  const minable = placeClass !== null && context.mineKinds.has(placeClass);
 
   let imageKey: string | null = null;
   let title = '';
@@ -344,6 +363,16 @@ export function MapCard({ selection, context }: { selection: MapSelection; conte
                 {t('map.action.colonize')}
               </button>
             ) : null}
+            <button
+              className="btn btn--secondary"
+              disabled={!context.canSendFleet || !minable}
+              onClick={context.onMine}
+              title={!context.canSendFleet ? t('map.needFleet') : minable ? undefined : t('map.needMiner')}
+              type="button"
+            >
+              <GameIcon name="mine" size={18} />
+              {t('map.action.mine')}
+            </button>
             {futureActions.map((action) => (
               <button aria-describedby="map-fleet-note" className="btn btn--secondary" disabled key={action.key} title={t('map.needFleet')} type="button">
                 <GameIcon name={action.icon} size={18} />

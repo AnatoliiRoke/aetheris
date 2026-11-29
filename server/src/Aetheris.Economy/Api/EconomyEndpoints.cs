@@ -29,7 +29,7 @@ public static class EconomyEndpoints
 
         RouteGroupBuilder economy = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         // The populations of the bodies of the player and the balances of the currencies, counted
         // in one pass with the bonuses and the effects read once.

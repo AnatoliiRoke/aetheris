@@ -98,6 +98,8 @@ public static class ConfigSeed
         new(SecurityKeys.RateLimitWindow(RateLimitGroups.AdminAuth), "60", "1", "3600", "Window of the administrator sign-in limit, in seconds."),
         new(SecurityKeys.RateLimitPermits(RateLimitGroups.Command), "120", "1", "100000", "Commands per window per player."),
         new(SecurityKeys.RateLimitWindow(RateLimitGroups.Command), "60", "1", "3600", "Window of the command limit, in seconds."),
+        new(SecurityKeys.RateLimitPermits(RateLimitGroups.Read), "300", "1", "100000", "Reads of the game per window per player; the commands have a budget of their own."),
+        new(SecurityKeys.RateLimitWindow(RateLimitGroups.Read), "60", "1", "3600", "Window of the read limit, in seconds."),
         new(SecurityKeys.RateLimitPermits(RateLimitGroups.Admin), "60", "1", "10000", "Administrator requests per window per administrator."),
         new(SecurityKeys.RateLimitWindow(RateLimitGroups.Admin), "60", "1", "3600", "Window of the administrator limit, in seconds."),
 

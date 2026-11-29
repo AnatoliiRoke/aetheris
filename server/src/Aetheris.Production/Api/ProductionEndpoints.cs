@@ -30,7 +30,7 @@ public static class ProductionEndpoints
 
         RouteGroupBuilder production = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         // The factories of a body, so the client can pick one.
         production.MapGet("/factories", async (

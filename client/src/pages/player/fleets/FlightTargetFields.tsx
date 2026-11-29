@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import type { Fleet } from '../../../api/fleetApi';
+import type { OrderTimeEstimate } from '../../../api/fleetApi';
 import type { MapSector, MapSectorView, MapSystemView } from '../../../api/mapApi';
-import { useApi } from '../../../api/useApi';
 import { useI18n } from '../../../i18n/useI18n';
 import { useRead } from '../market/useRead';
 import { FlightPlanTime } from './FlightPlanTime';
-import type { DraftOrder, FlightTimeTarget, TargetKind } from './flightPlanParts';
+import type { DraftOrder, TargetKind } from './flightPlanParts';
+import type { PlanMapViews } from './planMapViews';
 import { objectText, planetBodies, systemText, visibleSystems } from './flightPlanTarget';
 
 /**
@@ -18,30 +18,29 @@ import { objectText, planetBodies, systemText, visibleSystems } from './flightPl
  * @param id The identifier of the order; the fields of the order are named after it.
  * @param value The target as the order holds it.
  * @param sectors The sectors the player knows of.
- * @param fleet The fleet the plan is made for.
- * @param from The place the fleet is at when the order begins, when an order before it moves the fleet.
- * @param typeCode The type of the order, so the time is counted with the drives of the order (task 00072).
+ * @param views The maps of the sectors and of the systems, read once for all the orders of the window.
+ * @param time The time of the flight the window counted for the whole plan, or `null`.
+ * @param timeFailed Whether the server could not count the times of the plan.
  * @param onChange Answers the new target of the order.
  */
 export function FlightTargetFields({
   id,
   value,
   sectors,
-  fleet,
-  from,
-  typeCode,
+  views,
+  time,
+  timeFailed,
   onChange,
 }: {
   id: string;
   value: Pick<DraftOrder, 'targetKind' | 'targetSectorId' | 'targetSystemId' | 'targetObjectId' | 'target'>;
   sectors: readonly MapSector[];
-  fleet: Fleet | null;
-  from: FlightTimeTarget | null;
-  typeCode: string;
+  views: PlanMapViews;
+  time: OrderTimeEstimate | null;
+  timeFailed: boolean;
   onChange: (patch: Partial<DraftOrder>) => void;
 }) {
   const { t } = useI18n();
-  const { map } = useApi();
 
   // The sectors the player knows of: the ones a radar of the player reaches and the ones with a body
   // of the player in them.
@@ -50,8 +49,8 @@ export function FlightTargetFields({
   // The systems of the chosen sector: the ones a radar of the player reaches and the ones with a
   // body of the player in them.
   const loadSector = useCallback(
-    (): Promise<MapSectorView | null> => (value.targetSectorId === null ? Promise.resolve(null) : map.sector(value.targetSectorId, null)),
-    [map, value.targetSectorId],
+    (): Promise<MapSectorView | null> => (value.targetSectorId === null ? Promise.resolve(null) : views.sector(value.targetSectorId)),
+    [views, value.targetSectorId],
   );
   const sectorRead = useRead(loadSector, value.targetSectorId !== null, false);
 
@@ -59,8 +58,8 @@ export function FlightTargetFields({
 
   // The bodies of the chosen system: the ones the radar shows and the ones he has explored.
   const loadSystem = useCallback(
-    (): Promise<MapSystemView | null> => (value.targetSystemId === null ? Promise.resolve(null) : map.system(value.targetSystemId, null)),
-    [map, value.targetSystemId],
+    (): Promise<MapSystemView | null> => (value.targetSystemId === null ? Promise.resolve(null) : views.system(value.targetSystemId)),
+    [views, value.targetSystemId],
   );
   const systemRead = useRead(loadSystem, value.targetSystemId !== null, false);
 
@@ -237,18 +236,7 @@ export function FlightTargetFields({
         </div>
       ) : null}
 
-      <FlightPlanTime
-        fleet={fleet}
-        from={from}
-        target={{
-          kind: value.targetKind,
-          sectorId: value.targetSectorId,
-          objectId: value.targetObjectId,
-          point: value.target,
-          systemId: value.targetSystemId,
-        }}
-        typeCode={typeCode}
-      />
+      <FlightPlanTime estimate={time} failed={timeFailed} />
     </>
   );
 }

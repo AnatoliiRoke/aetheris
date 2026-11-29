@@ -36,6 +36,13 @@ public static class RateLimitGroups
     /// <summary>
     /// Administrator requests, counted per administrator.
     /// </summary>
+    /// <summary>
+    /// The reads of the game a signed-in player makes (the map, the fleets, the planets): an active player
+    /// reads far more often than they act, so the reads have a budget of their own and never take the budget
+    /// of the commands.
+    /// </summary>
+    public const string Read = "read";
+
     public const string Admin = "admin";
 
     /// <summary>
@@ -48,5 +55,5 @@ public static class RateLimitGroups
     /// Gets the groups that endpoints can name. The <see cref="Ip"/> limit is global and
     /// is not named by endpoints.
     /// </summary>
-    public static IReadOnlyList<string> EndpointGroups { get; } = [Auth, AdminAuth, Command, Admin];
+    public static IReadOnlyList<string> EndpointGroups { get; } = [Auth, AdminAuth, Command, Read, Admin];
 }

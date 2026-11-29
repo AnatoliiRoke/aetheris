@@ -31,7 +31,7 @@ public static class MarketEndpoints
 
         RouteGroupBuilder market = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         market.MapGet("/lots", async (
             HttpContext context,

@@ -197,3 +197,49 @@ public sealed record FleetFlightDto(
     double ToZ,
     string LegKind = FlightEngineKinds.Normal,
     DateTimeOffset? PrepEndsAt = null);
+
+/// <summary>
+/// What the holds of a fleet are foreseen to carry after every order of extraction of a flight plan.
+/// </summary>
+/// <param name="Orders">The forecast of every order of extraction, in the order of the plan.</param>
+public sealed record FlightPlanMineEstimateDto(IReadOnlyList<MineOrderEstimateDto> Orders);
+
+/// <summary>
+/// The forecast of one order of extraction of a flight plan.
+/// </summary>
+/// <param name="Position">The position of the order in the plan, from one.</param>
+/// <param name="ResourcesInHold">The units of all the resources the holds carry when the order is over.</param>
+/// <param name="Mined">The units the orders of extraction of the plan took up to this one, this one included.</param>
+/// <param name="HoldFull">Whether the holds are full when the order is over.</param>
+/// <param name="NoteCode">Why the order takes nothing (<c>no_module</c>, <c>nothing_here</c>, <c>place_unknown</c>), or <see langword="null"/>.</param>
+public sealed record MineOrderEstimateDto(
+    int Position,
+    long ResourcesInHold,
+    long Mined,
+    bool HoldFull,
+    string? NoteCode);
+
+/// <summary>
+/// The time of one flight of a plan the player is writing.
+/// </summary>
+/// <param name="Position">The position of the order in the plan, from one.</param>
+/// <param name="EmptySeconds">The time with empty holds, in game seconds.</param>
+/// <param name="CurrentSeconds">The time with what the holds carry now, in game seconds.</param>
+/// <param name="FullSeconds">The time with full holds, in game seconds.</param>
+/// <param name="CanFly">Whether every ship of the fleet has the drives the flight needs.</param>
+public sealed record OrderTimeEstimateDto(
+    int Position,
+    long EmptySeconds,
+    long CurrentSeconds,
+    long FullSeconds,
+    bool CanFly);
+
+/// <summary>
+/// What the window of a flight plan shows under its orders, counted by the server in one request: the time of
+/// every flight and what the holds carry after every order of extraction.
+/// </summary>
+/// <param name="Times">The time of every flight of the plan.</param>
+/// <param name="Mines">The forecast of every order of extraction of the plan.</param>
+public sealed record FlightPlanDraftEstimateDto(
+    IReadOnlyList<OrderTimeEstimateDto> Times,
+    IReadOnlyList<MineOrderEstimateDto> Mines);

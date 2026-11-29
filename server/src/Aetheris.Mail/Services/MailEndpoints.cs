@@ -35,7 +35,7 @@ public static class MailEndpoints
 
         RouteGroupBuilder mail = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         // The list of the letters with the folders and the categories.
         mail.MapGet("/", async (

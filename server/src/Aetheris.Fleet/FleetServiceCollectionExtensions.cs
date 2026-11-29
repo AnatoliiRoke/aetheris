@@ -54,6 +54,7 @@ public static class FleetServiceCollectionExtensions
         services.AddScoped<FleetMapService>();
         services.AddScoped<FleetExtractionCycleService>();
         services.AddScoped<FleetMinePlaceService>();
+        services.AddScoped<FlightPlanMineEstimateService>();
         services.AddScoped<FleetReportService>();
         services.AddScoped<EngineKindsReader>();
         services.AddScoped<FlightLegPlanner>();

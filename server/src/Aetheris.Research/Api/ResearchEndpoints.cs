@@ -30,7 +30,7 @@ public static class ResearchEndpoints
 
         RouteGroupBuilder research = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         // The tree of the technologies with the queue of the researches; the body the research
         // starts from may be named, and then the science centre of that body opens the

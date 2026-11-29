@@ -31,7 +31,7 @@ public static class ProcessesEndpoints
 
         RouteGroupBuilder processes = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         // The buildings of a body that run a process, so the client can pick one.
         processes.MapGet("/buildings", async (

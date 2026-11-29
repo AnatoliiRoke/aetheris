@@ -29,7 +29,7 @@ public static class PlanetsEndpoints
 
         RouteGroupBuilder planets = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         // The buildings, the queue, the balance, the storage and the energy of a body; every
         // building carries its next level and whether it can be queued now.

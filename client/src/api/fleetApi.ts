@@ -362,6 +362,11 @@ export interface FleetApi {
   flightEstimate(request: FlightEstimateRequest): Promise<FlightEstimate | null>;
   /** The fuel of the route of the plan of a fleet and what the hold holds (task 00072). */
   fuelEstimate(fleetId: number): Promise<FlightFuelEstimate | null>;
+  /**
+   * What the window of a plan shows under its orders, counted by the server in one request for the whole plan:
+   * the time of every flight and what the holds are foreseen to carry after every order of extraction.
+   */
+  draftEstimate(fleetId: number, orders: FlightPlanOrderInput[]): Promise<FlightPlanDraftEstimate>;
   /** What the holds of the ships of a fleet carry (task 00056); read when the window of the hold opens. */
   fleetHold(fleetId: number): Promise<FleetHold>;
   /** Reads the battle formations of a fleet with the limits and the references a squadron may name (task 00071). */
@@ -541,6 +546,45 @@ export interface FlightFuelShortage {
   need: number;
   /** How much of the resource the hold of the fleet holds now. */
   have: number;
+}
+
+/**
+ * What the window of a plan shows under its orders, counted by the server in one request.
+ */
+export interface FlightPlanDraftEstimate {
+  /** The time of every flight of the plan; an order that is not a flight or names no place is not listed. */
+  times: OrderTimeEstimate[];
+  /** What the holds carry after every order of extraction of the plan. */
+  mines: MineOrderEstimate[];
+}
+
+/**
+ * The time of one flight of a plan, in game seconds.
+ */
+export interface OrderTimeEstimate {
+  /** The position of the order in the plan, from one. */
+  position: number;
+  emptySeconds: number;
+  currentSeconds: number;
+  fullSeconds: number;
+  /** Whether every ship of the fleet has the drives the flight needs. */
+  canFly: boolean;
+}
+
+/**
+ * The forecast of one order of extraction of a plan.
+ */
+export interface MineOrderEstimate {
+  /** The position of the order in the plan, from one. */
+  position: number;
+  /** The units of all the resources the holds carry when the order is over. */
+  resourcesInHold: number;
+  /** The units the orders of extraction of the plan took up to this one, this one included. */
+  mined: number;
+  /** Whether the holds are full when the order is over. */
+  holdFull: boolean;
+  /** Why the order takes nothing: `no_module`, `nothing_here` or `place_unknown`; `null` otherwise. */
+  noteCode: string | null;
 }
 
 /**
@@ -1228,6 +1272,14 @@ export function createFleetApi(http: HttpClient): FleetApi {
 
         throw error;
       }
+    },
+    async draftEstimate(fleetId, orders) {
+      const query = new URLSearchParams({
+        fleet_id: String(fleetId),
+        orders: JSON.stringify(orders.map((order) => toOrderPayload(order))),
+      });
+
+      return camelize<FlightPlanDraftEstimate>(await http.get<unknown>(`${prefix}/flight-plans/draft-estimate?${query.toString()}`));
     },
     async fleetHold(fleetId) {
       return camelize<FleetHold>(await http.get<unknown>(`${prefix}/fleets/${fleetId}/hold`));

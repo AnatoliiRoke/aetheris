@@ -92,3 +92,36 @@ export function fleetScanCapabilities(fleet: Fleet | null, designs: readonly Shi
   })).filter((scanner) => scanner.radius > 0 && scanner.duration > 0);
   return scanners.length ? { radius: Math.max(...scanners.map((entry) => entry.radius)), duration: Math.min(...scanners.map((entry) => entry.duration)) } : null;
 }
+
+/**
+ * The kinds of the places the fleets of the player can take from: the classes of the objects of the map that a
+ * module of extraction of a ship of some fleet takes from, as the catalog says (task 00055). The map offers the
+ * extraction only at such a place.
+ *
+ * @param fleets The fleets of the player.
+ * @param designs The projects of the ships of the player.
+ * @param catalog The catalog of the ships, which says what every module takes.
+ * @returns The classes of the places.
+ */
+export function fleetsExtractionKinds(fleets: readonly Fleet[], designs: readonly ShipDesign[], catalog: ShipCatalog | null): ReadonlySet<string> {
+  const kinds = new Set<string>();
+
+  if (catalog === null) {
+    return kinds;
+  }
+
+  const kindsOfModule = new Map(catalog.modules.map((module) => [module.id, module.extractionPlaceKinds ?? []] as const));
+  const byId = new Map(designs.map((design) => [design.id, design]));
+
+  for (const fleet of fleets) {
+    for (const ship of fleet.ships) {
+      for (const slot of byId.get(ship.designId)?.slots ?? []) {
+        for (const kind of kindsOfModule.get(slot.partTypeId) ?? []) {
+          kinds.add(kind);
+        }
+      }
+    }
+  }
+
+  return kinds;
+}

@@ -28,7 +28,7 @@ public static class CombatEndpoints
 
         RouteGroupBuilder combat = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         combat.MapGet("/active", async (
             ClaimsPrincipal user,

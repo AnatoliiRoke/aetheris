@@ -60,6 +60,8 @@ export const configDescriptionsUk: Record<string, string> = {
   'config.security.rate_limit.admin_auth.window_seconds.description': 'Вікно ліміту входу адміністратора, у секундах.',
   'config.security.rate_limit.command.permit_limit.description': 'Команд за вікно від одного гравця.',
   'config.security.rate_limit.command.window_seconds.description': 'Вікно ліміту команд, у секундах.',
+  'config.security.rate_limit.read.permit_limit.description': 'Читань гри (карта, флоти, планети) за вікно від одного гравця; команди мають свій окремий ліміт.',
+  'config.security.rate_limit.read.window_seconds.description': 'Вікно ліміту читань, у секундах.',
   'config.security.rate_limit.admin.permit_limit.description': 'Запитів адміністратора за вікно від одного адміністратора.',
   'config.security.rate_limit.admin.window_seconds.description': 'Вікно ліміту адміністратора, у секундах.',
   'config.security.request.max_body_bytes.description': 'Найбільший розмір тіла запиту, у байтах.',

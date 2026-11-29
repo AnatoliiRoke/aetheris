@@ -716,6 +716,7 @@ export function fakeFleetApi(overrides: Partial<FleetApi> = {}): FleetApi {
     executeFlightPlan: vi.fn(async () => sampleFlightPlan()),
     flightEstimate: vi.fn(async () => sampleFlightEstimate()),
     fuelEstimate: vi.fn(async () => sampleFlightFuelEstimate()),
+    draftEstimate: vi.fn(async () => ({ times: [], mines: [] })),
     fleetHold: vi.fn(async (fleetId: number) => sampleFleetHold({ fleetId })),
     battleFormations: vi.fn(async (fleetId: number) => sampleBattleFormations({ fleetId })),
     saveBattleFormation: vi.fn(async (request: { fleetId: number }) => sampleBattleFormations({ fleetId: request.fleetId })),

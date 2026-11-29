@@ -5,6 +5,7 @@ import { Alert } from '../../../components/Alert';
 import { GameIcon } from '../../../components/GameIcon';
 import { useI18n } from '../../../i18n/useI18n';
 import type { MessageKey } from '../../../i18n/uk';
+import { useDebounced } from '../market/useDebounced';
 import { useRead } from '../market/useRead';
 import { useBodies } from '../useBodies';
 import { FleetDialog } from './FleetDialog';
@@ -12,10 +13,11 @@ import { FlightMineTime } from './FlightMineTime';
 import { FlightPlanTime } from './FlightPlanTime';
 import { FlightTargetFields } from './FlightTargetFields';
 import { FlightCargoFields } from './FlightCargoFields';
+import { planMapViews } from './planMapViews';
 import { fleetExtracts, fleetOpenedOrders, fleetScanCapabilities } from './fleetExtraction';
 import { formatDuration } from '../planetText';
 import { cargoItemsValid, holdBefore, holdContentOf, readCargoItems, resourceWeightsOf, unloadDefaults } from './flightPlanCargo';
-import { readAttackTarget, readAxes, toOrderInputs, type DraftOrder, type FlightTimeTarget, type TargetKind } from './flightPlanParts';
+import { estimateTargetOf, readAttackTarget, readAxes, toOrderInputs, type DraftOrder, type TargetKind } from './flightPlanParts';
 
 /**
  * The types of an order of a flight plan, as the client sends them (task 00050). Only the type of
@@ -44,6 +46,24 @@ const orderTypes: readonly { code: string; label: MessageKey; fields: OrderField
  * The orders that a module of the fleet opens: the fleet is offered them only when it has the module (task 00058).
  */
 const moduleOrders: readonly string[] = ['hyperfly', 'jump', 'scan'];
+
+/**
+ * How long the orders of the window must stay the same before the server is asked for the times of the flights
+ * and the forecast of the extraction, in milliseconds: a field the player types in does not send a read for
+ * every letter.
+ */
+const draftEstimateDelayMs = 400;
+
+/**
+ * The orders whose time the window shows: the flights and the return.
+ */
+const timedOrders: readonly string[] = ['fly', 'hyperfly', 'jump', 'return'];
+
+/**
+ * The state of a plan that is carried out to its end: a new target of the map starts a new plan for such a
+ * fleet, every other plan of the fleet is extended with it.
+ */
+const finishedPlanState = 'completed';
 
 /**
  * What the player has to fill in for an order (task 00050): a field that is not named is not shown.
@@ -77,6 +97,8 @@ export interface FlightPlanSeed {
   targetY?: number;
   /** The third axis of the target, when the map gave a point. */
   targetZ?: number;
+  /** Whether the fleet mines at the target after the flight (the button «Видобувати» of the map). */
+  mine?: boolean;
 }
 
 /**
@@ -84,6 +106,11 @@ export interface FlightPlanSeed {
  * the orders of the plan with their type, their target and how long they last. The window is
  * opened from the screen of the fleets and from the card of the map, and it is the same window in
  * both places.
+ *
+ * A target the map gives extends the plan the chosen fleet already has: the orders of that plan stay, and the
+ * flight to the target (with the extraction there, when the map asked for it) comes after them. Only a plan
+ * that was carried out to its end is replaced. So a long route of extraction over several places is written
+ * from the map one place after another.
  *
  * @param fleets The fleets of the player; the plan is made for one of them.
  * @param sectorId The sector the fleets stand in; the places of the sector may be named as targets.
@@ -128,6 +155,12 @@ export function FlightPlanDialog({
   const [cargoBad, setCargoBad] = useState(false);
   const [attackBad, setAttackBad] = useState(false);
   const [intercept, setIntercept] = useState(() => plan?.intercept === true);
+
+  // The plans of the fleets, read once when the map gives a target: the target extends the plan the chosen
+  // fleet already has instead of replacing it.
+  const extendsPlan = plan === null && seed !== null;
+  const loadPlans = useCallback(() => fleetApi.flightPlans(), [fleetApi]);
+  const plansRead = useRead(loadPlans, extendsPlan, false);
 
   // The sectors of the galaxy, so the player may choose the sector of the target. The list of the
   // sectors does not change, so the tab of the browser does not read it again.
@@ -180,6 +213,66 @@ export function FlightPlanDialog({
   const fleetSectorId = useMemo(() => chosenFleet?.sectorId ?? sectorId, [chosenFleet, sectorId]);
 
   const [orders, setOrders] = useState<DraftOrder[]>(() => draftOf(plan, seed, fleetSectorId));
+
+  // The plan the target of the map extends: the plan of the chosen fleet that is not carried out to its end.
+  // When the plans come or the player chooses another fleet, the window starts with the orders of that plan
+  // and the orders of the target after them (the pattern of a state that follows a prop, without an effect).
+  const extendKey = extendsPlan && plansRead.data !== null ? fleetId : undefined;
+  const [appliedKey, setAppliedKey] = useState<number | null | undefined>(undefined);
+  const [extended, setExtended] = useState<FlightPlan | null>(null);
+
+  if (extendKey !== appliedKey) {
+    const existing = extendKey === undefined || extendKey === null
+      ? null
+      : plansRead.data?.find((entry) => entry.fleetId === extendKey && entry.stateCode !== finishedPlanState) ?? null;
+
+    setAppliedKey(extendKey);
+
+    if (extendKey !== undefined) {
+      setExtended(existing);
+      setIntercept(existing?.intercept === true);
+      setOrders([...draftOf(existing, null, fleetSectorId), ...draftOf(null, seed, fleetSectorId)]);
+    }
+  }
+
+  // The times of the flights and the forecast of the extraction (what the holds carry after every order of
+  // extraction) are counted by the server in one request for the whole plan, over the orders of the window as
+  // they are now, a moment after the player stops changing them. A long plan asks once, not once an order.
+  const draftKey = useMemo(
+    () =>
+      fleetId !== null && orders.some((order) => order.typeCode === 'mine' || timedOrders.includes(order.typeCode))
+        ? JSON.stringify([fleetId, toOrderInputs(orders)])
+        : null,
+    [fleetId, orders],
+  );
+  const settledDraftKey = useDebounced(draftKey, draftEstimateDelayMs);
+  const loadDraft = useCallback(async () => {
+    if (settledDraftKey === null) {
+      return null;
+    }
+
+    const [estimateFleetId, inputs] = JSON.parse(settledDraftKey) as [number, FlightPlanOrderInput[]];
+
+    return { key: settledDraftKey, estimate: await fleetApi.draftEstimate(estimateFleetId, inputs) };
+  }, [fleetApi, settledDraftKey]);
+  const draftRead = useRead(loadDraft, settledDraftKey !== null, false);
+
+  // The answer belongs to the orders it was counted for: while the player changes them, the old answer is not
+  // shown under orders it does not describe.
+  const draftCurrent = draftRead.data !== null && draftRead.data.key === draftKey;
+  const mineByPosition = useMemo(
+    () => new Map(draftCurrent ? (draftRead.data?.estimate.mines ?? []).map((entry) => [entry.position, entry] as const) : []),
+    [draftCurrent, draftRead.data],
+  );
+  const timeByPosition = useMemo(
+    () => new Map(draftCurrent ? (draftRead.data?.estimate.times ?? []).map((entry) => [entry.position, entry] as const) : []),
+    [draftCurrent, draftRead.data],
+  );
+  const draftFailed = draftRead.failed && settledDraftKey === draftKey;
+
+  // The maps of the sectors and of the systems the orders name, read once for all the orders of the window.
+  const views = useMemo(() => planMapViews(map), [map]);
+  const editing = plan !== null || extended !== null;
 
   // The orders the modules of the fleet open: the hyperflight, the jump and the scan are offered only to a fleet that
   // has the module (task 00058).
@@ -429,12 +522,12 @@ export function FlightPlanDialog({
             {t('plan.execute')}
           </button>
           <button className="btn btn--primary" disabled={busy || !ready} onClick={() => write(onSave)} type="button">
-            {plan === null ? t('plan.save') : t('plan.edit')}
+            {editing ? t('plan.edit') : t('plan.save')}
           </button>
         </>
       }
       onClose={onClose}
-      title={plan ? t('plan.editTitle') : t('plan.createTitle')}
+      title={editing ? t('plan.editTitle') : t('plan.createTitle')}
     >
       <div className="fl-field fl-field--row">
         <label className="fl-label" htmlFor="plan-fleet">
@@ -513,12 +606,14 @@ export function FlightPlanDialog({
                   ) : null}
 
                   {order.typeCode === 'return' ? (
-                    <FlightPlanTime fleet={chosenFleet} from={placeBefore(orders, index)} typeCode="return" />
+                    <FlightPlanTime estimate={timeByPosition.get(index + 1) ?? null} failed={draftFailed} />
                   ) : null}
 
                   {order.typeCode === 'mine' ? (
                     <FlightMineTime
                       durationMinutes={order.durationMinutes}
+                      estimate={mineByPosition.get(index + 1) ?? null}
+                      estimateFailed={draftFailed}
                       id={String(index)}
                       onChange={(durationMinutes) => changeOrder(index, { durationMinutes })}
                     />
@@ -585,12 +680,12 @@ export function FlightPlanDialog({
 
                   {fields.target ? (
                     <FlightTargetFields
-                      fleet={chosenFleet}
-                      from={placeBefore(orders, index)}
                       id={String(index)}
-                      typeCode={order.typeCode}
                       onChange={(patch) => changeOrder(index, patch)}
                       sectors={galaxyRead.data?.sectors ?? []}
+                      time={estimateTargetOf({ kind: order.targetKind, sectorId: order.targetSectorId, objectId: order.targetObjectId, point: order.target, systemId: order.targetSystemId }) === null ? null : timeByPosition.get(index + 1) ?? null}
+                      timeFailed={draftFailed}
+                      views={views}
                       value={{
                         targetKind: order.targetKind,
                         targetSectorId: order.targetSectorId,
@@ -648,38 +743,6 @@ export function FlightPlanDialog({
       {error ? <Alert kind="error">{error}</Alert> : null}
     </FleetDialog>
   );
-}
-
-/**
- * The place the fleet is at when an order begins, as far as the orders before it tell (task 00053): the
- * target of the last flight before it; an extraction leaves the fleet where it is (task 00054). The return
- * and an order that moves the fleet to a place the window cannot name leave the place unknown, and the time
- * is then counted from the place the fleet is at now.
- *
- * @param orders The orders of the window.
- * @param index The position of the order.
- * @returns The place before the order, or `null` when it is the place the fleet is at now or is unknown.
- */
-function placeBefore(orders: readonly DraftOrder[], index: number): FlightTimeTarget | null {
-  for (let place = index - 1; place >= 0; place -= 1) {
-    const order = orders[place]!;
-
-    if (order.typeCode === 'return' || order.typeCode === 'attack') {
-      return null;
-    }
-
-    if (order.typeCode === 'fly' || order.typeCode === 'hyperfly' || order.typeCode === 'jump') {
-      return {
-        kind: order.targetKind,
-        sectorId: order.targetSectorId,
-        objectId: order.targetObjectId,
-        point: order.target,
-        systemId: order.targetSystemId,
-      };
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -754,18 +817,24 @@ function draftOf(plan: FlightPlan | null, seed: FlightPlanSeed | null, sectorId:
     const isPoint = seed.targetObjectId === undefined && seed.targetSystemId === undefined;
     const kind: TargetKind = seed.targetKind ?? (isPoint ? 'point' : seed.targetSystemId === undefined ? 'object' : 'planet');
 
-    return [
-      {
-        typeCode: 'fly',
-        targetKind: kind,
-        targetSectorId: seed.targetSectorId ?? sectorId,
-        targetSystemId: seed.targetSystemId ?? null,
-        targetObjectId: seed.targetObjectId ?? null,
-        target: isPoint ? `${seed.targetX ?? 0}, ${seed.targetY ?? 0}, ${seed.targetZ ?? 0}` : '',
-        durationMinutes: '',
-        items: [],
-      },
-    ];
+    const flight: DraftOrder = {
+      typeCode: 'fly',
+      targetKind: kind,
+      targetSectorId: seed.targetSectorId ?? sectorId,
+      targetSystemId: seed.targetSystemId ?? null,
+      targetObjectId: seed.targetObjectId ?? null,
+      target: isPoint ? `${seed.targetX ?? 0}, ${seed.targetY ?? 0}, ${seed.targetZ ?? 0}` : '',
+      durationMinutes: '',
+      items: [],
+    };
+
+    // The extraction names no target: it works where the flight before it brings the fleet, and without a time it
+    // lasts while the holds have room and the place has something to give.
+    const mining: DraftOrder[] = seed.mine === true
+      ? [{ typeCode: 'mine', targetKind: 'point', targetSectorId: null, targetSystemId: null, targetObjectId: null, target: '', durationMinutes: '', items: [] }]
+      : [];
+
+    return [flight, ...mining];
   }
 
   return [];

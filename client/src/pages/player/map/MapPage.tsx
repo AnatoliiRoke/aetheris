@@ -17,6 +17,8 @@ import { formatCoefficient, formatDuration } from '../planetText';
 import { FlightPlanDialog, type FlightPlanSeed } from '../fleets/FlightPlanDialog';
 import { ColonizeFleetDialog } from './ColonizeFleetDialog';
 import { writeFlightPlan } from '../fleets/flightPlanParts';
+import { fleetsExtractionKinds } from '../fleets/fleetExtraction';
+import { useRead } from '../market/useRead';
 import { noticeFromError } from '../screenNotice';
 import { usePlanet } from '../usePlanet';
 import { useResourceGroups } from '../useResourceGroups';
@@ -75,6 +77,9 @@ export function MapPage() {
   const [planOpen, setPlanOpen] = useState(false);
   const [planBusy, setPlanBusy] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+  // Whether the window of the plan was opened by the button of the extraction: the flight to the place is then
+  // followed by the extraction there.
+  const [planMine, setPlanMine] = useState(false);
 
   // The colonization from the map (task 00073): the planet the player chose to colonize, and the draft
   // of the plan the server wrote for the fleet the player picked, opened in the window of the plan.
@@ -91,6 +96,23 @@ export function MapPage() {
   const [fleetsReceivedAt, setFleetsReceivedAt] = useState(() => Date.now());
 
   const loadFleets = useCallback(() => fleetApi.fleets(), [fleetApi]);
+
+  // The projects of the ships and the catalog of the modules say which places the fleets of the player can mine:
+  // the button of the extraction is on only at such a place. Both change only with a new ship, so the tab of the
+  // browser does not read them again.
+  const hasFleets = (fleets?.fleets.length ?? 0) > 0;
+  const catalogPlanetId = fleets?.fleets[0]?.homePlanetId ?? null;
+  const loadDesigns = useCallback(() => fleetApi.designs(), [fleetApi]);
+  const designsRead = useRead(loadDesigns, hasFleets, false);
+  const loadCatalog = useCallback(
+    () => (catalogPlanetId === null ? Promise.resolve(null) : fleetApi.shipCatalog(catalogPlanetId)),
+    [fleetApi, catalogPlanetId],
+  );
+  const catalogRead = useRead(loadCatalog, hasFleets, false);
+  const mineKinds = useMemo(
+    () => fleetsExtractionKinds(fleets?.fleets ?? [], designsRead.data ?? [], catalogRead.data),
+    [fleets, designsRead.data, catalogRead.data],
+  );
   const loadFleetsInFlight = useCallback(() => fleetApi.fleetsInFlight(), [fleetApi]);
 
   useEffect(() => {
@@ -410,6 +432,9 @@ export function MapPage() {
     };
   }, [selectionTarget]);
 
+  // The target the window of the plan starts with, and the extraction there when the button of the extraction opened it.
+  const dialogSeed = useMemo<FlightPlanSeed | null>(() => (planSeed === null ? null : { ...planSeed, mine: planMine }), [planSeed, planMine]);
+
   /**
    * Writes the flight plan and closes the window of the map.
    */
@@ -513,9 +538,16 @@ export function MapPage() {
     onClearTarget: () => setTarget(null),
     onSendFleet: () => {
       setPlanError(null);
+      setPlanMine(false);
       setPlanOpen(true);
     },
-    canSendFleet: (fleets?.fleets.length ?? 0) > 0,
+    canSendFleet: hasFleets,
+    onMine: () => {
+      setPlanError(null);
+      setPlanMine(true);
+      setPlanOpen(true);
+    },
+    mineKinds,
     onOpenFleets: () => navigate(routes.fleets),
     onColonize: (id) => {
       setPlanError(null);
@@ -801,7 +833,7 @@ export function MapPage() {
           onSave={(fleetId, orders, intercept) => void writePlan(() => writeFlightPlan(fleetApi, fleetId, orders, intercept), t('plan.saved'))}
           initialFleetId={colonizePlan?.fleetId ?? null}
           plan={colonizePlan}
-          seed={colonizePlan === null ? planSeed : null}
+          seed={colonizePlan === null ? dialogSeed : null}
           sectorId={sector?.sectorId ?? location.sectorId}
         />
       ) : null}

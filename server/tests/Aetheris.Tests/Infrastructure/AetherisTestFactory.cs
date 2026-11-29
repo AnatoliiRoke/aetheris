@@ -58,6 +58,7 @@ public class AetherisTestFactory : WebApplicationFactory<Program>, IAsyncLifetim
         [SecurityKeys.RateLimitPermits(RateLimitGroups.Ip)] = "100000",
         [SecurityKeys.RateLimitPermits(RateLimitGroups.Auth)] = "10000",
         [SecurityKeys.RateLimitPermits(RateLimitGroups.Command)] = "100000",
+        [SecurityKeys.RateLimitPermits(RateLimitGroups.Read)] = "100000",
         [SecurityKeys.RateLimitPermits(RateLimitGroups.Admin)] = "10000",
         [SecurityKeys.RateLimitPermits(RateLimitGroups.AdminAuth)] = "10000",
         [SecurityKeys.AlertFailedSignInThreshold] = "100000",

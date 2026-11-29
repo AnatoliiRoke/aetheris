@@ -54,7 +54,7 @@ public static class WorldEndpoints
 
         RouteGroupBuilder world = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         world.MapGet("/races", async (CivilizationService civilizations, CancellationToken cancellationToken) =>
             Results.Json(await civilizations.GetRacesAsync(cancellationToken).ConfigureAwait(false), WorldJson.Options));

@@ -71,6 +71,15 @@ export class HttpClient {
   private csrfToken: Promise<string> | null = null;
   private refreshing: Promise<boolean> | null = null;
 
+  /**
+   * The reads that are under way, by their address. Many parts of a screen often ask for the same thing at
+   * the same moment (every order of a plan for the map of its sector, every effect twice in the strict mode of
+   * development), and they all get the answer of one request instead of sending one each: the server and its
+   * limit of the requests see one read. A read is shared only while it is under way, so no answer is ever
+   * older than the moment it was asked for.
+   */
+  private readonly readsUnderWay = new Map<string, Promise<unknown>>();
+
   constructor(baseUrl: string = serverConfig.apiBaseUrl, fetchFunction: FetchFunction = (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(serverConfig.requestTimeoutMs) })) {
     this.baseUrl = baseUrl;
     this.fetchFunction = fetchFunction;
@@ -91,7 +100,17 @@ export class HttpClient {
   }
 
   get<T>(path: string): Promise<T> {
-    return this.send<T>('GET', path, {});
+    const underWay = this.readsUnderWay.get(path);
+
+    if (underWay !== undefined) {
+      return underWay as Promise<T>;
+    }
+
+    const read = this.send<T>('GET', path, {}).finally(() => this.readsUnderWay.delete(path));
+
+    this.readsUnderWay.set(path, read);
+
+    return read;
   }
 
   post<T>(path: string, body?: unknown): Promise<T> {

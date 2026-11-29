@@ -724,6 +724,121 @@ public sealed class FlightPlanService
     }
 
     /// <summary>
+    /// Counts the time of every flight of a plan the player is writing in one go: the window of the plan asks
+    /// once for all its orders instead of once for every order, so an active player does not run into the limit
+    /// of the requests.
+    /// </summary>
+    /// <remarks>
+    /// Every flight starts where the flight before it ends; the return and the attack leave the place unknown,
+    /// so the next flight is counted from the place the fleet is at now, as the window shows it. A hyperflight or
+    /// a jump to another system is spread over its legs (task 00072), every other flight is one leg. The fleet,
+    /// its speeds and its drives are read once for the whole plan.
+    /// </remarks>
+    /// <param name="playerId">The player; a fleet of another player is refused.</param>
+    /// <param name="fleetId">The fleet.</param>
+    /// <param name="orders">The orders of the plan, as the window would write them.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The time of every flight of the plan; an order that is not a flight or names no place is left out.</returns>
+    /// <exception cref="GameException">The fleet does not exist, or the plan holds more orders than a plan may.</exception>
+    public async Task<IReadOnlyList<OrderTimeEstimateDto>> EstimateOrderTimesAsync(
+        string playerId,
+        long fleetId,
+        IReadOnlyList<FlightPlanOrderInput> orders,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(playerId);
+        ArgumentNullException.ThrowIfNull(orders);
+
+        FleetSettings settings = FleetSettings.From(_config);
+
+        if (orders.Count > settings.FlightPlanMaxOrders)
+        {
+            throw new GameException(FleetErrorCodes.FlightPlanTooManyOrders, "The plan has more orders than a plan may hold.");
+        }
+
+        FleetEntity fleet = await _dbContext.Fleets.AsNoTracking()
+            .SingleOrDefaultAsync(entry => entry.Id == fleetId && entry.PlayerId == playerId, cancellationToken)
+            .ConfigureAwait(false)
+            ?? throw new GameException(FleetErrorCodes.FleetUnknown, "The fleet does not exist.");
+
+        bool hasFlights = orders.Any(order => order.TypeCode == FlightOrderTypes.Fly
+            || order.TypeCode == FlightOrderTypes.Hyperfly
+            || order.TypeCode == FlightOrderTypes.Jump
+            || order.TypeCode == FlightOrderTypes.Return);
+
+        if (!hasFlights)
+        {
+            return [];
+        }
+
+        FleetSpeeds speeds = await _speeds.ReadAsync(fleet.Id, cancellationToken).ConfigureAwait(false);
+        FleetEngines engines = await _engines.ReadAsync(fleet.Id, cancellationToken).ConfigureAwait(false);
+        FleetFlightEntity? flight = await _dbContext.FleetFlights.AsNoTracking()
+            .SingleOrDefaultAsync(entry => entry.FleetId == fleet.Id, cancellationToken).ConfigureAwait(false);
+        WorldPlaceDto? current = await _flights.CurrentPlaceAsync(fleet, flight, _clock.GameNow, cancellationToken).ConfigureAwait(false);
+        WorldPlaceDto? home = null;
+        WorldPlaceDto? previous = null;
+        List<OrderTimeEstimateDto> times = [];
+
+        for (int index = 0; index < orders.Count; index++)
+        {
+            FlightPlanOrderInput order = orders[index];
+            bool isReturn = order.TypeCode == FlightOrderTypes.Return;
+            bool isFtl = order.TypeCode == FlightOrderTypes.Hyperfly || order.TypeCode == FlightOrderTypes.Jump;
+
+            if (order.TypeCode == FlightOrderTypes.Attack)
+            {
+                previous = null;
+                continue;
+            }
+
+            if (!isReturn && !isFtl && order.TypeCode != FlightOrderTypes.Fly)
+            {
+                continue;
+            }
+
+            WorldPlaceDto? origin = previous ?? current;
+            WorldPlaceDto? destination = isReturn
+                ? home ??= await _world.GetPlanetPlaceAsync(fleet.HomePlanetId, cancellationToken).ConfigureAwait(false)
+                : await _flights.ResolveAsync(FlightTarget.Of(order), cancellationToken).ConfigureAwait(false);
+
+            // The window counts the flight after a return from the place the fleet is at now.
+            previous = isReturn ? null : destination;
+
+            if (origin is null || destination is null)
+            {
+                continue;
+            }
+
+            if (isFtl && !(origin.SystemId is { } originSystemId && originSystemId == destination.SystemId))
+            {
+                string kind = order.TypeCode == FlightOrderTypes.Hyperfly ? FlightEngineKinds.Hyper : FlightEngineKinds.Jump;
+                IReadOnlyList<FlightLeg> legs = await _legs.PlanAsync(origin, destination, kind, cancellationToken).ConfigureAwait(false);
+
+                times.Add(new OrderTimeEstimateDto(
+                    index + 1,
+                    legs.Sum(leg => FuelPlanner.SecondsOf(leg, speeds, settings, set => set.Empty)),
+                    legs.Sum(leg => FuelPlanner.SecondsOf(leg, speeds, settings, set => set.Current)),
+                    legs.Sum(leg => FuelPlanner.SecondsOf(leg, speeds, settings, set => set.Full)),
+                    engines.ShipsWithout(kind).Count == 0 && engines.ShipsWithout(FlightEngineKinds.Normal).Count == 0));
+
+                continue;
+            }
+
+            double distance = _world.GetTravelDistance(origin, destination);
+
+            times.Add(new OrderTimeEstimateDto(
+                index + 1,
+                FleetSpeedService.FlightSeconds(distance, speeds.Empty),
+                FleetSpeedService.FlightSeconds(distance, speeds.Current),
+                FleetSpeedService.FlightSeconds(distance, speeds.Full),
+                speeds.Empty > 0m));
+        }
+
+        return times;
+    }
+
+    /// <summary>
     /// Checks that the hold of the fleet holds the fuel the route of a plan needs (task 00072).
     /// </summary>
     /// <param name="fleet">The fleet of the plan.</param>

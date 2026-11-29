@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json;
 using Aetheris.Core.Errors;
 using Aetheris.Core.Security;
 using Aetheris.Fleet.Api;
@@ -34,7 +35,7 @@ public static class FleetEndpoints
 
         RouteGroupBuilder fleet = endpoints.MapGroup(Prefix)
             .RequireAuthorization(SecurityPolicies.Player)
-            .RequireRateLimiting(RateLimitGroups.Command);
+            .RequireRateLimiting(RateLimitGroups.Read);
 
         fleet.MapGet("/designs", async (
             HttpContext context,
@@ -217,6 +218,12 @@ public static class FleetEndpoints
         // same need is part of the estimate above; this route returns the fuel of the plan alone.
         fleet.MapGet("/flight-plans/plan-estimate", PlanFuelEstimateAsync);
 
+        // What the window of a plan shows under its orders, in one request for the whole plan: the time of
+        // every flight and what the holds are foreseen to carry after every order of extraction. The orders come
+        // as the same document the window writes the plan with, so the answer counts the plan as the player sees
+        // it, before it is saved.
+        fleet.MapGet("/flight-plans/draft-estimate", DraftEstimateAsync);
+
         return endpoints;
     }
 
@@ -272,6 +279,61 @@ public static class FleetEndpoints
         return Results.Json(
             await plans.EstimateFuelAsync(fleet, orders, cancellationToken).ConfigureAwait(false),
             FleetJson.Options);
+    }
+
+    /// <summary>
+    /// Counts what the window of a plan the player is writing shows under its orders: the time of every flight
+    /// and what the holds carry after every order of extraction.
+    /// </summary>
+    /// <param name="context">The request: <c>fleet_id</c> and <c>orders</c>, the orders as a document.</param>
+    /// <param name="user">The player.</param>
+    /// <param name="plans">The flight plans, for the times of the flights.</param>
+    /// <param name="estimates">The forecast of the extraction.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The times of the flights and the forecast of every order of extraction.</returns>
+    private static async Task<IResult> DraftEstimateAsync(
+        HttpContext context,
+        ClaimsPrincipal user,
+        FlightPlanService plans,
+        FlightPlanMineEstimateService estimates,
+        CancellationToken cancellationToken)
+    {
+        IQueryCollection query = context.Request.Query;
+        long? fleetId = Number(query, "fleet_id");
+
+        if (fleetId is null)
+        {
+            throw new GameException(FleetErrorCodes.FleetUnknown, "The fleet is missing.");
+        }
+
+        List<CreateFlightPlanCommand.OrderRequest>? orders;
+
+        try
+        {
+            orders = JsonSerializer.Deserialize<List<CreateFlightPlanCommand.OrderRequest>>(query["orders"].ToString());
+        }
+        catch (JsonException)
+        {
+            orders = null;
+        }
+
+        if (orders is null)
+        {
+            throw new GameException(FleetErrorCodes.FlightOrderTypeUnknown, "The orders are not a list of orders.");
+        }
+
+        IReadOnlyList<FlightPlanOrderInput> inputs = FlightPlanOrderMapper.ToInputs(orders);
+        string playerId = PlayerId(user);
+
+        // The two counts share the context of the request, so they run one after the other.
+        IReadOnlyList<OrderTimeEstimateDto> times = await plans
+            .EstimateOrderTimesAsync(playerId, fleetId.Value, inputs, cancellationToken)
+            .ConfigureAwait(false);
+        FlightPlanMineEstimateDto mines = await estimates
+            .EstimateAsync(playerId, fleetId.Value, inputs, cancellationToken)
+            .ConfigureAwait(false);
+
+        return Results.Json(new FlightPlanDraftEstimateDto(times, mines.Orders), FleetJson.Options);
     }
 
     /// <summary>
